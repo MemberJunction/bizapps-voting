@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     OnResultsCertified: vi.fn(),
     BuildResultsContext: vi.fn(),
     AcquireTransactionLocks: vi.fn(),
+    FindPersonForUser: vi.fn(),
     Saves: [] as SavedRow[],
 }));
 
@@ -47,7 +48,7 @@ vi.mock('../shared/types.js', async (importOriginal) => {
 vi.mock('../engines/person-support.js', () => ({
     BuildResultsContext: mocks.BuildResultsContext,
     ErrorText: (e: unknown) => (e instanceof Error ? e.message : String(e)),
-    FindPersonForUser: async () => ({ ID: 'P-INSPECTOR', DisplayName: 'Inspector' }),
+    FindPersonForUser: mocks.FindPersonForUser,
     LoadElectionEntity: mocks.LoadElectionEntity,
     LoadFinalContestResults: async () => [{ ContestID: 'C1', Outcome: 'Passed' }],
     SaveOrThrow: async (entity: { Save(): Promise<boolean> }, what: string) => {
@@ -89,6 +90,7 @@ describe('CertificationEngine.Certify by an Election Inspector', () => {
         mocks.LoadElectionGraph.mockResolvedValue({ Success: true, Value: { Election: callerElection, ElectionType: {}, Configuration: {}, Contests: [{ ID: 'C1', Name: 'Motion' }] } });
         mocks.LoadElectionEntity.mockImplementation(async (_id: string, ctx: VotingContext) => row('election', (ctx.ContextUser as unknown as { ID: string }).ID, { ID: 'E1', Status: 'Tallied' }, true));
         mocks.BuildResultsContext.mockResolvedValue({});
+        mocks.FindPersonForUser.mockResolvedValue({ ID: 'P-INSPECTOR', DisplayName: 'Inspector' });
     });
 
     it('signs as the inspector and moves the election to Certified as the system principal', async () => {
@@ -101,6 +103,9 @@ describe('CertificationEngine.Certify by an Election Inspector', () => {
             { Who: 'election:SYSTEM-USER', Status: 'Certified' },
         ]);
         expect(mocks.LoadElectionEntity.mock.calls[0][1].ContextUser).toBe(SYSTEM);
+        // the signer's Person is the caller's, read as the system principal (no People grant needed)
+        expect(mocks.FindPersonForUser.mock.calls[0][0].ContextUser).toBe(INSPECTOR);
+        expect(mocks.FindPersonForUser.mock.calls[0][1].ContextUser).toBe(SYSTEM);
         // serialized with the tally: the results lock is taken first, inside the certification transaction
         expect(mocks.AcquireTransactionLocks).toHaveBeenCalledTimes(1);
         expect(mocks.AcquireTransactionLocks.mock.calls[0][1]).toEqual(['voting:results:e1']);
