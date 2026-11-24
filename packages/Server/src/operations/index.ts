@@ -4,7 +4,7 @@
  * All 29 Remote Operations: 7 voter (guest-scoped), 21 administrator, 1 trustee.
  */
 
-// Voter operations (AllowScopedPrincipal: true)
+// Voter operations (the only ones guest ballot sessions may call; the rest set DisallowMagicLinkScope)
 export { GetMyBallotOperation } from './GetMyBallotOperation.js';
 export { CastBallotOperation } from './CastBallotOperation.js';
 export { GetMyParticipationOperation } from './GetMyParticipationOperation.js';

@@ -46,6 +46,11 @@ export class TallyOperation extends VotingTallyOperationBase {
         }
     }
 
+    /** Not a voter operation: MJ refuses scoped or anonymous magic-link (guest ballot) sessions before it runs. */
+    public override get DisallowMagicLinkScope(): boolean {
+        return true;
+    }
+
     protected async Authorize(input: VotingTallyInput, user: UserInfo): Promise<boolean> {
         return VotingAuthorization.IsAdministrator(user);
     }

@@ -50,6 +50,11 @@ export class SubmitKeyShareOperation extends VotingSubmitKeyShareOperationBase {
         }
     }
 
+    /** Not a voter operation: MJ refuses scoped or anonymous magic-link (guest ballot) sessions before it runs. */
+    public override get DisallowMagicLinkScope(): boolean {
+        return true;
+    }
+
     protected async Authorize(input: VotingSubmitKeyShareInput, user: UserInfo): Promise<boolean> {
         // Trustee operations require non-guest principals
         if (IsGuestPrincipal(user)) {
