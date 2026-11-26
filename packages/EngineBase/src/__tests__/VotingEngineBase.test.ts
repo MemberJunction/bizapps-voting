@@ -11,6 +11,8 @@ import type {
     mjBizAppsVotingEligibilitySourceTypeEntity,
     mjBizAppsVotingVoterCredentialMethodEntity,
 } from '@mj-biz-apps/voting-entities';
+import { PermissionConstrainedError } from '@memberjunction/core';
+import { ElectionSubtypeDirectory } from '@mj-biz-apps/voting-entities';
 import { VotingEngineBase } from '../VotingEngineBase.js';
 import type { IElectionTypeConfiguration } from '@mj-biz-apps/voting-entities/contracts';
 
@@ -456,5 +458,32 @@ describe('VotingEngineBase', () => {
             expect(lastResult?.ID).toBe('id-999');
             expect(middleResult?.Code).toBe('code-500');
         });
+    });
+});
+
+/**
+ * A user who may not read Election Types: the base engine marks `_electionTypes` permission-denied and its getter
+ * throws PermissionConstrainedError, as BaseEngine.GetConfigData does for a skipped config.
+ */
+class ElectionTypesDeniedEngine extends VotingEngineBase {
+    public override IsPropertyPermissionConstrained(propertyName: string): boolean {
+        return propertyName === '_electionTypes';
+    }
+
+    public override get ElectionTypes(): mjBizAppsVotingElectionTypeEntity[] {
+        throw new PermissionConstrainedError('VotingEngineBase', ['MJ_BizApps_Voting: Election Types']);
+    }
+
+    public RunAdditionalLoading(): Promise<void> {
+        return this.AdditionalLoading();
+    }
+}
+
+describe('VotingEngineBase load for a user who may not read Election Types', () => {
+    it('finishes loading with an empty subtype directory instead of throwing PermissionConstrainedError', async () => {
+        ElectionSubtypeDirectory.Instance.Replace([{ ID: 'TYPE-BEFORE', ElectionExtensionEntity: 'Some Extension' }]);
+        const engine = new ElectionTypesDeniedEngine();
+        await expect(engine.RunAdditionalLoading()).resolves.toBeUndefined();
+        expect(ElectionSubtypeDirectory.Instance.Get('TYPE-BEFORE')).toBeUndefined();
     });
 });

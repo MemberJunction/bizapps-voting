@@ -99,9 +99,13 @@ export class VotingEngineBase extends BaseEngine<VotingEngineBase> {
         this._voterCredentialMethodsById = null;
         this._voterCredentialMethodsByCode = null;
         // The extension entity each election type names, for the Elections subtype resolver: it answers
-        // a load's hint from memory, never by a read.
+        // a load's hint from memory, never by a read. A user who may not read Election Types (any non-voting
+        // persona whose session configures the engine) has none to resolve; reading the property would throw
+        // PermissionConstrainedError out of the engine's load.
         ElectionSubtypeDirectory.Instance.Replace(
-            this.ElectionTypes.map((type) => ({ ID: type.ID, ElectionExtensionEntity: type.ElectionExtensionEntity }))
+            this.IsPropertyPermissionConstrained('_electionTypes')
+                ? []
+                : this.ElectionTypes.map((type) => ({ ID: type.ID, ElectionExtensionEntity: type.ElectionExtensionEntity }))
         );
     }
 
