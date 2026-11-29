@@ -151,3 +151,11 @@ migration is generated once per release (below).
 - **Rows missing after a fresh install** usually mean a release shipped without its metadata migration. Hand that to the build engineer rather than changing the installer.
 
 The model, and the Open App steps that differ from core (`--schema`, the `${mjSchema}` substitution): [Release Metadata Migrations Guide](https://github.com/MemberJunction/MJ/blob/next/guides/RELEASE_METADATA_MIGRATIONS_GUIDE.md).
+
+## Skills & Showcase Playbooks
+
+| Skill / Playbook | Purpose |
+|---|---|
+| [`.claude/skills/refresh-readme-screenshots/SKILL.md`](.claude/skills/refresh-readme-screenshots/SKILL.md) (mirrored in `.agents/skills/refresh-readme-screenshots/SKILL.md`) | Idempotently seed the More Cheese (ICF) Voting showcase (`pnpm run seed:showcase`) and capture all 7 HiDPI README & Showcase Guide screenshots (`pnpm run screenshots:refresh`) with zero console errors. |
+| [`docs/README_SCREENSHOTS_PLAYBOOK.md`](docs/README_SCREENSHOTS_PLAYBOOK.md) | Reference playbook covering prerequisites, targeted capture flags, visual quality gates, and live integration verification (`pnpm run test:integration:live`). |
+| [`docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md) | Comprehensive public More Cheese (ICF) Voting functional, cryptographic, RLS, and Chief of Staff walkthrough. |

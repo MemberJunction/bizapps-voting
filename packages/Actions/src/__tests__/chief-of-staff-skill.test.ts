@@ -136,14 +136,16 @@ describe('Voting Chief of Staff skill metadata & auto-install integrity', () => 
         expect(inherited).toEqual(['Voting']);
     });
 
-    it('binds only declared Voting actions and uses zero raw SQL across all action source files', () => {
+    it('binds only declared Voting actions (plus core read actions) and uses zero raw SQL across all action source files', () => {
         const records = JSON.parse(readFileSync(skillFilePath, 'utf8')) as SkillMetadataRecord[];
         const skillActions = records[0].relatedEntities?.['MJ: AI Skill Actions'] ?? [];
-        expect(skillActions).toHaveLength(6);
+        expect(skillActions).toHaveLength(8);
 
-        const declared = new Set(
-            (JSON.parse(readFileSync(actionsMetadataPath, 'utf8')) as ActionMetadataRecord[]).map((a) => a.fields.Name),
-        );
+        const declared = new Set([
+            ...(JSON.parse(readFileSync(actionsMetadataPath, 'utf8')) as ActionMetadataRecord[]).map((a) => a.fields.Name),
+            'Get Records',
+            'Get Record',
+        ]);
         const seenIds = new Set<string>([records[0].primaryKey.ID]);
         for (const binding of skillActions) {
             expect(binding.primaryKey.ID).toMatch(UUID_V4_RE);
