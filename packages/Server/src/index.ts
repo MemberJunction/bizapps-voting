@@ -36,7 +36,7 @@ import './generated/generated.js';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-export { MJ_SERVER_EXTENSIONS } from './edge/index.js';
+export { BallotEdgeExtension, MJ_SERVER_EXTENSIONS } from './edge/index.js';
 export * from './engines/index.js';
 export * from './shared/index.js';
 
