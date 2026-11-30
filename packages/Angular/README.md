@@ -21,6 +21,16 @@ them. Tier B elections get a Trustees tab (key ceremony, one-time share display)
 Trustee Share page; the Paper ballots tab enters paper, in-person and proxy ballots by control number; Results &
 Certification resolves standards-ballot comments. Dashboards call the server only through Remote Operations (`VotingApiService`) and entity forms.
 
+## MJ UI Primitives Composition
+
+Key presentational and dashboard shells compose `@memberjunction/ui-primitives-core/angular` with semantic `--mj-*` tokens, `ChangeDetectionStrategy.OnPush`, and FontAwesome 6 Free Solid (`fa-solid fa-*`) icons:
+
+- **Status chip (`voting-status-chip`)** — renders `<mj-badge>` (`Variant="subtle"`, `Size="sm"`, `[Pill]="true"`) with semantic tone mapping (`warning` for `Draft`/`Closed`, `info` for `Nominations`/`Ready`/`Tallied`, `success` for `Open`/`Certified`, `error` for `Cancelled`).
+- **Contest outcome (`voting-contest-outcome`)** — composes `<mj-card>` (`mjCardHeader` / `mjCardBody`), `<mj-badge>` for contest and per-option outcomes, `<mj-row>` for threshold, tally summary, running-view notice, and empty-option states, and `<mj-icon>` for crisp inline status/alert vector icons.
+- **Elections dashboard & tabs (`VotingElectionsResource`, `OverviewTabComponent`, `TurnoutTabComponent`)** — wrap page-level dashboard and KPI containers in `<mj-surface Level="bare" [Frameless]="true" Padding="none">` so no extra outer card/border is added, render KPI metrics with `<mj-stat-tile>`, and structure section panels with `<mj-card>`, `<mj-badge>`, and `<mj-row>`.
+
+Peer dependencies include `@memberjunction/ui-primitives-core` and `@memberjunction/ng-dashboard-viewer` (`^6.3.0-edge.1`).
+
 ## Pluggable Widgets
 
 Compiled Angular dashboard widgets extend `BaseDashboardPart`, implement `WidgetHostProps`, expose static `WidgetDiscoveryMetadata`, and render with `@memberjunction/ui-primitives-core/angular` (`<mj-card>`, `<mj-stat-tile>`, `<mj-row>`, `<mj-badge>`, `<mj-icon>`) and semantic `--mj-*` tokens. Both are exported from `src/public-api.ts` and retained by `LoadBizAppsVotingClient()`.
