@@ -12,7 +12,14 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestBed, getTestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
-import { RunView, type IMetadataProvider, type RunViewResult, type UserInfo } from '@memberjunction/core';
+import {
+    RunView,
+    type EntityInfo,
+    type EntityUserPermissionInfo,
+    type IMetadataProvider,
+    type RunViewResult,
+    type UserInfo,
+} from '@memberjunction/core';
 import { MJGlobal } from '@memberjunction/global';
 import { BaseDashboardPart, DiscoverCompiledWidgets } from '@memberjunction/ng-dashboard-viewer';
 import {
@@ -45,30 +52,36 @@ function makeResult<T>(results: T[], success = true, errorMessage = ''): RunView
         TotalRowCount: results.length,
         ExecutionTime: 1,
         ErrorMessage: errorMessage,
-        UserView: undefined as unknown as RunViewResult<T>['UserView'],
     };
+}
+
+function makeMockEntityInfo(name: string, canRead: boolean): EntityInfo {
+    const perms: Partial<EntityUserPermissionInfo> = {
+        CanRead: canRead,
+        CanCreate: false,
+        CanUpdate: false,
+        CanDelete: false,
+    };
+    const info: Partial<EntityInfo> = {
+        Name: name,
+        GetUserPermisions: () => perms as EntityUserPermissionInfo,
+    };
+    return info as EntityInfo;
 }
 
 function makeMockProvider(canReadMap?: Record<string, boolean>): IMetadataProvider {
     const mockUser = { ID: 'user-1', Name: 'Election Inspector', Email: 'inspector@example.org' } as UserInfo;
-    const provider = {
+    const provider: Partial<IMetadataProvider> = {
         CurrentUser: mockUser,
         Entities: canReadMap
-            ? Object.entries(canReadMap).map(([name, canRead]) => ({
-                  Name: name,
-                  GetUserPermisions: () => ({ CanRead: canRead, CanCreate: false, CanUpdate: false, CanDelete: false }),
-              }))
+            ? Object.entries(canReadMap).map(([name, canRead]) => makeMockEntityInfo(name, canRead))
             : [],
         EntityByName: (name: string) => {
             if (!canReadMap || !(name in canReadMap)) return undefined;
-            const canRead = canReadMap[name];
-            return {
-                Name: name,
-                GetUserPermisions: () => ({ CanRead: canRead, CanCreate: false, CanUpdate: false, CanDelete: false }),
-            };
+            return makeMockEntityInfo(name, canReadMap[name]);
         },
     };
-    return provider as unknown as IMetadataProvider;
+    return provider as IMetadataProvider;
 }
 
 function makeHostProps(overrides: Partial<VotingWidgetHostProps> = {}): VotingWidgetHostProps {
