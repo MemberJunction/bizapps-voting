@@ -575,7 +575,7 @@ export class ElectionWizardComponent implements OnInit {
                 Code: t.Code,
                 Name: t.Name,
                 Description: t.Description ?? '',
-                Icon: t.IconClass || 'fa-solid fa-ballot-check',
+                Icon: t.IconClass || 'fa-solid fa-check-to-slot',
                 UIDriverClass: t.UIDriverClass,
             }));
             this.TallyChoices = engine.ActiveTallyMethods.map((m) => ({ Code: m.Code, Name: m.Name }));
