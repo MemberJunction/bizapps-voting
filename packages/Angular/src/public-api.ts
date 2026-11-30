@@ -23,6 +23,10 @@ import { LoadVotingResultsResource } from './lib/results';
 import { LoadVotingSettingsResource } from './lib/settings';
 import { LoadVotingTrusteeShareResource } from './lib/trustee';
 import { LoadVotingBallotResource, LoadVotingExplorerBallot } from './lib/ballot';
+import {
+    LoadVotingActiveElectionsWidget,
+    LoadVotingTurnoutSummaryWidget,
+} from './lib/widgets';
 
 export { GeneratedFormsModule } from './lib/generated/generated-forms.module';
 export { VotingElectionsResource, ElectionWizardComponent } from './lib/elections';
@@ -32,6 +36,21 @@ export { VotingSettingsResourceComponent } from './lib/settings';
 export { VotingExplorerBallotComponent, VotingBallotResourceComponent } from './lib/ballot';
 export { VotingTrusteeShareResourceComponent } from './lib/trustee';
 export { VotingApiService } from './lib/shared';
+export {
+    VotingActiveElectionsWidgetComponent,
+    LoadVotingActiveElectionsWidget,
+    VOTING_ACTIVE_ELECTIONS_WIDGET_CLASS,
+    VOTING_ACTIVE_ELECTIONS_WIDGET_METADATA,
+    ComputeActiveElectionsSummary,
+    VotingTurnoutSummaryWidgetComponent,
+    LoadVotingTurnoutSummaryWidget,
+    VOTING_TURNOUT_SUMMARY_WIDGET_CLASS,
+    VOTING_TURNOUT_SUMMARY_WIDGET_METADATA,
+    ComputeTurnoutSummary,
+    type VotingWidgetDiscoveryMetadata,
+    type VotingWidgetHostProps,
+    type VotingWidgetSurface,
+} from './lib/widgets';
 
 export function LoadBizAppsVotingClient(): void {
     void GeneratedFormsModule;
@@ -42,4 +61,6 @@ export function LoadBizAppsVotingClient(): void {
     LoadVotingBallotResource();
     LoadVotingExplorerBallot();
     LoadVotingTrusteeShareResource();
+    LoadVotingActiveElectionsWidget();
+    LoadVotingTurnoutSummaryWidget();
 }
