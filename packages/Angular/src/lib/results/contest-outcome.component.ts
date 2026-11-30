@@ -1,10 +1,25 @@
 /**
- * ContestOutcomeComponent — presentational view of one contest's result: outcome chip,
- * threshold explanation, a per-option table with a bar visualization, and the IRV/STV
- * rounds table when the tally method produced rounds.
+ * ContestOutcomeComponent — presentational view of one contest's result: outcome badge,
+ * threshold explanation, tally summary row, per-option table with a bar visualization,
+ * and the IRV/STV rounds table when the tally method produced rounds.
+ *
+ * Composes `@memberjunction/ui-primitives-core/angular` (`<mj-card>`, `<mj-row>`,
+ * `<mj-badge>`, `<mj-icon>`) with semantic `--mj-*` tokens.
  */
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import {
+    MJBadgeComponent,
+    MJBadgeIconDirective,
+    MJCardBodyDirective,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJIconComponent,
+    MJRowComponent,
+    MJRowContentDirective,
+    MJRowLeadingDirective,
+} from '@memberjunction/ui-primitives-core/angular';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core/core';
 import type {
     VotingContestOutcome,
     VotingTallyOptionOutcome,
@@ -33,6 +48,7 @@ interface OptionRowView {
     Votes: number;
     Position: number;
     Outcome: VotingTallyOptionOutcome;
+    Tone: PrimitiveTone;
     BarPercent: number;
     SharePercent: number;
 }
@@ -46,146 +62,203 @@ interface RoundView {
     Note: string;
 }
 
+const OPTION_TONE_MAP: Record<VotingTallyOptionOutcome, PrimitiveTone> = {
+    Elected: 'success',
+    Counted: 'success',
+    Tied: 'warning',
+    Defeated: 'neutral',
+    Excluded: 'neutral',
+};
+
 @Component({
     selector: 'voting-contest-outcome',
     standalone: true,
-    imports: [CommonModule],
+    imports: [
+        CommonModule,
+        MJBadgeComponent,
+        MJBadgeIconDirective,
+        MJCardComponent,
+        MJCardHeaderDirective,
+        MJCardBodyDirective,
+        MJIconComponent,
+        MJRowComponent,
+        MJRowLeadingDirective,
+        MJRowContentDirective,
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <article class="contest" [attr.aria-labelledby]="'contest-' + Meta.ContestID">
-            <header class="contest-head">
-                <div>
-                    <h3 [id]="'contest-' + Meta.ContestID">{{ Meta.Name }}</h3>
-                    <p class="sub">
-                        {{ Meta.Kind }} &middot; {{ Meta.Seats }} {{ Meta.Seats === 1 ? 'seat' : 'seats' }}
-                        @if (Meta.TallyMethodName) {
-                            &middot; {{ Meta.TallyMethodName }}
-                        }
-                    </p>
-                </div>
-                <span class="outcome-chip" [ngClass]="OutcomeClass">
-                    <i [class]="OutcomeIcon"></i> {{ OutcomeLabel }}
-                </span>
-            </header>
+        <article class="contest-wrap" [attr.aria-labelledby]="'contest-' + Meta.ContestID">
+            <mj-card class="contest" Level="base" Elevation="none" Padding="md" Gap="sm">
+                <header mjCardHeader class="contest-head">
+                    <div>
+                        <h3 [id]="'contest-' + Meta.ContestID">{{ Meta.Name }}</h3>
+                        <p class="sub">
+                            {{ Meta.Kind }} &middot; {{ Meta.Seats }} {{ Meta.Seats === 1 ? 'seat' : 'seats' }}
+                            @if (Meta.TallyMethodName) {
+                                &middot; {{ Meta.TallyMethodName }}
+                            }
+                        </p>
+                    </div>
+                    <mj-badge class="outcome-chip" [Tone]="OutcomeTone" Variant="subtle" Size="sm" [Pill]="true">
+                        <i mjBadgeIcon [class]="OutcomeIcon" aria-hidden="true"></i>
+                        {{ OutcomeLabel }}
+                    </mj-badge>
+                </header>
 
-            @if (ThresholdText) {
-                <p class="threshold"><i class="fa-solid fa-scale-balanced"></i> {{ ThresholdText }}</p>
-            }
+                <div mjCardBody class="contest-body">
+                    @if (ThresholdText) {
+                        <mj-row Density="xs" class="meta-row threshold">
+                            <span mjRowLeading><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+                            <span mjRowContent>{{ ThresholdText }}</span>
+                        </mj-row>
+                    }
 
-            <p class="tally-line">
-                <strong>{{ Outcome.VotesCast }}</strong> {{ Outcome.VotesCast === 1 ? 'ballot' : 'ballots' }} counted
-                @if (Outcome.Abstentions > 0) {
-                    &middot; <strong>{{ Outcome.Abstentions }}</strong> abstained
-                }
-                @if (Outcome.TieBroken) {
-                    &middot; <span class="tie-note"><i class="fa-solid fa-dice"></i> a tie was broken</span>
-                }
-            </p>
+                    <mj-row Density="xs" class="meta-row tally-row" [Tone]="Outcome.TieBroken ? 'warning' : 'neutral'">
+                        <span mjRowLeading>
+                            <mj-icon
+                                [Name]="Outcome.TieBroken ? 'alert-triangle' : OutcomePrimitiveIcon"
+                                Size="sm"
+                                [Tone]="Outcome.TieBroken ? 'warning' : OutcomeTone"
+                                [Decorative]="true"
+                            />
+                        </span>
+                        <span mjRowContent class="tally-line">
+                            <span>
+                                <strong>{{ Outcome.VotesCast }}</strong> {{ Outcome.VotesCast === 1 ? 'ballot' : 'ballots' }} counted
+                                @if (Outcome.Abstentions > 0) {
+                                    &middot; <strong>{{ Outcome.Abstentions }}</strong> abstained
+                                }
+                                @if (Outcome.TieBroken) {
+                                    &middot; <span class="tie-note"><i class="fa-solid fa-dice" aria-hidden="true"></i> a tie was broken</span>
+                                }
+                            </span>
+                        </span>
+                    </mj-row>
 
-            @if (IsRunning && IsRanked) {
-                <p class="note-line"><i class="fa-solid fa-circle-info"></i> Running view shows first preferences only. The full ranked count runs when voting closes.</p>
-            }
+                    @if (IsRunning && IsRanked) {
+                        <mj-row Density="xs" Tone="info" class="meta-row note-row">
+                            <span mjRowLeading><mj-icon Name="info" Size="xs" Tone="info" [Decorative]="true" /></span>
+                            <span mjRowContent class="note-line">Running view shows first preferences only. The full ranked count runs when voting closes.</span>
+                        </mj-row>
+                    }
 
-            @if (OptionRows.length > 0) {
-                <table class="grid">
-                    <caption class="sr-only">Votes by option for {{ Meta.Name }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">#</th>
-                            <th scope="col">Option</th>
-                            <th scope="col" class="num">Votes</th>
-                            <th scope="col" class="bar-col">Share</th>
-                            <th scope="col">Result</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for (row of OptionRows; track row.OptionID) {
-                            <tr [class.winner]="row.Outcome === 'Elected'">
-                                <td>{{ row.Position }}</td>
-                                <th scope="row">{{ row.Label }}</th>
-                                <td class="num">{{ row.Votes | number: '1.0-2' }}</td>
-                                <td class="bar-col">
-                                    <div
-                                        class="bar-track"
-                                        role="img"
-                                        [attr.aria-label]="row.Label + ': ' + (row.SharePercent | number: '1.0-1') + ' percent'"
-                                    >
-                                        <div class="bar-fill" [ngClass]="'bar-' + row.Outcome.toLowerCase()" [style.width.%]="row.BarPercent"></div>
-                                    </div>
-                                    <span class="bar-pct">{{ row.SharePercent | number: '1.0-1' }}%</span>
-                                </td>
-                                <td>
-                                    <span class="chip" [ngClass]="'chip-' + row.Outcome.toLowerCase()">{{ row.Outcome }}</span>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            } @else {
-                <p class="muted">No option results are available for this contest.</p>
-            }
-
-            @if (RoundViews.length > 0) {
-                <details class="rounds">
-                    <summary>Round-by-round count ({{ RoundViews.length }} {{ RoundViews.length === 1 ? 'round' : 'rounds' }})</summary>
-                    <div class="table-wrap">
-                        <table class="grid rounds-grid">
-                            <caption class="sr-only">Counting rounds for {{ Meta.Name }}</caption>
+                    @if (OptionRows.length > 0) {
+                        <table class="grid">
+                            <caption class="sr-only">Votes by option for {{ Meta.Name }}</caption>
                             <thead>
                                 <tr>
-                                    <th scope="col">Round</th>
-                                    @for (opt of OptionRows; track opt.OptionID) {
-                                        <th scope="col" class="num">{{ opt.Label }}</th>
-                                    }
-                                    <th scope="col">Elected</th>
-                                    <th scope="col">Excluded</th>
-                                    <th scope="col" class="num">Exhausted</th>
-                                    <th scope="col">Note</th>
+                                    <th scope="col">#</th>
+                                    <th scope="col">Option</th>
+                                    <th scope="col" class="num">Votes</th>
+                                    <th scope="col" class="bar-col">Share</th>
+                                    <th scope="col">Result</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @for (round of RoundViews; track round.Round) {
-                                    <tr>
-                                        <th scope="row">{{ round.Round }}</th>
-                                        @for (cell of round.Cells; track cell.OptionID) {
-                                            <td class="num">{{ cell.Value }}</td>
-                                        }
-                                        <td>{{ round.Elected }}</td>
-                                        <td>{{ round.Excluded }}</td>
-                                        <td class="num">{{ round.Exhausted }}</td>
-                                        <td>{{ round.Note }}</td>
+                                @for (row of OptionRows; track row.OptionID) {
+                                    <tr [class.winner]="row.Outcome === 'Elected'">
+                                        <td>{{ row.Position }}</td>
+                                        <th scope="row">{{ row.Label }}</th>
+                                        <td class="num">{{ row.Votes | number: '1.0-2' }}</td>
+                                        <td class="bar-col">
+                                            <div
+                                                class="bar-track"
+                                                role="img"
+                                                [attr.aria-label]="row.Label + ': ' + (row.SharePercent | number: '1.0-1') + ' percent'"
+                                            >
+                                                <div class="bar-fill" [ngClass]="'bar-' + row.Outcome.toLowerCase()" [style.width.%]="row.BarPercent"></div>
+                                            </div>
+                                            <span class="bar-pct">{{ row.SharePercent | number: '1.0-1' }}%</span>
+                                        </td>
+                                        <td>
+                                            <mj-badge [Tone]="row.Tone" Variant="subtle" Size="xs" [Pill]="true">
+                                                {{ row.Outcome }}
+                                            </mj-badge>
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
-                    </div>
-                </details>
-            }
-
-            @if (Outcome.Notes && Outcome.Notes.length > 0) {
-                <ul class="notes">
-                    @for (note of Outcome.Notes; track $index) {
-                        <li>{{ note }}</li>
+                    } @else {
+                        <mj-row Density="sm" class="meta-row empty-row">
+                            <span mjRowLeading><mj-icon Name="info" Size="sm" Tone="neutral" [Decorative]="true" /></span>
+                            <span mjRowContent class="muted">No option results are available for this contest.</span>
+                        </mj-row>
                     }
-                </ul>
-            }
+
+                    @if (RoundViews.length > 0) {
+                        <details class="rounds">
+                            <summary>Round-by-round count ({{ RoundViews.length }} {{ RoundViews.length === 1 ? 'round' : 'rounds' }})</summary>
+                            <div class="table-wrap">
+                                <table class="grid rounds-grid">
+                                    <caption class="sr-only">Counting rounds for {{ Meta.Name }}</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Round</th>
+                                            @for (opt of OptionRows; track opt.OptionID) {
+                                                <th scope="col" class="num">{{ opt.Label }}</th>
+                                            }
+                                            <th scope="col">Elected</th>
+                                            <th scope="col">Excluded</th>
+                                            <th scope="col" class="num">Exhausted</th>
+                                            <th scope="col">Note</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (round of RoundViews; track round.Round) {
+                                            <tr>
+                                                <th scope="row">{{ round.Round }}</th>
+                                                @for (cell of round.Cells; track cell.OptionID) {
+                                                    <td class="num">{{ cell.Value }}</td>
+                                                }
+                                                <td>{{ round.Elected }}</td>
+                                                <td>{{ round.Excluded }}</td>
+                                                <td class="num">{{ round.Exhausted }}</td>
+                                                <td>{{ round.Note }}</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    }
+
+                    @if (Outcome.Notes && Outcome.Notes.length > 0) {
+                        <ul class="notes">
+                            @for (note of Outcome.Notes; track $index) {
+                                <li>{{ note }}</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </mj-card>
         </article>
     `,
     styles: [
         `
             :host { display: block; }
-            .contest { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; break-inside: avoid; }
+            .contest-wrap { break-inside: avoid; }
             .contest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+            .contest-body { display: flex; flex-direction: column; gap: 0.45rem; }
             h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             .sub { margin: 0.2rem 0 0; color: var(--mj-text-muted); font-size: 0.85rem; }
-            .threshold, .tally-line, .note-line { margin: 0.6rem 0 0; color: var(--mj-text-secondary); font-size: 0.9rem; }
-            .threshold i, .note-line i { color: var(--mj-text-muted); margin-right: 0.35rem; }
-            .tie-note { color: var(--mj-status-warning-text); }
-            .outcome-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.75rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
-            .out-pass { background: var(--mj-status-success-bg); color: var(--mj-status-success-text); }
-            .out-fail { background: var(--mj-status-error-bg); color: var(--mj-status-error-text); }
-            .out-warn { background: var(--mj-status-warning-bg); color: var(--mj-status-warning-text); }
-            .out-info { background: var(--mj-status-info-bg); color: var(--mj-status-info-text); }
-            .grid { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+            .meta-row {
+                --mj-row-min-height: auto;
+                --mj-row-padding-block: 0.2rem;
+                --mj-row-padding-inline: 0;
+                --mj-row-gap: 0.4rem;
+                font-size: 0.9rem;
+                color: var(--mj-text-secondary);
+            }
+            .meta-row.tally-row,
+            .meta-row.note-row,
+            .meta-row.empty-row {
+                --mj-row-padding-inline: 0.45rem;
+                --mj-row-padding-block: 0.35rem;
+            }
+            .threshold i { color: var(--mj-text-muted); }
+            .tie-note { color: var(--mj-status-warning-text); font-weight: 600; }
+            .grid { width: 100%; border-collapse: collapse; margin-top: 0.25rem; }
             .grid th, .grid td { padding: 0.5rem 0.65rem; text-align: left; border-bottom: 1px solid var(--mj-border-subtle); color: var(--mj-text-primary); vertical-align: middle; }
             .grid thead th { background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
             .grid tbody th { font-weight: 600; }
@@ -194,19 +267,15 @@ interface RoundView {
             .bar-col { min-width: 11rem; }
             .bar-track { display: inline-block; vertical-align: middle; width: 70%; height: 0.75rem; background: var(--mj-bg-surface-sunken); border-radius: 999px; overflow: hidden; }
             .bar-fill { height: 100%; border-radius: 999px; background: var(--mj-brand-primary); }
-            .bar-elected, .bar-counted { background: var(--mj-status-success); }
+            .bar-elected, .bar-counted { background: var(--mj-status-success, var(--mj-tone-success-text)); }
             .bar-defeated, .bar-excluded { background: var(--mj-text-disabled); }
-            .bar-tied { background: var(--mj-status-warning); }
+            .bar-tied { background: var(--mj-status-warning, var(--mj-tone-warning-text)); }
             .bar-pct { display: inline-block; margin-left: 0.5rem; font-size: 0.8rem; color: var(--mj-text-secondary); font-variant-numeric: tabular-nums; }
-            .chip { padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); }
-            .chip-elected, .chip-counted { background: var(--mj-status-success-bg); color: var(--mj-status-success-text); }
-            .chip-tied { background: var(--mj-status-warning-bg); color: var(--mj-status-warning-text); }
-            .chip-defeated, .chip-excluded { background: var(--mj-bg-surface-sunken); color: var(--mj-text-muted); }
-            .rounds { margin-top: 0.75rem; }
+            .rounds { margin-top: 0.5rem; }
             .rounds summary { cursor: pointer; color: var(--mj-text-link); font-weight: 600; }
             .rounds summary:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 2px; }
             .table-wrap { overflow-x: auto; }
-            .notes { margin: 0.75rem 0 0; padding-left: 1.2rem; color: var(--mj-text-secondary); font-size: 0.85rem; }
+            .notes { margin: 0.5rem 0 0; padding-left: 1.2rem; color: var(--mj-text-secondary); font-size: 0.85rem; }
             .muted { color: var(--mj-text-muted); }
             .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
             @media print {
@@ -236,19 +305,34 @@ export class ContestOutcomeComponent {
         }
     }
 
-    public get OutcomeClass(): string {
+    public get OutcomeTone(): PrimitiveTone {
         switch (this.Outcome.Outcome) {
             case 'Passed':
             case 'Decided':
-                return 'out-pass';
+                return 'success';
             case 'Failed':
             case 'Void':
-                return 'out-fail';
+                return 'error';
             case 'Tied':
             case 'NoQuorum':
-                return 'out-warn';
+                return 'warning';
             default:
-                return 'out-info';
+                return 'info';
+        }
+    }
+
+    public get OutcomePrimitiveIcon(): string {
+        switch (this.Outcome.Outcome) {
+            case 'Passed':
+            case 'Decided':
+                return 'check';
+            case 'Failed':
+            case 'Void':
+            case 'Tied':
+            case 'NoQuorum':
+                return 'alert-triangle';
+            default:
+                return 'activity';
         }
     }
 
@@ -310,6 +394,7 @@ export class ContestOutcomeComponent {
             Votes: o.Votes,
             Position: o.Position,
             Outcome: o.Outcome,
+            Tone: OPTION_TONE_MAP[o.Outcome] ?? 'neutral',
             BarPercent: max > 0 ? (o.Votes / max) * 100 : 0,
             SharePercent: total > 0 ? (o.Votes / total) * 100 : 0,
         }));

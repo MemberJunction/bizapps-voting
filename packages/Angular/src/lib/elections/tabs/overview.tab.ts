@@ -2,12 +2,25 @@
  * OverviewTab — an election's configuration and lifecycle: details, contests, anchors, and the
  * Open / Close / Cancel actions (plus editing of the basics while the election is still being set up).
  */
-import { Component, EventEmitter, OnChanges, Output, SimpleChanges, inject, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LogError, RunView } from '@memberjunction/core';
 import { SharedGenericModule } from '@memberjunction/ng-shared-generic';
 import { MJButtonDirective } from '@memberjunction/ng-ui-components';
+import {
+    MJBadgeComponent,
+    MJCardBodyDirective,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJRowComponent,
+    MJRowContentDirective,
+    MJRowLeadingDirective,
+    MJRowTrailingDirective,
+    MJStatTileComponent,
+    MJSurfaceComponent,
+} from '@memberjunction/ui-primitives-core/angular';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core/core';
 import { BaseElectionAdminTab } from '@mj-biz-apps/voting-ng-widgets';
 import { CanTransition, type ElectionStatus } from '@mj-biz-apps/voting-entities';
 import { VotingApiService } from '../../shared/voting-api.service';
@@ -94,252 +107,330 @@ const UNDECIDED_NOMINATION_STATUSES = ['Submitted', 'Accepted'];
 @Component({
     selector: 'election-overview-tab',
     standalone: true,
-    imports: [CommonModule, FormsModule, SharedGenericModule, MJButtonDirective, StatusChipComponent],
+    imports: [
+        CommonModule,
+        FormsModule,
+        SharedGenericModule,
+        MJButtonDirective,
+        MJBadgeComponent,
+        MJCardComponent,
+        MJCardHeaderDirective,
+        MJCardBodyDirective,
+        MJRowComponent,
+        MJRowLeadingDirective,
+        MJRowContentDirective,
+        MJRowTrailingDirective,
+        MJStatTileComponent,
+        MJSurfaceComponent,
+        StatusChipComponent,
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (IsLoading) {
-            <div class="state-box"><mj-loading text="Loading overview..." size="large"></mj-loading></div>
-        } @else if (LoadError) {
-            <div class="banner banner-error" role="alert">
-                <i class="fa-solid fa-triangle-exclamation"></i><span>{{ LoadError }}</span>
-                <button type="button" mjButton variant="secondary" size="sm" (click)="Load()">Retry</button>
-            </div>
-        } @else if (Election) {
-            <div aria-live="polite">
-                @if (ActionError) {
-                    <div class="banner banner-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>{{ ActionError }}</span></div>
-                }
-                @if (ActionMessage) {
-                    <div class="banner banner-ok"><i class="fa-solid fa-circle-check"></i><span>{{ ActionMessage }}</span></div>
-                }
-            </div>
+        <mj-surface Level="bare" [Frameless]="true" Padding="none" class="overview-shell">
+            @if (IsLoading) {
+                <div class="state-box"><mj-loading text="Loading overview..." size="large"></mj-loading></div>
+            } @else if (LoadError) {
+                <div class="banner banner-error" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation"></i><span>{{ LoadError }}</span>
+                    <button type="button" mjButton variant="secondary" size="sm" (click)="Load()">Retry</button>
+                </div>
+            } @else if (Election) {
+                <div aria-live="polite">
+                    @if (ActionError) {
+                        <div class="banner banner-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>{{ ActionError }}</span></div>
+                    }
+                    @if (ActionMessage) {
+                        <div class="banner banner-ok"><i class="fa-solid fa-circle-check"></i><span>{{ ActionMessage }}</span></div>
+                    }
+                </div>
 
-            <section class="panel" aria-labelledby="ov-life">
-                <h3 id="ov-life"><i class="fa-solid fa-flag-checkered"></i> Lifecycle</h3>
-                <p class="hint">Current status: <voting-status-chip [Status]="Election.Status"></voting-status-chip></p>
-                @if (IsAdministrator) {
-                    <div class="actions">
-                        @if (Can('Nominations')) {
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('openNominations')" [disabled]="IsBusy">
-                                <i class="fa-solid fa-user-plus"></i> Open nominations
-                            </button>
-                        }
-                        @if (Election.Status === 'Nominations' && Can('Ready')) {
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('closeNominations')" [disabled]="IsBusy">
-                                <i class="fa-solid fa-user-lock"></i> Close nominations
-                            </button>
-                        }
-                        @if (Can('Open')) {
-                            <button type="button" mjButton variant="primary" size="sm" (click)="Ask('open')" [disabled]="IsBusy">
-                                <i class="fa-solid fa-play"></i> Open voting
-                            </button>
-                        }
-                        @if (Can('Closed')) {
-                            <button type="button" mjButton variant="primary" size="sm" (click)="Ask('close')" [disabled]="IsBusy">
-                                <i class="fa-solid fa-lock"></i> Close voting
-                            </button>
-                        }
-                        @if (Can('Cancelled')) {
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('cancel')" [disabled]="IsBusy">
-                                <i class="fa-solid fa-ban"></i> Cancel election
-                            </button>
-                        }
+                <mj-surface Level="bare" [Frameless]="true" Padding="none" class="overview-kpis" aria-label="Election summary">
+                    <div class="kpi-grid">
+                        <mj-stat-tile
+                            Level="base"
+                            Elevation="none"
+                            Size="sm"
+                            Label="Contests"
+                            [Value]="Contests.length"
+                            IconName="chart-line"
+                            Tone="neutral"
+                        />
+                        <mj-stat-tile
+                            Level="base"
+                            Elevation="none"
+                            Size="sm"
+                            Label="Total seats"
+                            [Value]="TotalSeats"
+                            IconName="check"
+                            Tone="info"
+                        />
+                        <mj-stat-tile
+                            Level="base"
+                            Elevation="none"
+                            Size="sm"
+                            Label="Min ballots"
+                            [Value]="Election.ResultsMinCast"
+                            IconName="activity"
+                            Tone="neutral"
+                        />
+                        <mj-stat-tile
+                            Level="base"
+                            Elevation="none"
+                            Size="sm"
+                            Label="Linked records"
+                            [Value]="Anchors.length"
+                            IconName="info"
+                            Tone="neutral"
+                        />
                     </div>
-                    @if (Pending) {
-                        <div class="confirm">
-                            @if (Pending === 'cancel') {
-                                <div class="field">
-                                    <label for="cancel-reason">Reason for cancelling (required)</label>
-                                    <textarea id="cancel-reason" class="input" rows="2" [(ngModel)]="CancelReason"></textarea>
+                </mj-surface>
+
+                <mj-card Level="base" Elevation="none" Padding="md" Gap="sm" class="overview-card" aria-labelledby="ov-life">
+                    <div mjCardHeader><h3 id="ov-life"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Lifecycle</h3></div>
+                    <div mjCardBody>
+                        <p class="hint">Current status: <voting-status-chip [Status]="Election.Status"></voting-status-chip></p>
+                        @if (IsAdministrator) {
+                            <div class="actions">
+                                @if (Can('Nominations')) {
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('openNominations')" [disabled]="IsBusy">
+                                        <i class="fa-solid fa-user-plus"></i> Open nominations
+                                    </button>
+                                }
+                                @if (Election.Status === 'Nominations' && Can('Ready')) {
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('closeNominations')" [disabled]="IsBusy">
+                                        <i class="fa-solid fa-user-lock"></i> Close nominations
+                                    </button>
+                                }
+                                @if (Can('Open')) {
+                                    <button type="button" mjButton variant="primary" size="sm" (click)="Ask('open')" [disabled]="IsBusy">
+                                        <i class="fa-solid fa-play"></i> Open voting
+                                    </button>
+                                }
+                                @if (Can('Closed')) {
+                                    <button type="button" mjButton variant="primary" size="sm" (click)="Ask('close')" [disabled]="IsBusy">
+                                        <i class="fa-solid fa-lock"></i> Close voting
+                                    </button>
+                                }
+                                @if (Can('Cancelled')) {
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="Ask('cancel')" [disabled]="IsBusy">
+                                        <i class="fa-solid fa-ban"></i> Cancel election
+                                    </button>
+                                }
+                            </div>
+                            @if (Pending) {
+                                <div class="confirm">
+                                    @if (Pending === 'cancel') {
+                                        <div class="field">
+                                            <label for="cancel-reason">Reason for cancelling (required)</label>
+                                            <textarea id="cancel-reason" class="input" rows="2" [(ngModel)]="CancelReason"></textarea>
+                                        </div>
+                                    }
+                                    <p class="confirm-text">{{ ConfirmText }}</p>
+                                    <div class="actions">
+                                        <button type="button" mjButton variant="primary" size="sm" (click)="Confirm()" [disabled]="IsBusy || (Pending === 'cancel' && !CancelReason.trim())">
+                                            <i class="fa-solid" [class.fa-check]="!IsBusy" [class.fa-spinner]="IsBusy" [class.fa-spin]="IsBusy"></i> Yes, continue
+                                        </button>
+                                        <button type="button" mjButton variant="secondary" size="sm" (click)="Pending = null" [disabled]="IsBusy">Back</button>
+                                    </div>
                                 </div>
                             }
-                            <p class="confirm-text">{{ ConfirmText }}</p>
-                            <div class="actions">
-                                <button type="button" mjButton variant="primary" size="sm" (click)="Confirm()" [disabled]="IsBusy || (Pending === 'cancel' && !CancelReason.trim())">
-                                    <i class="fa-solid" [class.fa-check]="!IsBusy" [class.fa-spinner]="IsBusy" [class.fa-spin]="IsBusy"></i> Yes, continue
-                                </button>
-                                <button type="button" mjButton variant="secondary" size="sm" (click)="Pending = null" [disabled]="IsBusy">Back</button>
-                            </div>
-                        </div>
-                    }
-                } @else {
-                    <p class="muted small">Only voting administrators can change an election's status.</p>
-                }
-            </section>
-
-            <section class="panel" aria-labelledby="ov-details">
-                <h3 id="ov-details"><i class="fa-solid fa-circle-info"></i> Details</h3>
-                @if (Editing) {
-                    <form (ngSubmit)="SaveEdit()" class="field-grid" novalidate>
-                        <div class="field wide">
-                            <label for="ov-name">Name</label>
-                            <input id="ov-name" name="name" class="input" [(ngModel)]="Form.Name" />
-                        </div>
-                        <div class="field wide">
-                            <label for="ov-desc">Description</label>
-                            <textarea id="ov-desc" name="desc" class="input" rows="3" [(ngModel)]="Form.Description"></textarea>
-                        </div>
-                        <div class="field">
-                            <label for="ov-opens">Opens</label>
-                            <input id="ov-opens" name="opens" type="datetime-local" class="input" [(ngModel)]="Form.OpensAt" />
-                        </div>
-                        <div class="field">
-                            <label for="ov-closes">Closes</label>
-                            <input id="ov-closes" name="closes" type="datetime-local" class="input" [(ngModel)]="Form.ClosesAt" />
-                        </div>
-                        <div class="actions wide">
-                            <button type="submit" mjButton variant="primary" size="sm" [disabled]="IsBusy || !Form.Name.trim()">
-                                <i class="fa-solid fa-floppy-disk"></i> Save changes
-                            </button>
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="Editing = false" [disabled]="IsBusy">Cancel</button>
-                        </div>
-                    </form>
-                } @else {
-                    <dl class="facts">
-                        <div><dt>Name</dt><dd>{{ Election.Name }}</dd></div>
-                        <div><dt>Type</dt><dd>{{ Election.ElectionType }}</dd></div>
-                        <div><dt>Secrecy mode</dt><dd>{{ Election.SecrecyMode }}</dd></div>
-                        <div><dt>Assurance tier</dt><dd>{{ Election.AssuranceTier }}</dd></div>
-                        <div><dt>Results timing</dt><dd>{{ Election.ResultsTiming }}</dd></div>
-                        <div><dt>Results audience</dt><dd>{{ Election.ResultsAudience }}</dd></div>
-                        <div><dt>Minimum ballots before results</dt><dd>{{ Election.ResultsMinCast }}</dd></div>
-                        <div><dt>Voters may change their vote</dt><dd>{{ Election.AllowRevote ? 'Yes' : 'No' }}</dd></div>
-                        <div><dt>Time zone</dt><dd>{{ Election.TimeZone }}</dd></div>
-                        <div><dt>Record date</dt><dd>{{ Election.RecordDate ? (Election.RecordDate | date: 'mediumDate') : 'Not set' }}</dd></div>
-                        <div><dt>Opens</dt><dd>{{ Election.OpensAt ? (Election.OpensAt | date: 'medium') : 'Not set' }}</dd></div>
-                        <div><dt>Closes</dt><dd>{{ Election.ClosesAt ? (Election.ClosesAt | date: 'medium') : 'Not set' }}</dd></div>
-                        <div><dt>Roll</dt><dd>{{ Election.RollFrozenAt ? 'Frozen ' + (Election.RollFrozenAt | date: 'medium') : 'Not frozen' }}</dd></div>
-                        @if (Election.RollHash) {
-                            <div><dt>Roll hash</dt><dd><code>{{ Election.RollHash }}</code></dd></div>
+                        } @else {
+                            <p class="muted small">Only voting administrators can change an election's status.</p>
                         }
-                    </dl>
-                    @if (Election.Description) {
-                        <h4>Description</h4>
-                        <p>{{ Election.Description }}</p>
-                    }
-                    @if (IsAdministrator && CanEdit) {
-                        <div class="actions">
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="StartEdit()">
-                                <i class="fa-solid fa-pen"></i> Edit details
-                            </button>
-                        </div>
-                    }
-                }
-            </section>
-
-            <section class="panel" aria-labelledby="ov-contests">
-                <h3 id="ov-contests"><i class="fa-solid fa-list-check"></i> Contests</h3>
-                @if (Contests.length === 0) {
-                    <p class="muted">This election has no contests.</p>
-                } @else {
-                    <div class="table-wrap">
-                        <table class="grid">
-                            <thead><tr><th scope="col">Contest</th><th scope="col">Kind</th><th scope="col" class="num">Seats</th><th scope="col">Tally method</th><th scope="col">Threshold</th></tr></thead>
-                            <tbody>
-                                @for (c of Contests; track c.ID) {
-                                    <tr>
-                                        <th scope="row">{{ c.Name }}</th>
-                                        <td>{{ c.Kind }}</td>
-                                        <td class="num">{{ c.Seats }}</td>
-                                        <td>{{ c.TallyMethod }}</td>
-                                        <td>{{ c.Threshold }}</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
                     </div>
-                }
-            </section>
+                </mj-card>
 
-            @if (ShowNominations) {
-                <section class="panel" aria-labelledby="ov-noms">
-                    <h3 id="ov-noms"><i class="fa-solid fa-user-tie"></i> Nominations</h3>
-                    @if (NominationError) {
-                        <div class="banner banner-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>{{ NominationError }}</span></div>
-                    }
-                    @if (NominationGroups.length === 0) {
-                        <p class="muted">No nominations have been submitted yet.</p>
-                    }
-                    @for (g of NominationGroups; track g.ContestID) {
-                        <h4>{{ g.Contest }}</h4>
-                        <div class="table-wrap">
-                            <table class="grid">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Nominee</th>
-                                        <th scope="col">Nominated by</th>
-                                        <th scope="col">Statement</th>
-                                        <th scope="col">Status</th>
-                                        <th scope="col"><span class="sr-only">Actions</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for (n of g.Rows; track n.ID) {
-                                        <tr>
-                                            <th scope="row">{{ n.NomineePerson }}</th>
-                                            <td>{{ n.NominatedByPerson || '' }}</td>
-                                            <td>{{ n.Statement || '' }}</td>
-                                            <td>
-                                                <span class="chip" [class.chip-ok]="n.Status === 'Approved'" [class.chip-bad]="n.Status === 'Rejected'" [class.chip-info]="IsUndecided(n)">{{ n.Status }}</span>
-                                                @if (n.DecisionNotes) {
-                                                    <div class="muted small">{{ n.DecisionNotes }}</div>
-                                                }
-                                            </td>
-                                            <td>
-                                                @if (IsAdministrator && CanDecideNominations && IsUndecided(n)) {
-                                                    <div class="row-actions">
-                                                        <button type="button" mjButton variant="primary" size="sm" (click)="BeginDecision(n, 'Approved')" [attr.aria-label]="'Approve ' + n.NomineePerson">Approve</button>
-                                                        <button type="button" mjButton variant="secondary" size="sm" (click)="BeginDecision(n, 'Rejected')" [attr.aria-label]="'Reject ' + n.NomineePerson">Reject</button>
-                                                    </div>
-                                                }
-                                            </td>
-                                        </tr>
-                                        @if (Deciding && Deciding.ID === n.ID) {
-                                            <tr class="action-row">
-                                                <td colspan="5">
-                                                    <div class="field">
-                                                        <label [for]="'nom-notes-' + n.ID">Notes for the {{ DecidingKind === 'Approved' ? 'approval' : 'rejection' }} (optional)</label>
-                                                        <textarea [id]="'nom-notes-' + n.ID" class="input" rows="2" [(ngModel)]="DecisionNotes"></textarea>
-                                                    </div>
-                                                    <div class="actions">
-                                                        <button type="button" mjButton variant="primary" size="sm" (click)="ConfirmDecision()" [disabled]="IsBusy">
-                                                            <i class="fa-solid fa-check"></i> {{ DecidingKind === 'Approved' ? 'Approve nominee' : 'Reject nomination' }}
-                                                        </button>
-                                                        <button type="button" mjButton variant="secondary" size="sm" (click)="Deciding = null" [disabled]="IsBusy">Cancel</button>
-                                                    </div>
-                                                </td>
+                <mj-card Level="base" Elevation="none" Padding="md" Gap="sm" class="overview-card" aria-labelledby="ov-details">
+                    <div mjCardHeader><h3 id="ov-details"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Details</h3></div>
+                    <div mjCardBody>
+                        @if (Editing) {
+                            <form (ngSubmit)="SaveEdit()" class="field-grid" novalidate>
+                                <div class="field wide">
+                                    <label for="ov-name">Name</label>
+                                    <input id="ov-name" name="name" class="input" [(ngModel)]="Form.Name" />
+                                </div>
+                                <div class="field wide">
+                                    <label for="ov-desc">Description</label>
+                                    <textarea id="ov-desc" name="desc" class="input" rows="3" [(ngModel)]="Form.Description"></textarea>
+                                </div>
+                                <div class="field">
+                                    <label for="ov-opens">Opens</label>
+                                    <input id="ov-opens" name="opens" type="datetime-local" class="input" [(ngModel)]="Form.OpensAt" />
+                                </div>
+                                <div class="field">
+                                    <label for="ov-closes">Closes</label>
+                                    <input id="ov-closes" name="closes" type="datetime-local" class="input" [(ngModel)]="Form.ClosesAt" />
+                                </div>
+                                <div class="actions wide">
+                                    <button type="submit" mjButton variant="primary" size="sm" [disabled]="IsBusy || !Form.Name.trim()">
+                                        <i class="fa-solid fa-floppy-disk"></i> Save changes
+                                    </button>
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="Editing = false" [disabled]="IsBusy">Cancel</button>
+                                </div>
+                            </form>
+                        } @else {
+                            <dl class="facts">
+                                <div><dt>Name</dt><dd>{{ Election.Name }}</dd></div>
+                                <div><dt>Type</dt><dd>{{ Election.ElectionType }}</dd></div>
+                                <div><dt>Secrecy mode</dt><dd>{{ Election.SecrecyMode }}</dd></div>
+                                <div><dt>Assurance tier</dt><dd>{{ Election.AssuranceTier }}</dd></div>
+                                <div><dt>Results timing</dt><dd>{{ Election.ResultsTiming }}</dd></div>
+                                <div><dt>Results audience</dt><dd>{{ Election.ResultsAudience }}</dd></div>
+                                <div><dt>Minimum ballots before results</dt><dd>{{ Election.ResultsMinCast }}</dd></div>
+                                <div><dt>Voters may change their vote</dt><dd>{{ Election.AllowRevote ? 'Yes' : 'No' }}</dd></div>
+                                <div><dt>Time zone</dt><dd>{{ Election.TimeZone }}</dd></div>
+                                <div><dt>Record date</dt><dd>{{ Election.RecordDate ? (Election.RecordDate | date: 'mediumDate') : 'Not set' }}</dd></div>
+                                <div><dt>Opens</dt><dd>{{ Election.OpensAt ? (Election.OpensAt | date: 'medium') : 'Not set' }}</dd></div>
+                                <div><dt>Closes</dt><dd>{{ Election.ClosesAt ? (Election.ClosesAt | date: 'medium') : 'Not set' }}</dd></div>
+                                <div><dt>Roll</dt><dd>{{ Election.RollFrozenAt ? 'Frozen ' + (Election.RollFrozenAt | date: 'medium') : 'Not frozen' }}</dd></div>
+                                @if (Election.RollHash) {
+                                    <div><dt>Roll hash</dt><dd><code>{{ Election.RollHash }}</code></dd></div>
+                                }
+                            </dl>
+                            @if (Election.Description) {
+                                <h4>Description</h4>
+                                <p>{{ Election.Description }}</p>
+                            }
+                            @if (IsAdministrator && CanEdit) {
+                                <div class="actions">
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="StartEdit()">
+                                        <i class="fa-solid fa-pen"></i> Edit details
+                                    </button>
+                                </div>
+                            }
+                        }
+                    </div>
+                </mj-card>
+
+                <mj-card Level="base" Elevation="none" Padding="md" Gap="sm" class="overview-card" aria-labelledby="ov-contests">
+                    <div mjCardHeader><h3 id="ov-contests"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Contests</h3></div>
+                    <div mjCardBody>
+                        @if (Contests.length === 0) {
+                            <p class="muted">This election has no contests.</p>
+                        } @else {
+                            <div class="table-wrap">
+                                <table class="grid">
+                                    <thead><tr><th scope="col">Contest</th><th scope="col">Kind</th><th scope="col" class="num">Seats</th><th scope="col">Tally method</th><th scope="col">Threshold</th></tr></thead>
+                                    <tbody>
+                                        @for (c of Contests; track c.ID) {
+                                            <tr>
+                                                <th scope="row">{{ c.Name }}</th>
+                                                <td>{{ c.Kind }}</td>
+                                                <td class="num">{{ c.Seats }}</td>
+                                                <td>{{ c.TallyMethod }}</td>
+                                                <td>{{ c.Threshold }}</td>
                                             </tr>
                                         }
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </section>
-            }
-
-            @if (Anchors.length > 0) {
-                <section class="panel" aria-labelledby="ov-anchors">
-                    <h3 id="ov-anchors"><i class="fa-solid fa-anchor"></i> Linked records</h3>
-                    <ul class="anchor-list">
-                        @for (a of Anchors; track a.ID) {
-                            <li>
-                                <strong>{{ a.Entity }}</strong> <code>{{ a.RecordID }}</code>
-                                <span class="chip">{{ a.Role }}</span>
-                                @if (a.IsPrimary) {
-                                    <span class="chip chip-info">Primary</span>
-                                }
-                            </li>
+                                    </tbody>
+                                </table>
+                            </div>
                         }
-                    </ul>
-                </section>
+                    </div>
+                </mj-card>
+
+                @if (ShowNominations) {
+                    <mj-card Level="base" Elevation="none" Padding="md" Gap="sm" class="overview-card" aria-labelledby="ov-noms">
+                        <div mjCardHeader><h3 id="ov-noms"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Nominations</h3></div>
+                        <div mjCardBody>
+                            @if (NominationError) {
+                                <div class="banner banner-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>{{ NominationError }}</span></div>
+                            }
+                            @if (NominationGroups.length === 0) {
+                                <p class="muted">No nominations have been submitted yet.</p>
+                            }
+                            @for (g of NominationGroups; track g.ContestID) {
+                                <h4>{{ g.Contest }}</h4>
+                                <div class="table-wrap">
+                                    <table class="grid">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Nominee</th>
+                                                <th scope="col">Nominated by</th>
+                                                <th scope="col">Statement</th>
+                                                <th scope="col">Status</th>
+                                                <th scope="col"><span class="sr-only">Actions</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (n of g.Rows; track n.ID) {
+                                                <tr>
+                                                    <th scope="row">{{ n.NomineePerson }}</th>
+                                                    <td>{{ n.NominatedByPerson || '' }}</td>
+                                                    <td>{{ n.Statement || '' }}</td>
+                                                    <td>
+                                                        <mj-badge [Tone]="NominationTone(n)" Variant="subtle" Size="xs" [Pill]="true">{{ n.Status }}</mj-badge>
+                                                        @if (n.DecisionNotes) {
+                                                            <div class="muted small">{{ n.DecisionNotes }}</div>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        @if (IsAdministrator && CanDecideNominations && IsUndecided(n)) {
+                                                            <div class="row-actions">
+                                                                <button type="button" mjButton variant="primary" size="sm" (click)="BeginDecision(n, 'Approved')" [attr.aria-label]="'Approve ' + n.NomineePerson">Approve</button>
+                                                                <button type="button" mjButton variant="secondary" size="sm" (click)="BeginDecision(n, 'Rejected')" [attr.aria-label]="'Reject ' + n.NomineePerson">Reject</button>
+                                                            </div>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                                @if (Deciding && Deciding.ID === n.ID) {
+                                                    <tr class="action-row">
+                                                        <td colspan="5">
+                                                            <div class="field">
+                                                                <label [for]="'nom-notes-' + n.ID">Notes for the {{ DecidingKind === 'Approved' ? 'approval' : 'rejection' }} (optional)</label>
+                                                                <textarea [id]="'nom-notes-' + n.ID" class="input" rows="2" [(ngModel)]="DecisionNotes"></textarea>
+                                                            </div>
+                                                            <div class="actions">
+                                                                <button type="button" mjButton variant="primary" size="sm" (click)="ConfirmDecision()" [disabled]="IsBusy">
+                                                                    <i class="fa-solid fa-check"></i> {{ DecidingKind === 'Approved' ? 'Approve nominee' : 'Reject nomination' }}
+                                                                </button>
+                                                                <button type="button" mjButton variant="secondary" size="sm" (click)="Deciding = null" [disabled]="IsBusy">Cancel</button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </mj-card>
+                }
+
+                @if (Anchors.length > 0) {
+                    <mj-card Level="base" Elevation="none" Padding="md" Gap="sm" class="overview-card" aria-labelledby="ov-anchors">
+                        <div mjCardHeader><h3 id="ov-anchors"><i class="fa-solid fa-anchor" aria-hidden="true"></i> Linked records</h3></div>
+                        <div mjCardBody class="anchor-list">
+                            @for (a of Anchors; track a.ID) {
+                                <mj-row Density="xs">
+                                    <span mjRowLeading><i class="fa-solid fa-link" aria-hidden="true"></i></span>
+                                    <span mjRowContent>
+                                        <strong>{{ a.Entity }}</strong> <code>{{ a.RecordID }}</code>
+                                    </span>
+                                    <span mjRowTrailing>
+                                        <mj-badge Tone="neutral" Variant="subtle" Size="xs" [Pill]="true">{{ a.Role }}</mj-badge>
+                                        @if (a.IsPrimary) {
+                                            <mj-badge Tone="info" Variant="subtle" Size="xs" [Pill]="true">Primary</mj-badge>
+                                        }
+                                    </span>
+                                </mj-row>
+                            }
+                        </div>
+                    </mj-card>
+                }
             }
-        }
+        </mj-surface>
     `,
     styles: [
         ELECTION_COMMON_STYLES,
         `
+            .overview-shell { gap: 1rem; }
+            .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; }
+            .overview-card h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
+            .overview-card h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
+            .overview-card h4 { margin: 0.75rem 0 0.35rem; font-size: 0.9rem; color: var(--mj-text-secondary); }
             .confirm { margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--mj-status-warning-border); background: color-mix(in srgb, var(--mj-status-warning) 8%, var(--mj-bg-surface)); border-radius: 8px; }
-            .anchor-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+            .anchor-list { display: flex; flex-direction: column; gap: 0.25rem; }
             .actions.wide { grid-column: 1 / -1; }
             .action-row td { background: var(--mj-bg-surface-card); }
         `,
@@ -402,6 +493,17 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
             groups.set(key, group);
         }
         return Array.from(groups.values());
+    }
+
+    public get TotalSeats(): number {
+        return this.Contests.reduce((sum, contest) => sum + contest.Seats, 0);
+    }
+
+    public NominationTone(n: NominationRow): PrimitiveTone {
+        if (n.Status === 'Approved') return 'success';
+        if (n.Status === 'Rejected') return 'error';
+        if (this.IsUndecided(n)) return 'info';
+        return 'neutral';
     }
 
     public IsUndecided(n: NominationRow): boolean {
