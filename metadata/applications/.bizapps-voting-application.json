@@ -50,7 +50,81 @@
       ]
     },
     "relatedEntities": {
-      "MJ: Application Entities": []
+      "MJ: Application Entities": [],
+      "MJ: Components": [
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "VotingActiveElectionsWidget",
+            "Namespace": "Voting/Widgets",
+            "Version": "1.0.0",
+            "Title": "Active Elections",
+            "Description": "Open elections, active nomination windows, upcoming scheduled votes, and contest counts.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "VotingActiveElectionsWidget",
+            "Icon": "fa-solid fa-check-to-slot",
+            "Category": "Governance & Voting",
+            "SupportedSurfaces": "home,dashboard,desktop-widget",
+            "Specification": {
+              "name": "VotingActiveElectionsWidget",
+              "namespace": "Voting/Widgets",
+              "version": "1.0.0",
+              "title": "Active Elections",
+              "description": "Open elections, active nomination windows, upcoming scheduled votes, and contest counts.",
+              "type": "widget",
+              "driverClass": "VotingActiveElectionsWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "desktop-widget"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "B89CCEC7-3172-49D1-BFE1-1CDC674DBFFA"
+          }
+        },
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "VotingTurnoutSummaryWidget",
+            "Namespace": "Voting/Widgets",
+            "Version": "1.0.0",
+            "Title": "Turnout Summary",
+            "Description": "Live voter turnout percentages, cast ballot counts, and quorum status across elections.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "VotingTurnoutSummaryWidget",
+            "Icon": "fa-solid fa-chart-pie",
+            "Category": "Governance & Voting",
+            "SupportedSurfaces": "home,dashboard,tray",
+            "Specification": {
+              "name": "VotingTurnoutSummaryWidget",
+              "namespace": "Voting/Widgets",
+              "version": "1.0.0",
+              "title": "Turnout Summary",
+              "description": "Live voter turnout percentages, cast ballot counts, and quorum status across elections.",
+              "type": "widget",
+              "driverClass": "VotingTurnoutSummaryWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "tray"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "A84268E2-B14E-44AB-AD7C-F3F6367F6156"
+          }
+        }
+      ]
     },
     "primaryKey": {
       "ID": "FACF0063-4D99-45D4-94F3-0C3CA7A04374"
