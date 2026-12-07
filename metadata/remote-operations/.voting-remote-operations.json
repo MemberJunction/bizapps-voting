@@ -389,8 +389,7 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "4A8016F8-DF93-4ED7-87AE-5EEC716A2C1B"
