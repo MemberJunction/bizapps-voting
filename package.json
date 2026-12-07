@@ -1,6 +1,6 @@
 {
   "name": "bizapps-voting",
-  "version": "0.0.0",
+  "version": "6.3.0-edge.1",
   "private": true,
   "license": "BUSL-1.1",
   "description": "Template repository for MemberJunction Open Apps - clone, rename, fill in. See README.md and docs/.",
@@ -23,7 +23,10 @@
     "version:prepare": "changeset version && node ci/sync-mj-app-version.mjs && pnpm install --lockfile-only",
     "wire:host": "node test-harnesses/host.mjs",
     "wire:provision": "pnpm --filter @mj-biz-apps/voting-integration-tests run build && pnpm --filter @mj-biz-apps/voting-integration-tests run provision:personas",
-    "wire:test": "pnpm --filter @mj-biz-apps/voting-integration-tests run build && node test-harnesses/integration-client.mjs"
+    "wire:test": "pnpm --filter @mj-biz-apps/voting-integration-tests run build && node test-harnesses/integration-client.mjs",
+    "seed:showcase": "node scripts/seed-more-cheese-voting.mjs",
+    "test:integration:live": "node test-harnesses/integration-live.mjs",
+    "screenshots:refresh": "node scripts/capture-readme-screenshots.mjs"
   },
   "repository": {
     "type": "git",

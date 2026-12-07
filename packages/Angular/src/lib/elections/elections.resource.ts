@@ -8,7 +8,7 @@
  *
  * State round-trips through query params: ?electionId=...&tab=...&wizard=1 (restored in OnQueryParamsChanged).
  */
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ResourceData } from '@memberjunction/core-entities';
@@ -22,6 +22,14 @@ import {
     MJPageBodyComponent,
     MJButtonDirective,
 } from '@memberjunction/ng-ui-components';
+import {
+    MJCardComponent,
+    MJIconComponent,
+    MJStatTileComponent,
+    MJSurfaceBodyDirective,
+    MJSurfaceComponent,
+} from '@memberjunction/ui-primitives-core/angular';
+import type { ElectionStatus } from '@mj-biz-apps/voting-entities';
 import type { ElectionAdminTabDescriptor, ElectionUIContext } from '@mj-biz-apps/voting-ng-widgets';
 import { VotingEngineBase } from '@mj-biz-apps/voting-engine-base';
 import { StatusChipComponent } from '../shared/status-chip.component';
@@ -31,9 +39,8 @@ import { AssembleAdminTabs, ResolveTabComponent } from './election-parts';
 import { ElectionWizardComponent } from './election-wizard.component';
 import { ELECTION_COMMON_STYLES } from './election-styles';
 
-type ElectionStatus = 'Draft' | 'Nominations' | 'Ready' | 'Open' | 'Closed' | 'Tallied' | 'Certified' | 'Cancelled';
-
 const STATUSES: ElectionStatus[] = ['Draft', 'Nominations', 'Ready', 'Open', 'Closed', 'Tallied', 'Certified', 'Cancelled'];
+const SETUP_STATUSES: ReadonlySet<ElectionStatus> = new Set(['Draft', 'Nominations', 'Ready']);
 const ELECTION_ENTITY = 'MJ_BizApps_Voting: Elections';
 
 /** Built-in tabs that only a voting administrator can use (credentials, paper entry, the key ceremony). */
@@ -68,12 +75,18 @@ interface TabView {
         MJPageHeaderComponent,
         MJPageBodyComponent,
         MJButtonDirective,
+        MJCardComponent,
+        MJIconComponent,
+        MJStatTileComponent,
+        MJSurfaceComponent,
+        MJSurfaceBodyDirective,
         SharedGenericModule,
         StatusChipComponent,
         ContributionHostComponent,
         ElectionWizardComponent,
     ],
     selector: 'voting-elections-resource',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <mj-page-layout>
             <mj-page-header Title="Elections" Icon="fa-solid fa-check-to-slot" Subtitle="Create, run and close elections">
@@ -100,136 +113,187 @@ interface TabView {
                 } @else if (WizardOpen) {
                     <voting-election-wizard [Provider]="ProviderToUse" (Created)="OnCreated($event)" (Cancelled)="CloseWizard()"></voting-election-wizard>
                 } @else if (SelectedId) {
-                    <div class="detail-header">
-                        <button type="button" mjButton variant="secondary" size="sm" (click)="ClearSelection()">
-                            <i class="fa-solid fa-arrow-left"></i> All elections
-                        </button>
-                        @if (Selected) {
-                            <h2>{{ Selected.Name }}</h2>
-                            <voting-status-chip [Status]="Selected.Status"></voting-status-chip>
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="OpenRecord()">
-                                <i class="fa-solid fa-up-right-from-square"></i> Open record
+                    <mj-surface Level="bare" [Frameless]="true" Padding="none" class="elections-detail-shell">
+                        <div class="detail-header">
+                            <button type="button" mjButton variant="secondary" size="sm" (click)="ClearSelection()">
+                                <i class="fa-solid fa-arrow-left"></i> All elections
                             </button>
-                        }
-                    </div>
-
-                    @if (IsLoadingDetail && !Selected) {
-                        <div class="state-box"><mj-loading text="Loading election..." size="large"></mj-loading></div>
-                    } @else if (DetailError) {
-                        <div class="banner banner-error" role="alert">
-                            <i class="fa-solid fa-triangle-exclamation"></i><span>{{ DetailError }}</span>
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="LoadSelected()">Retry</button>
-                        </div>
-                    } @else if (Selected) {
-                        <div class="tabs" role="tablist" aria-label="Election sections" (keydown)="OnTabKey($event)">
-                            @for (t of Tabs; track t.Descriptor.key) {
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    class="tab-button"
-                                    [id]="'tab-' + t.Descriptor.key"
-                                    [class.active]="ActiveTab === t.Descriptor.key"
-                                    [attr.aria-selected]="ActiveTab === t.Descriptor.key"
-                                    [attr.aria-controls]="'panel-' + t.Descriptor.key"
-                                    [attr.tabindex]="ActiveTab === t.Descriptor.key ? 0 : -1"
-                                    (click)="SelectTab(t.Descriptor.key)"
-                                >
-                                    @if (t.Descriptor.icon) {
-                                        <i [class]="t.Descriptor.icon"></i>
-                                    }
-                                    {{ t.Descriptor.label }}
+                            @if (Selected) {
+                                <h2>{{ Selected.Name }}</h2>
+                                <voting-status-chip [Status]="Selected.Status"></voting-status-chip>
+                                <button type="button" mjButton variant="secondary" size="sm" (click)="OpenRecord()">
+                                    <i class="fa-solid fa-up-right-from-square"></i> Open record
                                 </button>
                             }
                         </div>
-                        @if (ActiveTabView) {
-                            <div class="tab-panel" role="tabpanel" [id]="'panel-' + ActiveTabView.Descriptor.key" [attr.aria-labelledby]="'tab-' + ActiveTabView.Descriptor.key">
-                                @if (ActiveTabView.Component) {
-                                    <voting-contribution-host
-                                        [ComponentType]="ActiveTabView.Component"
-                                        [Inputs]="TabInputs"
-                                        (Changed)="OnTabChanged()"
-                                    ></voting-contribution-host>
-                                } @else {
-                                    <div class="banner banner-warn" role="alert">
-                                        <i class="fa-solid fa-triangle-exclamation"></i>
-                                        <span>The component for this tab ({{ ActiveTabView.Descriptor.componentClass }}) is not registered in this client.</span>
-                                    </div>
+
+                        @if (IsLoadingDetail && !Selected) {
+                            <div class="state-box"><mj-loading text="Loading election..." size="large"></mj-loading></div>
+                        } @else if (DetailError) {
+                            <div class="banner banner-error" role="alert">
+                                <i class="fa-solid fa-triangle-exclamation"></i><span>{{ DetailError }}</span>
+                                <button type="button" mjButton variant="secondary" size="sm" (click)="LoadSelected()">Retry</button>
+                            </div>
+                        } @else if (Selected) {
+                            <div class="tabs" role="tablist" aria-label="Election sections" (keydown)="OnTabKey($event)">
+                                @for (t of Tabs; track t.Descriptor.key) {
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        class="tab-button"
+                                        [id]="'tab-' + t.Descriptor.key"
+                                        [class.active]="ActiveTab === t.Descriptor.key"
+                                        [attr.aria-selected]="ActiveTab === t.Descriptor.key"
+                                        [attr.aria-controls]="'panel-' + t.Descriptor.key"
+                                        [attr.tabindex]="ActiveTab === t.Descriptor.key ? 0 : -1"
+                                        (click)="SelectTab(t.Descriptor.key)"
+                                    >
+                                        @if (t.Descriptor.icon) {
+                                            <i [class]="t.Descriptor.icon"></i>
+                                        }
+                                        {{ t.Descriptor.label }}
+                                    </button>
                                 }
                             </div>
+                            @if (ActiveTabView) {
+                                <div class="tab-panel" role="tabpanel" [id]="'panel-' + ActiveTabView.Descriptor.key" [attr.aria-labelledby]="'tab-' + ActiveTabView.Descriptor.key">
+                                    @if (ActiveTabView.Component) {
+                                        <voting-contribution-host
+                                            [ComponentType]="ActiveTabView.Component"
+                                            [Inputs]="TabInputs"
+                                            (Changed)="OnTabChanged()"
+                                        ></voting-contribution-host>
+                                    } @else {
+                                        <div class="banner banner-warn" role="alert">
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                            <span>The component for this tab ({{ ActiveTabView.Descriptor.componentClass }}) is not registered in this client.</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
                         }
-                    }
+                    </mj-surface>
                 } @else {
-                    <div class="toolbar">
-                        <div class="field grow">
-                            <label for="el-search" class="sr-only">Search elections</label>
-                            <input id="el-search" class="input" type="search" placeholder="Search elections by name" [(ngModel)]="SearchText" />
-                        </div>
-                        <div class="field">
-                            <label for="el-status" class="sr-only">Filter by status</label>
-                            <select id="el-status" class="input" [(ngModel)]="StatusFilter">
-                                <option value="">All statuses</option>
-                                @for (s of Statuses; track s) {
-                                    <option [value]="s">{{ s }}</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="el-type" class="sr-only">Filter by type</label>
-                            <select id="el-type" class="input" [(ngModel)]="TypeFilter">
-                                <option value="">All types</option>
-                                @for (t of TypeOptions; track t.ID) {
-                                    <option [value]="t.ID">{{ t.Name }}</option>
-                                }
-                            </select>
-                        </div>
-                        @if (HasFilters) {
-                            <button type="button" mjButton variant="secondary" size="sm" (click)="ClearFilters()">Clear filters</button>
-                        }
-                    </div>
+                    <mj-surface Level="bare" [Frameless]="true" Padding="none" class="elections-dashboard-shell">
+                        <div mjSurfaceBody class="elections-shell-body">
+                            @if (Elections.length > 0) {
+                                <mj-surface Level="bare" [Frameless]="true" Padding="none" class="elections-kpi-strip" aria-label="Election summary">
+                                    <div class="kpi-grid">
+                                        <mj-stat-tile
+                                            Level="base"
+                                            Elevation="none"
+                                            Size="sm"
+                                            Label="Elections"
+                                            [Value]="Elections.length"
+                                            IconName="chart-line"
+                                            Tone="neutral"
+                                        />
+                                        <mj-stat-tile
+                                            Level="base"
+                                            Elevation="none"
+                                            Size="sm"
+                                            Label="Open voting"
+                                            [Value]="OpenCount"
+                                            IconName="activity"
+                                            [Tone]="OpenCount > 0 ? 'success' : 'neutral'"
+                                            [BadgeText]="OpenCount > 0 ? 'Live' : null"
+                                            BadgeTone="success"
+                                        />
+                                        <mj-stat-tile
+                                            Level="base"
+                                            Elevation="none"
+                                            Size="sm"
+                                            Label="In setup"
+                                            [Value]="SetupCount"
+                                            IconName="info"
+                                            Tone="info"
+                                        />
+                                        <mj-stat-tile
+                                            Level="base"
+                                            Elevation="none"
+                                            Size="sm"
+                                            Label="Certified"
+                                            [Value]="CertifiedCount"
+                                            IconName="check"
+                                            [Tone]="CertifiedCount > 0 ? 'success' : 'neutral'"
+                                        />
+                                    </div>
+                                </mj-surface>
+                            }
 
-                    <p class="muted small" aria-live="polite">Showing {{ Filtered.length }} of {{ Elections.length }} {{ Elections.length === 1 ? 'election' : 'elections' }}</p>
+                            <div class="toolbar">
+                                <div class="field grow">
+                                    <label for="el-search" class="sr-only">Search elections</label>
+                                    <input id="el-search" class="input" type="search" placeholder="Search elections by name" [(ngModel)]="SearchText" />
+                                </div>
+                                <div class="field">
+                                    <label for="el-status" class="sr-only">Filter by status</label>
+                                    <select id="el-status" class="input" [(ngModel)]="StatusFilter">
+                                        <option value="">All statuses</option>
+                                        @for (s of Statuses; track s) {
+                                            <option [value]="s">{{ s }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="el-type" class="sr-only">Filter by type</label>
+                                    <select id="el-type" class="input" [(ngModel)]="TypeFilter">
+                                        <option value="">All types</option>
+                                        @for (t of TypeOptions; track t.ID) {
+                                            <option [value]="t.ID">{{ t.Name }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                @if (HasFilters) {
+                                    <button type="button" mjButton variant="secondary" size="sm" (click)="ClearFilters()">Clear filters</button>
+                                }
+                            </div>
 
-                    @if (Filtered.length === 0) {
-                        <div class="state-box empty">
-                            <i class="fa-solid fa-inbox"></i>
-                            <h3>{{ Elections.length === 0 ? 'No elections yet' : 'No elections match' }}</h3>
-                            <p>{{ Elections.length === 0 ? 'Create your first election to get started.' : 'Try changing the search or filters.' }}</p>
-                            @if (Elections.length === 0 && CanCreate) {
-                                <button type="button" mjButton variant="primary" size="sm" (click)="OpenWizard()"><i class="fa-solid fa-plus"></i> New election</button>
+                            <p class="muted small" aria-live="polite">Showing {{ Filtered.length }} of {{ Elections.length }} {{ Elections.length === 1 ? 'election' : 'elections' }}</p>
+
+                            @if (Filtered.length === 0) {
+                                <mj-card Level="base" Elevation="none" Padding="lg" class="state-box empty">
+                                    <mj-icon Name="info" Size="lg" Tone="neutral" [Decorative]="true" />
+                                    <h3>{{ Elections.length === 0 ? 'No elections yet' : 'No elections match' }}</h3>
+                                    <p>{{ Elections.length === 0 ? 'Create your first election to get started.' : 'Try changing the search or filters.' }}</p>
+                                    @if (Elections.length === 0 && CanCreate) {
+                                        <button type="button" mjButton variant="primary" size="sm" (click)="OpenWizard()"><i class="fa-solid fa-plus"></i> New election</button>
+                                    }
+                                </mj-card>
+                            } @else {
+                                <div class="table-wrap">
+                                    <table class="grid">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Name</th>
+                                                <th scope="col">Type</th>
+                                                <th scope="col">Status</th>
+                                                <th scope="col">Secrecy</th>
+                                                <th scope="col">Opens</th>
+                                                <th scope="col">Closes</th>
+                                                <th scope="col"><span class="sr-only">Actions</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (e of Filtered; track e.ID) {
+                                                <tr class="row">
+                                                    <th scope="row"><a href="#" class="name-link" (click)="Select(e.ID); $event.preventDefault()">{{ e.Name }}</a></th>
+                                                    <td>{{ TypeName(e.ElectionTypeID) }}</td>
+                                                    <td><voting-status-chip [Status]="e.Status"></voting-status-chip></td>
+                                                    <td>{{ e.SecrecyMode }}</td>
+                                                    <td>{{ e.OpensAt ? (e.OpensAt | date: 'medium') : 'Not scheduled' }}</td>
+                                                    <td>{{ e.ClosesAt ? (e.ClosesAt | date: 'medium') : 'Not scheduled' }}</td>
+                                                    <td>
+                                                        <button type="button" mjButton variant="secondary" size="sm" (click)="Select(e.ID)" [attr.aria-label]="'Manage ' + e.Name">Manage</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
                             }
                         </div>
-                    } @else {
-                        <div class="table-wrap">
-                            <table class="grid">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Name</th>
-                                        <th scope="col">Type</th>
-                                        <th scope="col">Status</th>
-                                        <th scope="col">Secrecy</th>
-                                        <th scope="col">Opens</th>
-                                        <th scope="col">Closes</th>
-                                        <th scope="col"><span class="sr-only">Actions</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for (e of Filtered; track e.ID) {
-                                        <tr class="row">
-                                            <th scope="row"><a href="#" class="name-link" (click)="Select(e.ID); $event.preventDefault()">{{ e.Name }}</a></th>
-                                            <td>{{ TypeName(e.ElectionTypeID) }}</td>
-                                            <td><voting-status-chip [Status]="e.Status"></voting-status-chip></td>
-                                            <td>{{ e.SecrecyMode }}</td>
-                                            <td>{{ e.OpensAt ? (e.OpensAt | date: 'medium') : 'Not scheduled' }}</td>
-                                            <td>{{ e.ClosesAt ? (e.ClosesAt | date: 'medium') : 'Not scheduled' }}</td>
-                                            <td>
-                                                <button type="button" mjButton variant="secondary" size="sm" (click)="Select(e.ID)" [attr.aria-label]="'Manage ' + e.Name">Manage</button>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
+                    </mj-surface>
                 }
             </mj-page-body>
         </mj-page-layout>
@@ -238,7 +302,9 @@ interface TabView {
         ELECTION_COMMON_STYLES,
         `
             :host { display: block; width: 100%; height: 100%; }
-            .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem; }
+            .elections-shell-body { display: flex; flex-direction: column; gap: 0.75rem; }
+            .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+            .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
             .toolbar .field { margin-bottom: 0; }
             .toolbar .grow { flex: 1; min-width: 14rem; }
             .name-link { color: var(--mj-text-link); font-weight: 600; text-decoration: none; }
@@ -285,7 +351,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
         this.IsAdministrator = this.ComputeIsAdministrator();
         this.IsObserver = this.IsAdministrator || this.ComputeIsObserver();
         await this.LoadElections();
-        await this.ApplyParams(this.GetQueryParams());
+        await this.ApplyParams(this.GetQueryParams(), true);
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
     }
@@ -298,6 +364,18 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
 
     public get CanCreate(): boolean {
         return this.IsAdministrator;
+    }
+
+    public get OpenCount(): number {
+        return this.Elections.filter((e) => e.Status === 'Open').length;
+    }
+
+    public get SetupCount(): number {
+        return this.Elections.filter((e) => SETUP_STATUSES.has(e.Status)).length;
+    }
+
+    public get CertifiedCount(): number {
+        return this.Elections.filter((e) => e.Status === 'Certified').length;
     }
 
     public get HasFilters(): boolean {
@@ -344,7 +422,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
     public async Reload(): Promise<void> {
         await this.LoadElections();
         if (this.SelectedId) {
-            await this.LoadSelected();
+            await this.LoadSelected(true);
         }
         this.cdr.detectChanges();
     }
@@ -376,10 +454,23 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
         }
     }
 
-    public async LoadSelected(): Promise<void> {
+    public async LoadSelected(useLoadedList = false): Promise<void> {
         const id = this.SelectedId;
         if (!id) {
             return;
+        }
+        if (useLoadedList) {
+            const fromList = this.Elections.find((e) => UUIDsEqual(e.ID, id));
+            if (fromList) {
+                this.DetailError = null;
+                this.Selected = fromList;
+                this.Tabs = this.BuildTabs(fromList);
+                if (!this.Tabs.some((t) => t.Descriptor.key === this.ActiveTab)) {
+                    this.ActiveTab = this.Tabs[0]?.Descriptor.key ?? 'overview';
+                }
+                this.cdr.detectChanges();
+                return;
+            }
         }
         this.IsLoadingDetail = true;
         this.DetailError = null;
@@ -436,7 +527,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
 
     // -- navigation + query params --------------------------------------------------------------------------------
 
-    private async ApplyParams(params: Record<string, string>): Promise<void> {
+    private async ApplyParams(params: Record<string, string>, useLoadedList = false): Promise<void> {
         const wizard = params['wizard'] === '1';
         const id = params['electionId'] || null;
         const tab = params['tab'] || null;
@@ -449,7 +540,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
                 if (tab) {
                     this.ActiveTab = tab;
                 }
-                await this.LoadSelected();
+                await this.LoadSelected(useLoadedList);
             }
         } else if (!this.WizardOpen && id && tab && tab !== this.ActiveTab) {
             this.ActiveTab = tab;
@@ -502,13 +593,13 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
         await this.LoadElections();
         this.UpdateQueryParams({ wizard: null, electionId, tab: null });
         this.ActiveTab = 'overview';
-        await this.ApplyParams({ electionId });
+        await this.ApplyParams({ electionId }, true);
         this.cdr.detectChanges();
     }
 
     public async OnTabChanged(): Promise<void> {
         await this.LoadElections();
-        await this.LoadSelected();
+        await this.LoadSelected(true);
         this.cdr.detectChanges();
     }
 
