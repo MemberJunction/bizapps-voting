@@ -1,0 +1,366 @@
+[
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "Name": "Elections: Freeze/Secrecy Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector governs Election visibility: Voting Administrator and Election Inspector always hold grants; Everyone read grants emit strictly after RollFrozenAt IS NOT NULL.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "19AD5720-CB3E-4C5E-9DD0-F54A32CD511B"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contests",
+      "Name": "Contests: Parent Election Inherit",
+      "Description": "Inherits frozen-roll Election grants via ElectionID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ElectionID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "B76856BC-1630-4FDA-8A9C-357FB7482E91"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Options",
+      "Name": "ContestOptions: Parent Contest Inherit",
+      "Description": "Inherits frozen-roll Election grants via Contest.ElectionID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contests",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ContestID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "5B7A06E7-C0FF-43C2-979D-830498192696"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Standards Ballot Elections",
+      "Name": "StandardsBallotElections: Parent Election Inherit",
+      "Description": "Inherits frozen-roll Election grants via shared primary key ID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "4156DB50-73B5-49CA-8830-32955F434A47"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Ballot Comments",
+      "Name": "BallotComments: Open-Ballot Secrecy Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector enforces ballot secrecy: Everyone read grants emit strictly when Election.SecrecyMode = Open AND RollFrozenAt IS NOT NULL; Secret and Confidential elections emit zero Everyone grants.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Ballot Comments",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "D45AD429-0039-408A-AADE-036BF7659F1A"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Comment Resolutions",
+      "Name": "CommentResolutions: Open-Ballot Secrecy Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector mirrors BallotComment secrecy: Everyone read grants emit strictly on Open, frozen elections.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Comment Resolutions",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "A85BC899-B2F2-454A-B99C-12232C0A6904"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Certifications",
+      "Name": "ElectionCertifications: Certified Status Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector emits Everyone read grants strictly when Status = Certified; Draft and Revoked certifications stay restricted to Administrators and Inspectors.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Certifications",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "10F93F7E-E1E0-4031-B791-C259C749F45D"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Certifiers",
+      "Name": "ElectionCertifiers: Parent Certification Inherit",
+      "Description": "Inherits Certified visibility from the parent ElectionCertification via ElectionCertificationID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Certifications",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ElectionCertificationID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "86C2DA1A-A667-4EAA-B6BA-3A4C5EEA5AF8"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Eligible Voters",
+      "Name": "EligibleVoters: Eligible Voter Person",
+      "Description": "Projects Eligible voter rows to their own Person principal (Tier 0, no hierarchy leak).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Eligible Voters",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Person",
+      "PrincipalIDField": "PersonID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"=\",\"Values\":[\"Eligible\"]}]",
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "BA450AC9-3CC0-449C-9321-07327EBCACBE"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
+      "Name": "ContestResults: Frozen/Certified Tally Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsAudience, and certification gating before exposing tally results.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "F1652343-6EC7-4590-93AD-26E4809A99F4"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Option Results",
+      "Name": "ContestOptionResults: Parent ContestResult Inherit",
+      "Description": "Inherits certified/released tally visibility from the parent ContestResult.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ContestResultID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "E05A6239-90CF-407A-98A1-E43403D400E8"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Result Snapshots",
+      "Name": "ResultSnapshots: Results Timing & Secrecy Tier-2 Projector",
+      "Description": "Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsMinCast, and ResultsAudience on periodic ResultSnapshot rows.",
+      "PolicyKind": "CustomProjector",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Result Snapshots",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "EA1535FF-9C51-431F-A4D2-6076A0A11928"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Anchors",
+      "Name": "ElectionAnchors: Parent Election Inherit",
+      "Description": "Inherits frozen-roll Election grants via ElectionID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ElectionID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "FFB8FEF4-22D4-43F7-8C67-B1D5D7B330F8"
+    }
+  }
+]
