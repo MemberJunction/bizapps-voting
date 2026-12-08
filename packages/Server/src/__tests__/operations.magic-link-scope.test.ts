@@ -37,8 +37,8 @@ function operationClasses(): Array<[string, OperationClass]> {
 }
 
 describe('DisallowMagicLinkScope', () => {
-    it('covers all 29 operations', () => {
-        expect(operationClasses()).toHaveLength(29);
+    it('covers all 30 operations', () => {
+        expect(operationClasses()).toHaveLength(30);
     });
 
     it.each(operationClasses().filter(([name]) => VOTER_OPERATIONS.has(name)))(
