@@ -29,6 +29,7 @@ import './eligibility/index.js';
 import './credentials/index.js';
 import { BallotEdgeExtension } from './edge/index.js';
 import { LoadVotingJobs } from './jobs/index.js';
+import { RegisterVotingRecordAccessProjector, VotingRecordAccessProjector } from './record-access/VotingRecordAccessProjector.js';
 
 // Generated GraphQL resolvers.
 import './generated/generated.js';
@@ -39,6 +40,7 @@ import { resolve } from 'node:path';
 export { BallotEdgeExtension, MJ_SERVER_EXTENSIONS } from './edge/index.js';
 export * from './engines/index.js';
 export * from './shared/index.js';
+export * from './record-access/VotingRecordAccessProjector.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -53,6 +55,8 @@ export function LoadBizAppsVotingServer(): void {
     LoadBizAppsVotingActions();
     LoadVotingOperations();
     LoadVotingJobs();
+    RegisterVotingRecordAccessProjector();
+    void VotingRecordAccessProjector;
     // Referenced so the edge module (and its @RegisterClass) is never dropped as unused.
     void BallotEdgeExtension;
     // The engine base is RegisterForStartup; referencing it keeps the registration.
