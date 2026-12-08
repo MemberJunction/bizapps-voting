@@ -60,11 +60,6 @@ export type VotingPrincipalType =
     | 'Person'
     | 'Company'
     | 'Organization'
-    | 'Space'
-    | 'Committee'
-    | 'OrgSeat'
-    | 'Queue'
-    | 'Forum'
     | 'Everyone'
     | 'Public';
 
