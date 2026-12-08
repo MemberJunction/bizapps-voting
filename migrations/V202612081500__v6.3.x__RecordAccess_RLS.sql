@@ -1731,7 +1731,7 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM inserted) AND EXISTS (SELECT 1 FROM deleted)
     BEGIN
-        IF NOT (UPDATE([ID]) OR UPDATE([PersonID]) OR UPDATE([Status]))
+        IF NOT (UPDATE([ElectionID]) OR UPDATE([ID]) OR UPDATE([PersonID]) OR UPDATE([Status]))
             RETURN;
     END;
 
@@ -1802,6 +1802,104 @@ BEGIN
         ) AS u
         GROUP BY u.[EntityID], u.[RecordUUID], u.[RecordKey], u.[PrincipalType], u.[PrincipalID], u.[SourceKind], u.[SourceEntityID], u.[SourceRecordKey];
     END;
+
+    -- Cascade-refresh non-admin ContestResult & ResultSnapshot grants when EligibleVoter status/roll changes
+    DECLARE @AffectedElectionIds TABLE (ID UNIQUEIDENTIFIER NOT NULL PRIMARY KEY);
+    INSERT INTO @AffectedElectionIds (ID)
+    SELECT DISTINCT [ElectionID] FROM (SELECT [ElectionID] FROM deleted UNION ALL SELECT [ElectionID] FROM inserted) AS evs
+    WHERE [ElectionID] IS NOT NULL;
+
+    DELETE rag FROM [${mjSchema}].[RecordAccessGrant] AS rag
+    WHERE rag.[EntityID] = '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8' AND rag.[SourceKind] = N'Projector' AND rag.[PrincipalType] <> N'Role'
+      AND rag.[RecordUUID] IN (
+          SELECT res.[ID] FROM [${flyway:defaultSchema}].[ContestResult] AS res
+          INNER JOIN [${flyway:defaultSchema}].[Contest] AS c ON c.[ID] = res.[ContestID]
+          INNER JOIN @AffectedElectionIds AS ae ON ae.[ID] = c.[ElectionID]
+      );
+
+    INSERT INTO [${mjSchema}].[RecordAccessGrant]
+        ([EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+         [CanRead], [CanUpdate], [CanDelete], [CanShare],
+         [MaxVisibilityTier], [InheritUpHierarchy], [PropagatesToLinked],
+         [SourceKind], [SourceEntityID], [SourceRecordKey], [ExpiresAt])
+    SELECT DISTINCT '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8', res.[ID], LOWER(CONVERT(NVARCHAR(36), res.[ID])), g.[PrincipalType], g.[PrincipalID],
+           1, 0, 0, 0, g.[MaxVisibilityTier], 0, 1, N'Projector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8', LOWER(CONVERT(NVARCHAR(250), res.[ID])), NULL
+    FROM [${flyway:defaultSchema}].[ContestResult] AS res
+    INNER JOIN [${flyway:defaultSchema}].[Contest] AS c ON c.[ID] = res.[ContestID]
+    INNER JOIN [${flyway:defaultSchema}].[Election] AS e ON e.[ID] = c.[ElectionID]
+    INNER JOIN @AffectedElectionIds AS ae ON ae.[ID] = e.[ID]
+    CROSS APPLY (
+        SELECT N'Person' AS [PrincipalType], ev.[PersonID] AS [PrincipalID], CAST(0 AS TINYINT) AS [MaxVisibilityTier]
+        FROM [${flyway:defaultSchema}].[Participation] AS p
+        INNER JOIN [${flyway:defaultSchema}].[EligibleVoter] AS ev ON ev.[ID] = p.[EligibleVoterID]
+        WHERE p.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND (
+              (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+              OR (NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting') AND e.[ResultsAudience] = N'Voters')
+          )
+        UNION ALL
+        SELECT N'Person', ev.[PersonID], CAST(0 AS TINYINT)
+        FROM [${flyway:defaultSchema}].[EligibleVoter] AS ev
+        WHERE ev.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Eligible'
+        UNION ALL
+        SELECT N'Everyone', CAST(NULL AS UNIQUEIDENTIFIER), CAST(1 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'HostMembers'
+        UNION ALL
+        SELECT N'Public', CAST(NULL AS UNIQUEIDENTIFIER), CAST(3 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Public'
+    ) AS g
+    WHERE e.[ResultsTiming] <> N'AdministratorsOnly' AND e.[ResultsAudience] <> N'Administrators' AND e.[Status] <> N'Cancelled'
+      AND res.[BallotsCounted] >= e.[ResultsMinCast]
+      AND ((e.[Status] IN (N'Closed', N'Tallied', N'Certified')) OR (e.[RollFrozenAt] IS NOT NULL AND e.[ResultsTiming] IN (N'Live', N'AfterVoting')));
+
+    DELETE rag FROM [${mjSchema}].[RecordAccessGrant] AS rag
+    WHERE rag.[EntityID] = '86A7D23B-65C9-4B68-82A1-91E9915568B8' AND rag.[SourceKind] = N'Projector' AND rag.[PrincipalType] <> N'Role'
+      AND rag.[RecordUUID] IN (
+          SELECT rs.[ID] FROM [${flyway:defaultSchema}].[ResultSnapshot] AS rs
+          INNER JOIN @AffectedElectionIds AS ae ON ae.[ID] = rs.[ElectionID]
+      );
+
+    INSERT INTO [${mjSchema}].[RecordAccessGrant]
+        ([EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+         [CanRead], [CanUpdate], [CanDelete], [CanShare],
+         [MaxVisibilityTier], [InheritUpHierarchy], [PropagatesToLinked],
+         [SourceKind], [SourceEntityID], [SourceRecordKey], [ExpiresAt])
+    SELECT DISTINCT '86A7D23B-65C9-4B68-82A1-91E9915568B8', rs.[ID], LOWER(CONVERT(NVARCHAR(36), rs.[ID])), g.[PrincipalType], g.[PrincipalID],
+           1, 0, 0, 0, g.[MaxVisibilityTier], 0, 0, N'Projector', '86A7D23B-65C9-4B68-82A1-91E9915568B8', LOWER(CONVERT(NVARCHAR(250), rs.[ID])), NULL
+    FROM [${flyway:defaultSchema}].[ResultSnapshot] AS rs
+    INNER JOIN [${flyway:defaultSchema}].[Election] AS e ON e.[ID] = rs.[ElectionID]
+    INNER JOIN @AffectedElectionIds AS ae ON ae.[ID] = e.[ID]
+    CROSS APPLY (
+        SELECT N'Person' AS [PrincipalType], ev.[PersonID] AS [PrincipalID], CAST(0 AS TINYINT) AS [MaxVisibilityTier]
+        FROM [${flyway:defaultSchema}].[Participation] AS p
+        INNER JOIN [${flyway:defaultSchema}].[EligibleVoter] AS ev ON ev.[ID] = p.[EligibleVoterID]
+        WHERE p.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND (
+              (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+              OR (NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting') AND e.[ResultsAudience] = N'Voters')
+          )
+        UNION ALL
+        SELECT N'Person', ev.[PersonID], CAST(0 AS TINYINT)
+        FROM [${flyway:defaultSchema}].[EligibleVoter] AS ev
+        WHERE ev.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Eligible'
+        UNION ALL
+        SELECT N'Everyone', CAST(NULL AS UNIQUEIDENTIFIER), CAST(1 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'HostMembers'
+        UNION ALL
+        SELECT N'Public', CAST(NULL AS UNIQUEIDENTIFIER), CAST(3 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Public'
+    ) AS g
+    WHERE e.[ResultsTiming] <> N'AdministratorsOnly' AND e.[ResultsAudience] <> N'Administrators' AND e.[Status] <> N'Cancelled'
+      AND rs.[BallotCount] >= e.[ResultsMinCast]
+      AND ((e.[Status] IN (N'Closed', N'Tallied', N'Certified')) OR (e.[RollFrozenAt] IS NOT NULL AND e.[ResultsTiming] IN (N'Live', N'AfterVoting')));
 END;
 GO
 
@@ -2263,6 +2361,120 @@ BEGIN
               AND ((e.[Status] IN (N'Closed', N'Tallied', N'Certified')) OR (e.[RollFrozenAt] IS NOT NULL AND e.[ResultsTiming] = N'Live'))
         ) AS g;
     END;
+END;
+GO
+CREATE OR ALTER TRIGGER [${flyway:defaultSchema}].[trgParticipation_ProjectVotingRecordAccess]
+ON [${flyway:defaultSchema}].[Participation]
+WITH EXECUTE AS N'mj_rls_trigger_exec'
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted) RETURN;
+    IF EXISTS (SELECT 1 FROM inserted) AND EXISTS (SELECT 1 FROM deleted)
+       AND NOT (UPDATE([ElectionID]) OR UPDATE([EligibleVoterID])) RETURN;
+
+    DECLARE @ElectionIds TABLE (ID UNIQUEIDENTIFIER NOT NULL PRIMARY KEY);
+    INSERT INTO @ElectionIds (ID)
+    SELECT DISTINCT [ElectionID] FROM (SELECT [ElectionID] FROM deleted UNION ALL SELECT [ElectionID] FROM inserted) AS s
+    WHERE [ElectionID] IS NOT NULL;
+
+    -- Refresh non-admin ContestResult & ResultSnapshot grants for affected Elections
+    DELETE rag FROM [${mjSchema}].[RecordAccessGrant] AS rag
+    WHERE rag.[EntityID] = '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8' AND rag.[SourceKind] = N'Projector' AND rag.[PrincipalType] <> N'Role'
+      AND rag.[RecordUUID] IN (
+          SELECT res.[ID] FROM [${flyway:defaultSchema}].[ContestResult] AS res
+          INNER JOIN [${flyway:defaultSchema}].[Contest] AS c ON c.[ID] = res.[ContestID]
+          INNER JOIN @ElectionIds AS e ON e.[ID] = c.[ElectionID]
+      );
+
+    INSERT INTO [${mjSchema}].[RecordAccessGrant]
+        ([EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+         [CanRead], [CanUpdate], [CanDelete], [CanShare],
+         [MaxVisibilityTier], [InheritUpHierarchy], [PropagatesToLinked],
+         [SourceKind], [SourceEntityID], [SourceRecordKey], [ExpiresAt])
+    SELECT DISTINCT '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8', res.[ID], LOWER(CONVERT(NVARCHAR(36), res.[ID])), g.[PrincipalType], g.[PrincipalID],
+           1, 0, 0, 0, g.[MaxVisibilityTier], 0, 1, N'Projector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8', LOWER(CONVERT(NVARCHAR(250), res.[ID])), NULL
+    FROM [${flyway:defaultSchema}].[ContestResult] AS res
+    INNER JOIN [${flyway:defaultSchema}].[Contest] AS c ON c.[ID] = res.[ContestID]
+    INNER JOIN [${flyway:defaultSchema}].[Election] AS e ON e.[ID] = c.[ElectionID]
+    INNER JOIN @ElectionIds AS ae ON ae.[ID] = e.[ID]
+    CROSS APPLY (
+        SELECT N'Person' AS [PrincipalType], ev.[PersonID] AS [PrincipalID], CAST(0 AS TINYINT) AS [MaxVisibilityTier]
+        FROM [${flyway:defaultSchema}].[Participation] AS p
+        INNER JOIN [${flyway:defaultSchema}].[EligibleVoter] AS ev ON ev.[ID] = p.[EligibleVoterID]
+        WHERE p.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND (
+              (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+              OR (NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting') AND e.[ResultsAudience] = N'Voters')
+          )
+        UNION ALL
+        SELECT N'Person', ev.[PersonID], CAST(0 AS TINYINT)
+        FROM [${flyway:defaultSchema}].[EligibleVoter] AS ev
+        WHERE ev.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Eligible'
+        UNION ALL
+        SELECT N'Everyone', CAST(NULL AS UNIQUEIDENTIFIER), CAST(1 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'HostMembers'
+        UNION ALL
+        SELECT N'Public', CAST(NULL AS UNIQUEIDENTIFIER), CAST(3 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Public'
+    ) AS g
+    WHERE e.[ResultsTiming] <> N'AdministratorsOnly'
+      AND e.[ResultsAudience] <> N'Administrators'
+      AND e.[Status] <> N'Cancelled'
+      AND res.[BallotsCounted] >= e.[ResultsMinCast]
+      AND ((e.[Status] IN (N'Closed', N'Tallied', N'Certified')) OR (e.[RollFrozenAt] IS NOT NULL AND e.[ResultsTiming] IN (N'Live', N'AfterVoting')));
+
+    DELETE rag FROM [${mjSchema}].[RecordAccessGrant] AS rag
+    WHERE rag.[EntityID] = '86A7D23B-65C9-4B68-82A1-91E9915568B8' AND rag.[SourceKind] = N'Projector' AND rag.[PrincipalType] <> N'Role'
+      AND rag.[RecordUUID] IN (
+          SELECT rs.[ID] FROM [${flyway:defaultSchema}].[ResultSnapshot] AS rs
+          INNER JOIN @ElectionIds AS e ON e.[ID] = rs.[ElectionID]
+      );
+
+    INSERT INTO [${mjSchema}].[RecordAccessGrant]
+        ([EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+         [CanRead], [CanUpdate], [CanDelete], [CanShare],
+         [MaxVisibilityTier], [InheritUpHierarchy], [PropagatesToLinked],
+         [SourceKind], [SourceEntityID], [SourceRecordKey], [ExpiresAt])
+    SELECT DISTINCT '86A7D23B-65C9-4B68-82A1-91E9915568B8', rs.[ID], LOWER(CONVERT(NVARCHAR(36), rs.[ID])), g.[PrincipalType], g.[PrincipalID],
+           1, 0, 0, 0, g.[MaxVisibilityTier], 0, 0, N'Projector', '86A7D23B-65C9-4B68-82A1-91E9915568B8', LOWER(CONVERT(NVARCHAR(250), rs.[ID])), NULL
+    FROM [${flyway:defaultSchema}].[ResultSnapshot] AS rs
+    INNER JOIN [${flyway:defaultSchema}].[Election] AS e ON e.[ID] = rs.[ElectionID]
+    INNER JOIN @ElectionIds AS ae ON ae.[ID] = e.[ID]
+    CROSS APPLY (
+        SELECT N'Person' AS [PrincipalType], ev.[PersonID] AS [PrincipalID], CAST(0 AS TINYINT) AS [MaxVisibilityTier]
+        FROM [${flyway:defaultSchema}].[Participation] AS p
+        INNER JOIN [${flyway:defaultSchema}].[EligibleVoter] AS ev ON ev.[ID] = p.[EligibleVoterID]
+        WHERE p.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND (
+              (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+              OR (NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting') AND e.[ResultsAudience] = N'Voters')
+          )
+        UNION ALL
+        SELECT N'Person', ev.[PersonID], CAST(0 AS TINYINT)
+        FROM [${flyway:defaultSchema}].[EligibleVoter] AS ev
+        WHERE ev.[ElectionID] = e.[ID] AND ev.[Status] = N'Eligible'
+          AND NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Eligible'
+        UNION ALL
+        SELECT N'Everyone', CAST(NULL AS UNIQUEIDENTIFIER), CAST(1 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'HostMembers'
+        UNION ALL
+        SELECT N'Public', CAST(NULL AS UNIQUEIDENTIFIER), CAST(3 AS TINYINT)
+        WHERE NOT (e.[Status] IN (N'Draft', N'Nominations', N'Ready', N'Open') AND e.[ResultsTiming] = N'AfterVoting')
+          AND e.[ResultsAudience] = N'Public'
+    ) AS g
+    WHERE e.[ResultsTiming] <> N'AdministratorsOnly'
+      AND e.[ResultsAudience] <> N'Administrators'
+      AND e.[Status] <> N'Cancelled'
+      AND rs.[BallotCount] >= e.[ResultsMinCast]
+      AND ((e.[Status] IN (N'Closed', N'Tallied', N'Certified')) OR (e.[RollFrozenAt] IS NOT NULL AND e.[ResultsTiming] IN (N'Live', N'AfterVoting')));
 END;
 GO
 

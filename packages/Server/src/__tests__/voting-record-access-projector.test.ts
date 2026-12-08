@@ -386,6 +386,23 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(purgeOutcome.GrantsDeleted).toBeGreaterThan(0);
         const snapAfterPurge = port.store.get(VOTING_ENTITY_NAMES.ResultSnapshots)?.get(NormalizeUUID(SNAPSHOT_A)) ?? [];
         expect(snapAfterPurge).toHaveLength(0);
+
+        // Removing ALL eligible voters from an election MUST revoke Voters/AfterVoting grants even if Participation rows remain!
+        port.elections[0] = baseElection({
+            ID: ELECTION_A,
+            Status: 'Certified',
+            SecrecyMode: 'Open',
+            RollFrozenAt: '2026-12-08T10:00:00Z',
+            ResultsTiming: 'AfterClose',
+            ResultsAudience: 'Voters',
+            ResultsMinCast: 1,
+        });
+        port.eligibleVoters = [];
+        await projector.ReconcileAll(MOCK_USER, VOTING_ENTITY_NAMES.ContestResults);
+        const afterAllRemoved = port.store.get(VOTING_ENTITY_NAMES.ContestResults)?.get(NormalizeUUID(RESULT_A)) ?? [];
+        expect(afterAllRemoved.some((g) => g.PrincipalType === 'Person')).toBe(false);
+        const driftAfterAllRemoved = await projector.CheckDrift(MOCK_USER, VOTING_ENTITY_NAMES.ContestResults);
+        expect(driftAfterAllRemoved[0].HasDrift).toBe(false);
     });
 
     it('ships paired SQL Server and PostgreSQL migrations exiting LegacyRowFilter cleanly', () => {
@@ -400,11 +417,14 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(ss.indexOf('SET QUOTED_IDENTIFIER ON;')).toBeLessThan(ss.indexOf('ADD [RecordUUID] AS TRY_CONVERT'));
         expect(ss).toContain('trgContestResult_ProjectVotingRecordAccess');
         expect(ss).toContain('trgResultSnapshot_ProjectVotingRecordAccess');
+        expect(ss).toContain('trgParticipation_ProjectVotingRecordAccess');
         expect(pg).toContain('trgContestResult_ProjectVotingRecordAccess_func');
         expect(pg).toContain('trgResultSnapshot_ProjectVotingRecordAccess_func');
+        expect(pg).toContain('trgParticipation_ProjectVotingRecordAccess_func');
         expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgElection_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
         expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
         expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
+        expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgParticipation_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
         expect(ss).toContain("SET [RecordAccessModel] = N'RecordGrant'");
         expect(pg).toContain(`SET "RecordAccessModel" = 'RecordGrant'`);
         expect(ss.indexOf('INSERT INTO [${mjSchema}].[RecordAccessGrant]')).toBeLessThan(

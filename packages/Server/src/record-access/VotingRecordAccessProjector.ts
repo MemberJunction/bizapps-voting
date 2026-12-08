@@ -970,9 +970,9 @@ export class VotingRecordAccessProjector
         for (const p of participations) {
             const eid = NormalizeUUID(p.ElectionID);
             const pid = NormalizeUUID(p.PersonID);
-            // Enforce EligibleVoter.Status === 'Eligible' on participants when voter roll rows exist for this election.
-            const eligibleSet = eligibleSetByElection.get(eid);
-            if (eligibleSet && !eligibleSet.has(pid)) {
+            // Strictly require an active EligibleVoter (Status === 'Eligible') for this election — empty roll grants nobody.
+            const eligibleSet = eligibleSetByElection.get(eid) ?? new Set<string>();
+            if (!eligibleSet.has(pid)) {
                 continue;
             }
             const list = participantsByElection.get(eid) ?? [];
@@ -1109,8 +1109,8 @@ export class VotingRecordAccessProjector
         for (const p of participations) {
             const eid = NormalizeUUID(p.ElectionID);
             const pid = NormalizeUUID(p.PersonID);
-            const eligibleSet = eligibleSetByElection.get(eid);
-            if (eligibleSet && !eligibleSet.has(pid)) {
+            const eligibleSet = eligibleSetByElection.get(eid) ?? new Set<string>();
+            if (!eligibleSet.has(pid)) {
                 continue;
             }
             const list = participantsByElection.get(eid) ?? [];
