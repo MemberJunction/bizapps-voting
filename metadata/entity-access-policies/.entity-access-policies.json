@@ -255,7 +255,7 @@
     "fields": {
       "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
       "Name": "ContestResults: Frozen/Certified Tally Tier-2 Projector",
-      "Description": "Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsAudience, and certification gating before exposing tally results.",
+      "Description": "Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsAudience, ResultsMinCast, and certification gating before exposing tally results, propagating to ContestOptionResult children.",
       "PolicyKind": "CustomProjector",
       "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
       "TargetRecordField": "ID",
@@ -265,7 +265,7 @@
       "VisibilityTierMapJSON": null,
       "DefaultMaxVisibilityTier": 1,
       "InheritUpHierarchy": false,
-      "PropagatesToLinked": false,
+      "PropagatesToLinked": true,
       "CanRead": true,
       "CanUpdate": false,
       "CanDelete": false,

@@ -263,6 +263,26 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(cvGrants.some((g) => g.PrincipalType === 'Person' && UUIDsEqual(g.PrincipalID!, VOTER_PERSON_1))).toBe(true);
         expect(cvGrants.some((g) => g.PrincipalType === 'Person' && UUIDsEqual(g.PrincipalID!, VOTER_PERSON_2))).toBe(false);
 
+        // ResultsMinCast k-anonymity floor MUST also hold post-close across Closed, Tallied, AND Certified states!
+        for (const postCloseStatus of ['Closed', 'Tallied', 'Certified'] as const) {
+            const postCloseBelowFloor = ComputeResultsGrants({
+                Election: baseElection({
+                    Status: postCloseStatus,
+                    RollFrozenAt: '2026-12-08T12:00:00Z',
+                    ResultsTiming: 'AfterClose',
+                    ResultsAudience: 'Public',
+                    ResultsMinCast: 10,
+                }),
+                BallotCount: 4,
+                IsCertified: postCloseStatus === 'Certified',
+                EligiblePersonIds: [VOTER_PERSON_1],
+                ParticipatingPersonIds: [VOTER_PERSON_1],
+                PropagatesToLinked: true,
+            });
+            expect(postCloseBelowFloor.every((g) => IsVotingOversightRoleId(g.PrincipalID))).toBe(true);
+            expect(postCloseBelowFloor.every((g) => g.PropagatesToLinked === true)).toBe(true);
+        }
+
         // Administrators audience always withholds Everyone/Public/Person
         const adminOnly = baseElection({
             Status: 'Certified',
@@ -332,10 +352,12 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(rec.RecordsScanned).toBe(7);
         expect(rec.GrantsUpserted).toBeGreaterThan(10);
 
-        // Eligible voter gets ContestResult grant; Removed voter does NOT
+        // Eligible voter gets ContestResult grant (PropagatesToLinked = true for ContestOptionResult); Removed voter does NOT
         const resultGrants = port.store.get(VOTING_ENTITY_NAMES.ContestResults)?.get(NormalizeUUID(RESULT_A)) ?? [];
         expect(resultGrants.some((g) => g.PrincipalType === 'Person' && UUIDsEqual(g.PrincipalID!, VOTER_PERSON_1))).toBe(true);
         expect(resultGrants.some((g) => g.PrincipalType === 'Person' && UUIDsEqual(g.PrincipalID!, REMOVED_PERSON))).toBe(false);
+        expect(resultGrants.every((g) => g.PropagatesToLinked === true)).toBe(true);
+        expect(projector.SupportedEntities).toContain(VOTING_ENTITY_NAMES.ContestOptionResults);
 
         // Secret active election snapshot must have ZERO Everyone/Public grants
         const snapGrants = port.store.get(VOTING_ENTITY_NAMES.ResultSnapshots)?.get(NormalizeUUID(SNAPSHOT_A)) ?? [];
@@ -357,6 +379,13 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(healed.GrantsDeleted).toBe(1);
         const afterHeal = await projector.CheckDrift(MOCK_USER, VOTING_ENTITY_NAMES.ElectionCertifications);
         expect(afterHeal[0].HasDrift).toBe(false);
+
+        // Deleting a ResultSnapshot must purge its orphaned grants during ReconcileAll!
+        port.snapshots = [];
+        const purgeOutcome = await projector.ReconcileAll(MOCK_USER, VOTING_ENTITY_NAMES.ResultSnapshots);
+        expect(purgeOutcome.GrantsDeleted).toBeGreaterThan(0);
+        const snapAfterPurge = port.store.get(VOTING_ENTITY_NAMES.ResultSnapshots)?.get(NormalizeUUID(SNAPSHOT_A)) ?? [];
+        expect(snapAfterPurge).toHaveLength(0);
     });
 
     it('ships paired SQL Server and PostgreSQL migrations exiting LegacyRowFilter cleanly', () => {
@@ -368,6 +397,14 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
             path.join(REPO_ROOT, 'migrations-pg/V202612081500__v6.3.x__RecordAccess_RLS.pg.sql'),
             'utf8'
         );
+        expect(ss.indexOf('SET QUOTED_IDENTIFIER ON;')).toBeLessThan(ss.indexOf('ADD [RecordUUID] AS TRY_CONVERT'));
+        expect(ss).toContain('trgContestResult_ProjectVotingRecordAccess');
+        expect(ss).toContain('trgResultSnapshot_ProjectVotingRecordAccess');
+        expect(pg).toContain('trgContestResult_ProjectVotingRecordAccess_func');
+        expect(pg).toContain('trgResultSnapshot_ProjectVotingRecordAccess_func');
+        expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgElection_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
+        expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
+        expect(pg).toContain('REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"() FROM PUBLIC;');
         expect(ss).toContain("SET [RecordAccessModel] = N'RecordGrant'");
         expect(pg).toContain(`SET "RecordAccessModel" = 'RecordGrant'`);
         expect(ss.indexOf('INSERT INTO [${mjSchema}].[RecordAccessGrant]')).toBeLessThan(
@@ -376,6 +413,20 @@ describe('VotingRecordAccessProjector — Freeze, Secrecy, Certification & Resul
         expect(pg.indexOf('INSERT INTO "${mjSchema}"."RecordAccessGrant"')).toBeLessThan(
             pg.indexOf(`SET "RecordAccessModel" = 'RecordGrant'`)
         );
+        // ContestResult policy sets PropagatesToLinked = true for ContestOptionResult inheritance
+        const policies = JSON.parse(
+            fs.readFileSync(path.join(REPO_ROOT, 'metadata/entity-access-policies/.entity-access-policies.json'), 'utf8')
+        ) as Array<{ fields: { Name: string; PropagatesToLinked: boolean } }>;
+        const crPol = policies.find((p) => p.fields.Name.startsWith('ContestResults:'));
+        expect(crPol?.fields.PropagatesToLinked).toBe(true);
+
+        // ElectionAnchor polymorphic FK declaration exists
+        const polyFk = fs.readFileSync(
+            path.join(REPO_ROOT, 'metadata/entities/.polymorphic-fk-entity-fields.json'),
+            'utf8'
+        );
+        expect(polyFk).toContain('MJ_BizApps_Voting: Election Anchors');
+        expect(polyFk).toContain('"EntityIDFieldName": "EntityID"');
         // Ensure all 8 previously LegacyRowFilter filters carry PostgreSQL PlatformVariants
         const filters = JSON.parse(
             fs.readFileSync(

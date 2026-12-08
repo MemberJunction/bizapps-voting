@@ -14,6 +14,7 @@
     "api-application-scopes",
     "actions",
     "chief-of-staff-skills",
-    "entity-access-policies"
+    "entity-access-policies",
+    "entities"
   ]
 }

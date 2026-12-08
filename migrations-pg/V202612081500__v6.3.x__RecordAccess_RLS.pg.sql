@@ -22,10 +22,10 @@ BEGIN
         ALTER TABLE "${flyway:defaultSchema}"."ElectionAnchor"
             ADD COLUMN "RecordUUID" uuid GENERATED ALWAYS AS (
                 CASE
-                    WHEN "RecordID" ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN substring("RecordID" FROM 4 FOR 36)::uuid
-                    WHEN "RecordID" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN "RecordID"::uuid
+                    WHEN btrim("RecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN substring(btrim("RecordID") FROM 4 FOR 36)::uuid
+                    WHEN btrim("RecordID") ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN btrim("RecordID")::uuid
                     ELSE NULL
                 END
             ) STORED;
@@ -352,10 +352,10 @@ INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    'F1652343-6EC7-4590-93AD-26E4809A99F4'::uuid, '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, 'ContestResults: Frozen/Certified Tally Tier-2 Projector', 'Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsAudience, and certification gating before exposing tally results.', 'CustomProjector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid,
+    'F1652343-6EC7-4590-93AD-26E4809A99F4'::uuid, '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, 'ContestResults: Frozen/Certified Tally Tier-2 Projector', 'Tier-2 VotingRecordAccessProjector enforces ResultsTiming, ResultsAudience, ResultsMinCast, and certification gating before exposing tally results, propagating to ContestOptionResult children.', 'CustomProjector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid,
     'ID', NULL, NULL,
     NULL, NULL, 1,
-    FALSE, FALSE, TRUE, FALSE, FALSE, FALSE,
+    FALSE, TRUE, TRUE, FALSE, FALSE, FALSE,
     NULL, NULL, TRUE, 10
 )
 ON CONFLICT ("EntityID", "Name") DO UPDATE SET
@@ -1719,7 +1719,7 @@ BEGIN
     END IF;
 END $mj_rls_priv$;
 
--- Sync Election freeze & secrecy transitions into __mj.RecordAccessGrant
+-- Sync Election freeze, secrecy, certification, and tally/results transitions into __mj.RecordAccessGrant
 CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgElection_ProjectVotingRecordAccess_func"()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
@@ -1736,6 +1736,9 @@ BEGIN
         WHERE n."RollFrozenAt" IS DISTINCT FROM o."RollFrozenAt"
            OR n."SecrecyMode" IS DISTINCT FROM o."SecrecyMode"
            OR n."Status" IS DISTINCT FROM o."Status"
+           OR n."ResultsTiming" IS DISTINCT FROM o."ResultsTiming"
+           OR n."ResultsAudience" IS DISTINCT FROM o."ResultsAudience"
+           OR n."ResultsMinCast" IS DISTINCT FROM o."ResultsMinCast"
     ) THEN
         RETURN NULL;
     END IF;
@@ -1803,9 +1806,112 @@ BEGIN
     INNER JOIN new_tbl AS n ON n."ID" = c."ElectionID"
     WHERE n."SecrecyMode" = 'Open' AND n."RollFrozenAt" IS NOT NULL;
 
+    -- Re-sync non-admin ContestResult & ResultSnapshot grants on Election transition
+    DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+    WHERE rag."EntityID" = '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid AND rag."SourceKind" = 'Projector' AND rag."PrincipalType" <> 'Role'
+      AND rag."RecordUUID" IN (
+          SELECT res."ID" FROM "${flyway:defaultSchema}"."ContestResult" AS res
+          INNER JOIN "${flyway:defaultSchema}"."Contest" AS c ON c."ID" = res."ContestID"
+          INNER JOIN new_tbl AS n ON n."ID" = c."ElectionID"
+      );
+
+    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+        ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+         "CanRead", "CanUpdate", "CanDelete", "CanShare",
+         "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
+         "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
+    SELECT DISTINCT '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, res."ID", LOWER(res."ID"::text), g."PrincipalType", g."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, g."MaxVisibilityTier", FALSE, TRUE, 'Projector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, LOWER(res."ID"::text), NULL::timestamptz
+    FROM "${flyway:defaultSchema}"."ContestResult" AS res
+    INNER JOIN "${flyway:defaultSchema}"."Contest" AS c ON c."ID" = res."ContestID"
+    INNER JOIN new_tbl AS n ON n."ID" = c."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Person'::varchar(50) AS "PrincipalType", ev."PersonID" AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = n."ID" AND ev."Status" = 'Eligible'
+          AND (
+              (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+              OR (NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting') AND n."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = n."ID" AND ev."Status" = 'Eligible'
+          AND NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'HostMembers'
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'Public'
+    ) AS g
+    WHERE n."ResultsTiming" <> 'AdministratorsOnly'
+      AND n."ResultsAudience" <> 'Administrators'
+      AND n."Status" <> 'Cancelled'
+      AND res."BallotsCounted" >= n."ResultsMinCast"
+      AND (
+          (n."Status" IN ('Closed', 'Tallied', 'Certified'))
+          OR (n."RollFrozenAt" IS NOT NULL AND n."ResultsTiming" IN ('Live', 'AfterVoting'))
+      );
+
+    DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+    WHERE rag."EntityID" = '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid AND rag."SourceKind" = 'Projector' AND rag."PrincipalType" <> 'Role'
+      AND rag."RecordUUID" IN (
+          SELECT rs."ID" FROM "${flyway:defaultSchema}"."ResultSnapshot" AS rs
+          INNER JOIN new_tbl AS n ON n."ID" = rs."ElectionID"
+      );
+
+    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+        ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+         "CanRead", "CanUpdate", "CanDelete", "CanShare",
+         "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
+         "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
+    SELECT DISTINCT '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, rs."ID", LOWER(rs."ID"::text), g."PrincipalType", g."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, g."MaxVisibilityTier", FALSE, FALSE, 'Projector', '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, LOWER(rs."ID"::text), NULL::timestamptz
+    FROM "${flyway:defaultSchema}"."ResultSnapshot" AS rs
+    INNER JOIN new_tbl AS n ON n."ID" = rs."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Person'::varchar(50) AS "PrincipalType", ev."PersonID" AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = n."ID" AND ev."Status" = 'Eligible'
+          AND (
+              (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+              OR (NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting') AND n."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = n."ID" AND ev."Status" = 'Eligible'
+          AND NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'HostMembers'
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE NOT (n."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND n."ResultsTiming" = 'AfterVoting')
+          AND n."ResultsAudience" = 'Public'
+    ) AS g
+    WHERE n."ResultsTiming" <> 'AdministratorsOnly'
+      AND n."ResultsAudience" <> 'Administrators'
+      AND n."Status" <> 'Cancelled'
+      AND rs."BallotCount" >= n."ResultsMinCast"
+      AND (
+          (n."Status" IN ('Closed', 'Tallied', 'Certified'))
+          OR (n."RollFrozenAt" IS NOT NULL AND n."ResultsTiming" IN ('Live', 'AfterVoting'))
+      );
+
     RETURN NULL;
 END;
 $fn$;
+
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgElection_ProjectVotingRecordAccess_func"() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS "trgElection_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."Election";
 DROP TRIGGER IF EXISTS "trgElection_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."Election";
@@ -1852,6 +1958,8 @@ BEGIN
 END;
 $fn$;
 
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgBallotComment_ProjectVotingRecordAccess_func"() FROM PUBLIC;
+
 DROP TRIGGER IF EXISTS "trgBallotComment_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."BallotComment";
 DROP TRIGGER IF EXISTS "trgBallotComment_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."BallotComment";
 DROP TRIGGER IF EXISTS "trgBallotComment_ProjectVotingRecordAccess_del" ON "${flyway:defaultSchema}"."BallotComment";
@@ -1897,6 +2005,8 @@ BEGIN
     RETURN NULL;
 END;
 $fn$;
+
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgCommentResolution_ProjectVotingRecordAccess_func"() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS "trgCommentResolution_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."CommentResolution";
 DROP TRIGGER IF EXISTS "trgCommentResolution_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."CommentResolution";
@@ -1945,12 +2055,176 @@ BEGIN
 END;
 $fn$;
 
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgElectionCertification_ProjectVotingRecordAccess_func"() FROM PUBLIC;
+
 DROP TRIGGER IF EXISTS "trgElectionCertification_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."ElectionCertification";
 DROP TRIGGER IF EXISTS "trgElectionCertification_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."ElectionCertification";
 DROP TRIGGER IF EXISTS "trgElectionCertification_ProjectVotingRecordAccess_del" ON "${flyway:defaultSchema}"."ElectionCertification";
 CREATE TRIGGER "trgElectionCertification_ProjectVotingRecordAccess_ins" AFTER INSERT ON "${flyway:defaultSchema}"."ElectionCertification" REFERENCING NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgElectionCertification_ProjectVotingRecordAccess_func"();
 CREATE TRIGGER "trgElectionCertification_ProjectVotingRecordAccess_upd" AFTER UPDATE ON "${flyway:defaultSchema}"."ElectionCertification" REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgElectionCertification_ProjectVotingRecordAccess_func"();
 CREATE TRIGGER "trgElectionCertification_ProjectVotingRecordAccess_del" AFTER DELETE ON "${flyway:defaultSchema}"."ElectionCertification" REFERENCING OLD TABLE AS old_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgElectionCertification_ProjectVotingRecordAccess_func"();
+
+CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+AS $fn$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        DELETE FROM "${mjSchema}"."RecordAccessGrant"
+        WHERE "SourceEntityID" = '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid AND "SourceKind" = 'Projector'
+          AND "SourceRecordKey" IN (SELECT LOWER(o."ID"::text) FROM old_tbl AS o);
+        RETURN NULL;
+    END IF;
+    IF TG_OP = 'UPDATE' AND NOT EXISTS (
+        SELECT 1 FROM new_tbl n JOIN old_tbl o ON n."ID" = o."ID"
+        WHERE n."ContestID" IS DISTINCT FROM o."ContestID"
+           OR n."BallotsCounted" IS DISTINCT FROM o."BallotsCounted"
+           OR n."IsFinal" IS DISTINCT FROM o."IsFinal"
+    ) THEN
+        RETURN NULL;
+    END IF;
+
+    DELETE FROM "${mjSchema}"."RecordAccessGrant"
+    WHERE "SourceEntityID" = '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid AND "SourceKind" = 'Projector'
+      AND "SourceRecordKey" IN (SELECT LOWER(n."ID"::text) FROM new_tbl AS n);
+
+    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+        ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+         "CanRead", "CanUpdate", "CanDelete", "CanShare",
+         "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
+         "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
+    SELECT DISTINCT '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, res."ID", LOWER(res."ID"::text), g."PrincipalType", g."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, g."MaxVisibilityTier", FALSE, TRUE, 'Projector', '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, LOWER(res."ID"::text), NULL::timestamptz
+    FROM new_tbl AS res
+    INNER JOIN "${flyway:defaultSchema}"."Contest" AS c ON c."ID" = res."ContestID"
+    INNER JOIN "${flyway:defaultSchema}"."Election" AS e ON e."ID" = c."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Role'::varchar(50) AS "PrincipalType", 'EDA2BC1F-52A2-4E26-AC66-359759CF3F6E'::uuid AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        UNION ALL
+        SELECT 'Role'::varchar(50), 'F64DACF3-0A57-4B79-83D4-FBB9DCF9C7D4'::uuid, 0::smallint
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" IN ('Live', 'AfterVoting')))
+          AND (
+              (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting')
+              OR (NOT (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting') AND e."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+          AND e."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'HostMembers' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'Public' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+    ) AS g;
+    RETURN NULL;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS "trgContestResult_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."ContestResult";
+DROP TRIGGER IF EXISTS "trgContestResult_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."ContestResult";
+DROP TRIGGER IF EXISTS "trgContestResult_ProjectVotingRecordAccess_del" ON "${flyway:defaultSchema}"."ContestResult";
+CREATE TRIGGER "trgContestResult_ProjectVotingRecordAccess_ins" AFTER INSERT ON "${flyway:defaultSchema}"."ContestResult" REFERENCING NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"();
+CREATE TRIGGER "trgContestResult_ProjectVotingRecordAccess_upd" AFTER UPDATE ON "${flyway:defaultSchema}"."ContestResult" REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"();
+CREATE TRIGGER "trgContestResult_ProjectVotingRecordAccess_del" AFTER DELETE ON "${flyway:defaultSchema}"."ContestResult" REFERENCING OLD TABLE AS old_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"();
+
+CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+AS $fn$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        DELETE FROM "${mjSchema}"."RecordAccessGrant"
+        WHERE "SourceEntityID" = '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid AND "SourceKind" = 'Projector'
+          AND "SourceRecordKey" IN (SELECT LOWER(o."ID"::text) FROM old_tbl AS o);
+        RETURN NULL;
+    END IF;
+    IF TG_OP = 'UPDATE' AND NOT EXISTS (
+        SELECT 1 FROM new_tbl n JOIN old_tbl o ON n."ID" = o."ID"
+        WHERE n."ElectionID" IS DISTINCT FROM o."ElectionID"
+           OR n."BallotCount" IS DISTINCT FROM o."BallotCount"
+    ) THEN
+        RETURN NULL;
+    END IF;
+
+    DELETE FROM "${mjSchema}"."RecordAccessGrant"
+    WHERE "SourceEntityID" = '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid AND "SourceKind" = 'Projector'
+      AND "SourceRecordKey" IN (SELECT LOWER(n."ID"::text) FROM new_tbl AS n);
+
+    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+        ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+         "CanRead", "CanUpdate", "CanDelete", "CanShare",
+         "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
+         "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
+    SELECT DISTINCT '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, rs."ID", LOWER(rs."ID"::text), g."PrincipalType", g."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, g."MaxVisibilityTier", FALSE, FALSE, 'Projector', '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, LOWER(rs."ID"::text), NULL::timestamptz
+    FROM new_tbl AS rs
+    INNER JOIN "${flyway:defaultSchema}"."Election" AS e ON e."ID" = rs."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Role'::varchar(50) AS "PrincipalType", 'EDA2BC1F-52A2-4E26-AC66-359759CF3F6E'::uuid AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        UNION ALL
+        SELECT 'Role'::varchar(50), 'F64DACF3-0A57-4B79-83D4-FBB9DCF9C7D4'::uuid, 0::smallint
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" IN ('Live', 'AfterVoting')))
+          AND (
+              (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting')
+              OR (NOT (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting') AND e."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+          AND e."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'HostMembers' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'Public' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+    ) AS g;
+    RETURN NULL;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS "trgResultSnapshot_ProjectVotingRecordAccess_ins" ON "${flyway:defaultSchema}"."ResultSnapshot";
+DROP TRIGGER IF EXISTS "trgResultSnapshot_ProjectVotingRecordAccess_upd" ON "${flyway:defaultSchema}"."ResultSnapshot";
+DROP TRIGGER IF EXISTS "trgResultSnapshot_ProjectVotingRecordAccess_del" ON "${flyway:defaultSchema}"."ResultSnapshot";
+CREATE TRIGGER "trgResultSnapshot_ProjectVotingRecordAccess_ins" AFTER INSERT ON "${flyway:defaultSchema}"."ResultSnapshot" REFERENCING NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"();
+CREATE TRIGGER "trgResultSnapshot_ProjectVotingRecordAccess_upd" AFTER UPDATE ON "${flyway:defaultSchema}"."ResultSnapshot" REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"();
+CREATE TRIGGER "trgResultSnapshot_ProjectVotingRecordAccess_del" AFTER DELETE ON "${flyway:defaultSchema}"."ResultSnapshot" REFERENCING OLD TABLE AS old_tbl FOR EACH STATEMENT EXECUTE FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"();
 
 DO $mj_rls_priv$
 BEGIN
@@ -1961,11 +2235,17 @@ BEGIN
         GRANT SELECT ON "${flyway:defaultSchema}"."BallotComment" TO "mj_rls_bypass";
         GRANT SELECT ON "${flyway:defaultSchema}"."CommentResolution" TO "mj_rls_bypass";
         GRANT SELECT ON "${flyway:defaultSchema}"."ElectionCertification" TO "mj_rls_bypass";
+        GRANT SELECT ON "${flyway:defaultSchema}"."ContestResult" TO "mj_rls_bypass";
+        GRANT SELECT ON "${flyway:defaultSchema}"."ResultSnapshot" TO "mj_rls_bypass";
+        GRANT SELECT ON "${flyway:defaultSchema}"."EligibleVoter" TO "mj_rls_bypass";
+        GRANT SELECT ON "${flyway:defaultSchema}"."Participation" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
             ALTER FUNCTION "${flyway:defaultSchema}"."trgElection_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
             ALTER FUNCTION "${flyway:defaultSchema}"."trgBallotComment_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
             ALTER FUNCTION "${flyway:defaultSchema}"."trgCommentResolution_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
             ALTER FUNCTION "${flyway:defaultSchema}"."trgElectionCertification_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION "${flyway:defaultSchema}"."trgContestResult_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION "${flyway:defaultSchema}"."trgResultSnapshot_ProjectVotingRecordAccess_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
@@ -2077,6 +2357,87 @@ FROM (
     SELECT '4AC62C10-49CA-4ED3-9F10-31F301BA057B'::uuid, ec."ID", LOWER(ec."ID"::text), 'Everyone', NULL::uuid,
            TRUE, FALSE, FALSE, FALSE, 1::smallint, FALSE, TRUE, '4AC62C10-49CA-4ED3-9F10-31F301BA057B'::uuid, LOWER(ec."ID"::text)
     FROM "${flyway:defaultSchema}"."ElectionCertification" AS ec WHERE ec."Status" = 'Certified'
+    UNION ALL
+    SELECT DISTINCT '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, res."ID", LOWER(res."ID"::text), cg."PrincipalType", cg."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, cg."MaxVisibilityTier", FALSE, TRUE, '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, LOWER(res."ID"::text)
+    FROM "${flyway:defaultSchema}"."ContestResult" AS res
+    INNER JOIN "${flyway:defaultSchema}"."Contest" AS c ON c."ID" = res."ContestID"
+    INNER JOIN "${flyway:defaultSchema}"."Election" AS e ON e."ID" = c."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Role'::varchar(50) AS "PrincipalType", 'EDA2BC1F-52A2-4E26-AC66-359759CF3F6E'::uuid AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        UNION ALL
+        SELECT 'Role'::varchar(50), 'F64DACF3-0A57-4B79-83D4-FBB9DCF9C7D4'::uuid, 0::smallint
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" IN ('Live', 'AfterVoting')))
+          AND (
+              (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting')
+              OR (NOT (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting') AND e."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+          AND e."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'HostMembers' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'Public' AND e."Status" <> 'Cancelled'
+          AND res."BallotsCounted" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+    ) AS cg
+    UNION ALL
+    SELECT DISTINCT '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, rs."ID", LOWER(rs."ID"::text), sg."PrincipalType", sg."PrincipalID",
+           TRUE, FALSE, FALSE, FALSE, sg."MaxVisibilityTier", FALSE, FALSE, '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, LOWER(rs."ID"::text)
+    FROM "${flyway:defaultSchema}"."ResultSnapshot" AS rs
+    INNER JOIN "${flyway:defaultSchema}"."Election" AS e ON e."ID" = rs."ElectionID"
+    CROSS JOIN LATERAL (
+        SELECT 'Role'::varchar(50) AS "PrincipalType", 'EDA2BC1F-52A2-4E26-AC66-359759CF3F6E'::uuid AS "PrincipalID", 0::smallint AS "MaxVisibilityTier"
+        UNION ALL
+        SELECT 'Role'::varchar(50), 'F64DACF3-0A57-4B79-83D4-FBB9DCF9C7D4'::uuid, 0::smallint
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."Participation" AS p
+        INNER JOIN "${flyway:defaultSchema}"."EligibleVoter" AS ev ON ev."ID" = p."EligibleVoterID"
+        WHERE p."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" IN ('Live', 'AfterVoting')))
+          AND (
+              (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting')
+              OR (NOT (e."Status" IN ('Draft', 'Nominations', 'Ready', 'Open') AND e."ResultsTiming" = 'AfterVoting') AND e."ResultsAudience" = 'Voters')
+          )
+        UNION ALL
+        SELECT 'Person'::varchar(50), ev."PersonID", 0::smallint
+        FROM "${flyway:defaultSchema}"."EligibleVoter" AS ev
+        WHERE ev."ElectionID" = e."ID" AND ev."Status" = 'Eligible'
+          AND e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" <> 'Administrators' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+          AND e."ResultsAudience" = 'Eligible'
+        UNION ALL
+        SELECT 'Everyone'::varchar(50), NULL::uuid, 1::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'HostMembers' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+        UNION ALL
+        SELECT 'Public'::varchar(50), NULL::uuid, 3::smallint
+        WHERE e."ResultsTiming" <> 'AdministratorsOnly' AND e."ResultsAudience" = 'Public' AND e."Status" <> 'Cancelled'
+          AND rs."BallotCount" >= e."ResultsMinCast"
+          AND ((e."Status" IN ('Closed', 'Tallied', 'Certified')) OR (e."RollFrozenAt" IS NOT NULL AND e."ResultsTiming" = 'Live'))
+    ) AS sg
 ) AS g
 WHERE NOT EXISTS (
     SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex

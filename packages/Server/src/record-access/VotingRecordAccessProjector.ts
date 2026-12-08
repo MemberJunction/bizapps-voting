@@ -21,7 +21,7 @@
  *     `ContestRunningTally`, and `VoterCredential` are strictly excluded from projection.
  */
 import { createHash } from 'node:crypto';
-import { RunView, UserInfo } from '@memberjunction/core';
+import { Metadata, RunView, UserInfo } from '@memberjunction/core';
 import * as CoreEntitiesServer from '@memberjunction/core-entities-server';
 import { BaseSingleton, IsValidUUID, NormalizeUUID, UUIDsEqual } from '@memberjunction/global';
 
@@ -383,12 +383,14 @@ export function ComputeResultsGrants(params: {
     readonly IsCertified: boolean;
     readonly EligiblePersonIds: readonly string[];
     readonly ParticipatingPersonIds: readonly string[];
+    readonly PropagatesToLinked?: boolean;
 }): readonly RecordAccessGrantSpec[] {
+    const propagatesToLinked = Boolean(params.PropagatesToLinked);
     const grants = adminAndInspectorGrants({
         adminCanUpdate: false,
         adminCanDelete: false,
         adminCanShare: false,
-        propagatesToLinked: false,
+        propagatesToLinked,
     });
     const election = params.Election;
     if (!election) {
@@ -402,6 +404,11 @@ export function ComputeResultsGrants(params: {
         return grants;
     }
 
+    // Enforce the k-anonymity ResultsMinCast floor across pre-close AND post-close (Closed/Tallied/Certified) states.
+    if (params.BallotCount < election.ResultsMinCast) {
+        return grants;
+    }
+
     const isPreClose = ACTIVE_PRE_CLOSE_STATUSES.has(election.Status);
     if (isPreClose) {
         if (!isFrozen(election.RollFrozenAt)) {
@@ -410,23 +417,15 @@ export function ComputeResultsGrants(params: {
         if (election.ResultsTiming === 'AfterClose') {
             return grants;
         }
-        if (params.BallotCount < election.ResultsMinCast) {
-            return grants;
-        }
         if (election.ResultsTiming === 'AfterVoting') {
-            // Only voters who have already voted may see interim results (intersected with audience).
+            // Only eligible voters who have already voted may see interim results.
             const allowedVoters = dedupeValidUuids(params.ParticipatingPersonIds);
             for (const personId of allowedVoters) {
-                grants.push(personReadGrant(personId));
+                grants.push(personReadGrant(personId, propagatesToLinked));
             }
             return grants;
         }
         // ResultsTiming === 'Live' and BallotCount >= ResultsMinCast -> fall through to audience scoping
-    } else {
-        // Post-close ('Closed' | 'Tallied' | 'Certified'): require at least Tallied/Certified or ResultsMinCast met
-        if (election.Status === 'Closed' && !params.IsCertified && params.BallotCount < election.ResultsMinCast) {
-            return grants;
-        }
     }
 
     switch (election.ResultsAudience) {
@@ -440,7 +439,7 @@ export function ComputeResultsGrants(params: {
                 CanShare: false,
                 MaxVisibilityTier: 3,
                 InheritUpHierarchy: false,
-                PropagatesToLinked: false,
+                PropagatesToLinked: propagatesToLinked,
             });
             break;
         case 'HostMembers':
@@ -453,17 +452,17 @@ export function ComputeResultsGrants(params: {
                 CanShare: false,
                 MaxVisibilityTier: 1,
                 InheritUpHierarchy: false,
-                PropagatesToLinked: false,
+                PropagatesToLinked: propagatesToLinked,
             });
             break;
         case 'Eligible':
             for (const personId of dedupeValidUuids(params.EligiblePersonIds)) {
-                grants.push(personReadGrant(personId));
+                grants.push(personReadGrant(personId, propagatesToLinked));
             }
             break;
         case 'Voters':
             for (const personId of dedupeValidUuids(params.ParticipatingPersonIds)) {
-                grants.push(personReadGrant(personId));
+                grants.push(personReadGrant(personId, propagatesToLinked));
             }
             break;
     }
@@ -471,7 +470,7 @@ export function ComputeResultsGrants(params: {
     return grants;
 }
 
-function personReadGrant(personId: string): RecordAccessGrantSpec {
+function personReadGrant(personId: string, propagatesToLinked = false): RecordAccessGrantSpec {
     return {
         PrincipalType: 'Person',
         PrincipalID: NormalizeUUID(personId),
@@ -481,7 +480,7 @@ function personReadGrant(personId: string): RecordAccessGrantSpec {
         CanShare: false,
         MaxVisibilityTier: 0,
         InheritUpHierarchy: false,
-        PropagatesToLinked: false,
+        PropagatesToLinked: propagatesToLinked,
     };
 }
 
@@ -520,6 +519,11 @@ function checksumFingerprints(fingerprints: readonly string[]): string {
     return createHash('sha256').update(sorted.join('\n'), 'utf8').digest('hex');
 }
 
+interface CoreRecordAccessSyncStats {
+    readonly GrantsUpserted: number;
+    readonly GrantsDeleted: number;
+}
+
 interface CoreRecordAccessEngineLike {
     RegisterProjector(projector: IRecordAccessProjector): void;
     SyncRecordGrants(
@@ -531,17 +535,82 @@ interface CoreRecordAccessEngineLike {
         grants: readonly RecordAccessGrantSpec[],
         contextUser: UserInfo
     ): Promise<void>;
+    SyncRecordGrantsWithStats?(
+        entityName: string,
+        recordKey: string,
+        sourceKind: VotingGrantSourceKind,
+        sourceEntityName: string,
+        sourceRecordKey: string,
+        grants: readonly RecordAccessGrantSpec[],
+        contextUser: UserInfo
+    ): Promise<CoreRecordAccessSyncStats>;
+}
+
+interface ExistingProjectedGrantRow {
+    readonly RecordKey: string;
+    readonly PrincipalType: VotingPrincipalType;
+    readonly PrincipalID: string | null;
+    readonly CanRead: boolean | number;
+    readonly CanUpdate: boolean | number;
+    readonly CanDelete: boolean | number;
+    readonly CanShare: boolean | number;
+    readonly MaxVisibilityTier: number;
+    readonly InheritUpHierarchy: boolean | number;
+    readonly PropagatesToLinked: boolean | number;
+    readonly ExpiresAt: Date | string | null;
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
+}
+
+function isCoreRecordAccessEngineLike(value: unknown): value is CoreRecordAccessEngineLike {
+    if (!isObjectRecord(value)) {
+        return false;
+    }
+    return typeof value['RegisterProjector'] === 'function' && typeof value['SyncRecordGrants'] === 'function';
+}
+
+function readOwnProperty(target: object, key: string): unknown {
+    const desc = Object.getOwnPropertyDescriptor(target, key);
+    if (!desc) {
+        return undefined;
+    }
+    if ('value' in desc) {
+        return desc.value;
+    }
+    if (typeof desc.get === 'function') {
+        return desc.get.call(target);
+    }
+    return undefined;
 }
 
 function getCoreRecordAccessEngine(): CoreRecordAccessEngineLike | null {
-    const mod = CoreEntitiesServer as unknown as {
-        RecordAccessEngine?: { Instance?: CoreRecordAccessEngineLike };
-    };
-    return mod.RecordAccessEngine?.Instance ?? null;
+    const engineClass = readOwnProperty(CoreEntitiesServer, 'RecordAccessEngine');
+    if (typeof engineClass !== 'function' && !isObjectRecord(engineClass)) {
+        return null;
+    }
+    const instance = readOwnProperty(engineClass, 'Instance');
+    return isCoreRecordAccessEngineLike(instance) ? instance : null;
+}
+
+function assertRunViewSuccess(entityName: string, res: { Success: boolean; ErrorMessage?: string }): void {
+    if (!res.Success) {
+        throw new Error(
+            `VotingRecordAccessProjector: failed to load '${entityName}': ${res.ErrorMessage ?? 'RunView returned Success=false'}`
+        );
+    }
+}
+
+function toVisibilityTier(raw: number): VotingVisibilityTier {
+    if (raw === 0 || raw === 1 || raw === 2 || raw === 3) {
+        return raw;
+    }
+    return 1;
 }
 
 /** Default live MJ RunView + Core RecordAccessEngine adapter. */
-class LiveVotingAccessDataPort implements VotingAccessDataPort {
+export class LiveVotingAccessDataPort implements VotingAccessDataPort {
     private readonly _rv = new RunView();
 
     async LoadElections(contextUser: UserInfo): Promise<readonly ElectionAccessSnapshot[]> {
@@ -553,7 +622,8 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             },
             contextUser
         );
-        return res.Success ? res.Results : [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.Elections, res);
+        return res.Results;
     }
 
     async LoadBallotComments(contextUser: UserInfo): Promise<readonly BallotCommentAccessSnapshot[]> {
@@ -564,7 +634,8 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             ],
             contextUser
         );
-        if (!commentsRes.Success || !contestsRes.Success) return [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.BallotComments, commentsRes);
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.Contests, contestsRes);
         const contestToElection = new Map<string, string>();
         for (const c of contestsRes.Results as Array<{ ID: string; ElectionID: string }>) {
             contestToElection.set(NormalizeUUID(c.ID), NormalizeUUID(c.ElectionID));
@@ -585,7 +656,7 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             ),
             this.LoadBallotComments(contextUser),
         ]);
-        if (!resolutionsRes.Success) return [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.CommentResolutions, resolutionsRes);
         const commentToElection = new Map<string, string>(
             comments.map((c) => [NormalizeUUID(c.ID), NormalizeUUID(c.ElectionID)])
         );
@@ -606,7 +677,8 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             },
             contextUser
         );
-        return res.Success ? res.Results : [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.ElectionCertifications, res);
+        return res.Results;
     }
 
     async LoadContestResults(contextUser: UserInfo): Promise<readonly ContestResultAccessSnapshot[]> {
@@ -617,7 +689,8 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             ],
             contextUser
         );
-        if (!resultsRes.Success || !contestsRes.Success) return [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.ContestResults, resultsRes);
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.Contests, contestsRes);
         const contestToElection = new Map<string, string>();
         for (const c of contestsRes.Results as Array<{ ID: string; ElectionID: string }>) {
             contestToElection.set(NormalizeUUID(c.ID), NormalizeUUID(c.ElectionID));
@@ -647,7 +720,8 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             },
             contextUser
         );
-        return res.Success ? res.Results : [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.ResultSnapshots, res);
+        return res.Results;
     }
 
     async LoadEligibleVoters(contextUser: UserInfo): Promise<readonly EligibleVoterAccessSnapshot[]> {
@@ -659,20 +733,30 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             },
             contextUser
         );
-        return res.Success ? res.Results : [];
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.EligibleVoters, res);
+        return res.Results;
     }
 
     async LoadParticipations(contextUser: UserInfo): Promise<readonly ParticipationAccessSnapshot[]> {
         const [partRes, voterRes] = await this._rv.RunViews(
             [
                 { EntityName: 'MJ_BizApps_Voting: Participations', Fields: ['ElectionID', 'EligibleVoterID'], ResultType: 'simple' },
-                { EntityName: VOTING_ENTITY_NAMES.EligibleVoters, Fields: ['ID', 'PersonID'], ResultType: 'simple' },
+                {
+                    EntityName: VOTING_ENTITY_NAMES.EligibleVoters,
+                    Fields: ['ID', 'PersonID', 'Status'],
+                    ExtraFilter: "Status = 'Eligible'",
+                    ResultType: 'simple',
+                },
             ],
             contextUser
         );
-        if (!partRes.Success || !voterRes.Success) return [];
+        assertRunViewSuccess('MJ_BizApps_Voting: Participations', partRes);
+        assertRunViewSuccess(VOTING_ENTITY_NAMES.EligibleVoters, voterRes);
         const voterToPerson = new Map<string, string>();
-        for (const v of voterRes.Results as Array<{ ID: string; PersonID: string }>) {
+        for (const v of voterRes.Results as Array<{ ID: string; PersonID: string; Status: EligibleVoterStatus }>) {
+            if (v.Status !== 'Eligible') {
+                continue;
+            }
             voterToPerson.set(NormalizeUUID(v.ID), NormalizeUUID(v.PersonID));
         }
         const out: ParticipationAccessSnapshot[] = [];
@@ -681,6 +765,55 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             if (personId) out.push({ ElectionID: p.ElectionID, PersonID: personId });
         }
         return out;
+    }
+
+    async ListExistingProjectedGrants(
+        entityName: string,
+        contextUser: UserInfo
+    ): Promise<readonly { RecordKey: string; Grant: RecordAccessGrantSpec }[]> {
+        const md = new Metadata();
+        const entityInfo = md.EntityByName(entityName);
+        if (!entityInfo) {
+            throw new Error(`VotingRecordAccessProjector: entity metadata not found for '${entityName}'.`);
+        }
+        const entityId = NormalizeUUID(entityInfo.ID);
+        const res = await this._rv.RunView<ExistingProjectedGrantRow>(
+            {
+                EntityName: 'MJ: Record Access Grants',
+                ExtraFilter: `EntityID = '${entityId}' AND SourceEntityID = '${entityId}' AND SourceKind = 'Projector'`,
+                Fields: [
+                    'RecordKey',
+                    'PrincipalType',
+                    'PrincipalID',
+                    'CanRead',
+                    'CanUpdate',
+                    'CanDelete',
+                    'CanShare',
+                    'MaxVisibilityTier',
+                    'InheritUpHierarchy',
+                    'PropagatesToLinked',
+                    'ExpiresAt',
+                ],
+                ResultType: 'simple',
+            },
+            contextUser
+        );
+        assertRunViewSuccess('MJ: Record Access Grants', res);
+        return res.Results.map((row) => ({
+            RecordKey: row.RecordKey,
+            Grant: {
+                PrincipalType: row.PrincipalType,
+                PrincipalID: row.PrincipalID,
+                CanRead: Boolean(row.CanRead),
+                CanUpdate: Boolean(row.CanUpdate),
+                CanDelete: Boolean(row.CanDelete),
+                CanShare: Boolean(row.CanShare),
+                MaxVisibilityTier: toVisibilityTier(Number(row.MaxVisibilityTier)),
+                InheritUpHierarchy: Boolean(row.InheritUpHierarchy),
+                PropagatesToLinked: Boolean(row.PropagatesToLinked),
+                ExpiresAt: row.ExpiresAt ? new Date(row.ExpiresAt) : null,
+            },
+        }));
     }
 
     async SyncRecordGrants(
@@ -697,6 +830,18 @@ class LiveVotingAccessDataPort implements VotingAccessDataPort {
             throw new Error(
                 'VotingRecordAccessProjector: @memberjunction/core-entities-server RecordAccessEngine is not available in this runtime.'
             );
+        }
+        if (typeof engine.SyncRecordGrantsWithStats === 'function') {
+            const stats = await engine.SyncRecordGrantsWithStats(
+                entityName,
+                recordKey,
+                sourceKind,
+                sourceEntityName,
+                sourceRecordKey,
+                grants,
+                contextUser
+            );
+            return { upserted: stats.GrantsUpserted, deleted: stats.GrantsDeleted };
         }
         await engine.SyncRecordGrants(
             entityName,
@@ -727,6 +872,7 @@ export class VotingRecordAccessProjector
         VOTING_ENTITY_NAMES.CommentResolutions,
         VOTING_ENTITY_NAMES.ElectionCertifications,
         VOTING_ENTITY_NAMES.ContestResults,
+        VOTING_ENTITY_NAMES.ContestOptionResults,
         VOTING_ENTITY_NAMES.ResultSnapshots,
     ]);
 
@@ -769,9 +915,17 @@ export class VotingRecordAccessProjector
                 `VotingRecordAccessProjector: entity '${entityName}' is a protected ballot-box entity and cannot be projected.`
             );
         }
-        const targets = entityName
+        const rawTargets = entityName
             ? this.SupportedEntities.filter((e) => e.toLowerCase() === entityName.trim().toLowerCase())
             : [...this.SupportedEntities];
+        // ContestOptionResults inherits from ContestResults (PropagatesToLinked = true); deduplicate when reconciling all.
+        const projectedTargets = Array.from(
+            new Set(
+                rawTargets.map((t) =>
+                    t === VOTING_ENTITY_NAMES.ContestOptionResults ? VOTING_ENTITY_NAMES.ContestResults : t
+                )
+            )
+        );
 
         const [
             elections,
@@ -800,16 +954,27 @@ export class VotingRecordAccessProjector
             certifications.filter((c) => c.Status === 'Certified').map((c) => NormalizeUUID(c.ElectionID))
         );
         const eligibleByElection = new Map<string, string[]>();
+        const eligibleSetByElection = new Map<string, Set<string>>();
         for (const ev of eligibleVoters) {
             if (ev.Status !== 'Eligible') continue;
             const eid = NormalizeUUID(ev.ElectionID);
+            const pid = NormalizeUUID(ev.PersonID);
             const list = eligibleByElection.get(eid) ?? [];
             list.push(ev.PersonID);
             eligibleByElection.set(eid, list);
+            const set = eligibleSetByElection.get(eid) ?? new Set<string>();
+            set.add(pid);
+            eligibleSetByElection.set(eid, set);
         }
         const participantsByElection = new Map<string, string[]>();
         for (const p of participations) {
             const eid = NormalizeUUID(p.ElectionID);
+            const pid = NormalizeUUID(p.PersonID);
+            // Enforce EligibleVoter.Status === 'Eligible' on participants when voter roll rows exist for this election.
+            const eligibleSet = eligibleSetByElection.get(eid);
+            if (eligibleSet && !eligibleSet.has(pid)) {
+                continue;
+            }
             const list = participantsByElection.get(eid) ?? [];
             list.push(p.PersonID);
             participantsByElection.set(eid, list);
@@ -819,7 +984,7 @@ export class VotingRecordAccessProjector
         let grantsUpserted = 0;
         let grantsDeleted = 0;
 
-        for (const target of targets) {
+        for (const target of projectedTargets) {
             const desiredPairs = this.computeDesiredForEntity(target, {
                 elections,
                 electionsById,
@@ -832,7 +997,9 @@ export class VotingRecordAccessProjector
                 eligibleByElection,
                 participantsByElection,
             });
+            const liveRecordKeys = new Set<string>();
             for (const item of desiredPairs) {
+                liveRecordKeys.add(NormalizeUUID(item.recordKey));
                 recordsScanned++;
                 const outcome = await this._dataPort.SyncRecordGrants(
                     target,
@@ -845,6 +1012,31 @@ export class VotingRecordAccessProjector
                 );
                 grantsUpserted += outcome.upserted;
                 grantsDeleted += outcome.deleted;
+            }
+
+            // Purge orphaned projected grants belonging to deleted source records.
+            if (this._dataPort.ListExistingProjectedGrants) {
+                const existingRows = await this._dataPort.ListExistingProjectedGrants(target, contextUser);
+                const orphanKeys = new Set<string>();
+                for (const row of existingRows) {
+                    const normKey = NormalizeUUID(row.RecordKey);
+                    if (!liveRecordKeys.has(normKey)) {
+                        orphanKeys.add(normKey);
+                    }
+                }
+                for (const orphanKey of orphanKeys) {
+                    const outcome = await this._dataPort.SyncRecordGrants(
+                        target,
+                        orphanKey,
+                        'Projector',
+                        target,
+                        orphanKey,
+                        [],
+                        contextUser
+                    );
+                    grantsUpserted += outcome.upserted;
+                    grantsDeleted += outcome.deleted;
+                }
             }
         }
 
@@ -863,9 +1055,16 @@ export class VotingRecordAccessProjector
         if (!this._dataPort.ListExistingProjectedGrants) {
             return [];
         }
-        const targets = entityName
+        const rawTargets = entityName
             ? this.SupportedEntities.filter((e) => e.toLowerCase() === entityName.trim().toLowerCase())
             : [...this.SupportedEntities];
+        const projectedTargets = Array.from(
+            new Set(
+                rawTargets.map((t) =>
+                    t === VOTING_ENTITY_NAMES.ContestOptionResults ? VOTING_ENTITY_NAMES.ContestResults : t
+                )
+            )
+        );
 
         const [
             elections,
@@ -894,23 +1093,33 @@ export class VotingRecordAccessProjector
             certifications.filter((c) => c.Status === 'Certified').map((c) => NormalizeUUID(c.ElectionID))
         );
         const eligibleByElection = new Map<string, string[]>();
+        const eligibleSetByElection = new Map<string, Set<string>>();
         for (const ev of eligibleVoters) {
             if (ev.Status !== 'Eligible') continue;
             const eid = NormalizeUUID(ev.ElectionID);
+            const pid = NormalizeUUID(ev.PersonID);
             const list = eligibleByElection.get(eid) ?? [];
             list.push(ev.PersonID);
             eligibleByElection.set(eid, list);
+            const set = eligibleSetByElection.get(eid) ?? new Set<string>();
+            set.add(pid);
+            eligibleSetByElection.set(eid, set);
         }
         const participantsByElection = new Map<string, string[]>();
         for (const p of participations) {
             const eid = NormalizeUUID(p.ElectionID);
+            const pid = NormalizeUUID(p.PersonID);
+            const eligibleSet = eligibleSetByElection.get(eid);
+            if (eligibleSet && !eligibleSet.has(pid)) {
+                continue;
+            }
             const list = participantsByElection.get(eid) ?? [];
             list.push(p.PersonID);
             participantsByElection.set(eid, list);
         }
 
         const details: RecordAccessSourceDriftDetail[] = [];
-        for (const target of targets) {
+        for (const target of projectedTargets) {
             const desiredPairs = this.computeDesiredForEntity(target, {
                 elections,
                 electionsById,
@@ -1008,6 +1217,7 @@ export class VotingRecordAccessProjector
                             IsCertified: ctx.certifiedElectionIds.has(eid),
                             EligiblePersonIds: ctx.eligibleByElection.get(eid) ?? [],
                             ParticipatingPersonIds: ctx.participantsByElection.get(eid) ?? [],
+                            PropagatesToLinked: true,
                         }),
                     };
                 });
@@ -1022,6 +1232,7 @@ export class VotingRecordAccessProjector
                             IsCertified: ctx.certifiedElectionIds.has(eid),
                             EligiblePersonIds: ctx.eligibleByElection.get(eid) ?? [],
                             ParticipatingPersonIds: ctx.participantsByElection.get(eid) ?? [],
+                            PropagatesToLinked: false,
                         }),
                     };
                 });
