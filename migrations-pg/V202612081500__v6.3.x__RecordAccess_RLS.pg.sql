@@ -2830,3 +2830,24 @@ SET "RecordAccessModel" = 'RecordGrant'
 WHERE "ID" IN ('1CDB21F9-F6B6-4E5D-ABA8-5ED6231813FE'::uuid, '1C6E11AF-A7F5-4BDE-A2FF-88C41D7C2A42'::uuid, '312200F9-A911-4153-BCB2-1C553575C3D0'::uuid, '37A6CF91-CB18-4DF7-A92F-729505D2F8EE'::uuid, '6498C0AE-6A46-4559-952C-D0E14BE0C0B9'::uuid, 'BA0A7257-0427-4ABB-8385-D49A7226D6DC'::uuid, '4AC62C10-49CA-4ED3-9F10-31F301BA057B'::uuid, '648B42B0-CEBD-41F3-B58C-CB23CF6DCB1A'::uuid, '634DB1BD-07DA-4748-A819-E9BDA2A5C15E'::uuid, '2E90B8AE-5AAC-44B8-9E0C-8ADEFADD28E8'::uuid, '41EA8F4E-0084-4E8A-97EC-06B28F7C5CC7'::uuid, '86A7D23B-65C9-4B68-82A1-91E9915568B8'::uuid, '2834E279-F9C2-4246-86D9-186554B2564A'::uuid);
 
 END $mj_backfill$;
+
+-- Register EntityField metadata for the stored generated RecordUUID column.
+INSERT INTO "${mjSchema}"."EntityField" (
+    "ID", "EntityID", "Sequence", "Name", "DisplayName", "Description", "Type", "Length", "Precision", "Scale",
+    "AllowsNull", "DefaultValue", "AutoIncrement", "AllowUpdateAPI", "IsVirtual", "IsComputed",
+    "RelatedEntityID", "RelatedEntityFieldName", "IsNameField", "IncludeInUserSearchAPI",
+    "IncludeRelatedEntityNameFieldInBaseView", "DefaultInView", "IsPrimaryKey", "IsUnique",
+    "RelatedEntityDisplayType", "__mj_CreatedAt", "__mj_UpdatedAt"
+)
+SELECT
+    '407A6E6F-690D-4489-B3A3-7FFF04E979A7'::uuid,
+    '2834E279-F9C2-4246-86D9-186554B2564A'::uuid,
+    (SELECT COALESCE(MAX("Sequence"), 0) + 1 FROM "${mjSchema}"."EntityField" WHERE "EntityID" = '2834E279-F9C2-4246-86D9-186554B2564A'::uuid),
+    'RecordUUID', 'Record UUID',
+    'Stored generated UUID parsed from RecordID (a raw UUID or the ''ID|<uuid>'' CompositeKey format; NULL otherwise) for indexed RecordAccessGrant RLS seeks.',
+    'uniqueidentifier', 16, 0, 0, TRUE, NULL, FALSE, FALSE, TRUE, TRUE, NULL, NULL, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, 'Search', NOW(), NOW()
+WHERE NOT EXISTS (
+    SELECT 1 FROM "${mjSchema}"."EntityField"
+    WHERE "ID" = '407A6E6F-690D-4489-B3A3-7FFF04E979A7'::uuid
+       OR ("EntityID" = '2834E279-F9C2-4246-86D9-186554B2564A'::uuid AND "Name" = 'RecordUUID')
+);
