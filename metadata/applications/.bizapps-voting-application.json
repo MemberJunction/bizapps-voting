@@ -6,7 +6,7 @@
       "Icon": "fa-solid fa-check-to-slot",
       "Color": "#264FAF",
       "DefaultForNewUser": false,
-      "DefaultSequence": 1000,
+      "DefaultSequence": 470,
       "SchemaAutoAddNewEntities": "__mj_BizAppsVoting",
       "Path": "mjbizappsvoting",
       "DefaultNavItems": [
