@@ -4,7 +4,9 @@
  * All 30 Remote Operations: 7 voter (guest-scoped), 22 administrator, 1 trustee.
  */
 
-// Voter operations (the only ones guest ballot sessions may call; the rest set DisallowMagicLinkScope)
+// Voter operations: the only ones that leave DisallowMagicLinkScope off. On MJ 6.3.0-edge.3 and later a
+// guest ballot session also needs AllowScopeLimitedPrincipals, which no Voting operation sets yet, so MJ
+// refuses a guest session on these too until that opt-in is added.
 export { GetMyBallotOperation } from './GetMyBallotOperation.js';
 export { CastBallotOperation } from './CastBallotOperation.js';
 export { GetMyParticipationOperation } from './GetMyParticipationOperation.js';
