@@ -18,6 +18,7 @@ export class mjBizAppsVotingElectionAnchorFormComponent extends BaseFormComponen
             { sectionKey: 'electionAnchorDetails', sectionName: 'Election Anchor Details', isExpanded: true },
             { sectionKey: 'anchoredRecord', sectionName: 'Anchored Record', isExpanded: true },
             { sectionKey: 'anchorConfiguration', sectionName: 'Anchor Configuration', isExpanded: true },
+            { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false }
         ]);
     }

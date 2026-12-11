@@ -76,6 +76,11 @@ export class EnterPaperBallotOperation extends VotingEnterPaperBallotOperationBa
         }
     }
 
+    /** Not a voter operation: MJ refuses scoped or anonymous magic-link (guest ballot) sessions before it runs. */
+    public override get DisallowMagicLinkScope(): boolean {
+        return true;
+    }
+
     protected async Authorize(input: VotingEnterPaperBallotInput, user: UserInfo): Promise<boolean> {
         return VotingAuthorization.IsAdministrator(user);
     }

@@ -21,6 +21,8 @@ own data only through Remote Operations, which authorize the caller first and th
 Eligibility Source Types, Voter Credential Methods) with **no role permissions** (`AutoAddPermissions: false`; CodeGen's
 defaults would give every UI user read and Developer/Integration full CRUD). The grants are explicit metadata:
 `metadata/entity-permissions/.entity-permissions.json` (ballot box) and `.voting-permissions.json` (everything else).
+The catalogs keep CodeGen's defaults and also grant read to Voting Administrator and Election Inspector, because the
+engines read an election's type as the acting administrator and a host need not give every user the `UI` role.
 The poll book, audit trail, roll, credentials, proxies, trustees, key commitments, result rows and certification also have
 `AllowDeleteAPI: false`: no delete procedure and no GraphQL delete. A row leaves those tables by a status change
 (`Removed`, `Revoked`, `Superseded`), never by DELETE. The entity-server classes in `CoreEntitiesServer` (write guards,
@@ -31,7 +33,7 @@ immutability, lifecycle locks) stay in force underneath the grants.
 | Table | UI | Voting Administrator | Election Inspector | Voting Ballot Engine |
 |---|---|---|---|---|
 | Elections, Contests, Contest Options, Standards Ballot Elections | R, rows with a frozen roll only | CRU | R | CRU |
-| Election Types, Tally Methods, Eligibility Source Types, Voter Credential Methods | R (default) | via UI | via UI | R (also Developer/Integration CRUD: seeded metadata) |
+| Election Types, Tally Methods, Eligibility Source Types, Voter Credential Methods | R (default) | R | R | R (also Developer/Integration CRUD: seeded metadata) |
 | Election Anchors | - | CRU | R | CRU |
 | Nominations | - | RU | R | CRU |
 | Nomination Endorsements | - | R | R | CRU |

@@ -1078,5 +1078,117 @@
     "primaryKey": {
       "ID": "087213BB-9520-486B-BD07-338584C04D94"
     }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Types",
+      "RoleID": "@lookup:MJ: Roles.Name=Voting Administrator",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "1AFBA443-AD9A-43B5-8BF7-E1928185694D"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Types",
+      "RoleID": "@lookup:MJ: Roles.Name=Election Inspector",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "0D441464-6441-4616-BCFC-BDA8E8BDD713"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Tally Methods",
+      "RoleID": "@lookup:MJ: Roles.Name=Voting Administrator",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "87AD5E26-454C-44BE-97EF-F069FAC07097"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Tally Methods",
+      "RoleID": "@lookup:MJ: Roles.Name=Election Inspector",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "4F8C284C-4228-4485-9304-B7B3F84BFDFC"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Eligibility Source Types",
+      "RoleID": "@lookup:MJ: Roles.Name=Voting Administrator",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "74E057D6-D7B1-4D85-A766-D4F6AFB907BE"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Eligibility Source Types",
+      "RoleID": "@lookup:MJ: Roles.Name=Election Inspector",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "2154E059-6C6A-4B17-A0AC-8ABF6477E579"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Voter Credential Methods",
+      "RoleID": "@lookup:MJ: Roles.Name=Voting Administrator",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "166A66C3-63AF-4F87-82B5-DA21F9DF17D5"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Voter Credential Methods",
+      "RoleID": "@lookup:MJ: Roles.Name=Election Inspector",
+      "Type": "Allow",
+      "CanCreate": 0,
+      "CanRead": 1,
+      "CanUpdate": 0,
+      "CanDelete": 0
+    },
+    "primaryKey": {
+      "ID": "268D7DF3-ECA2-4E33-95AE-36C8FE66D6A9"
+    }
   }
 ]

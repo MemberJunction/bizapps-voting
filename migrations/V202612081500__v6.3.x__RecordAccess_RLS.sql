@@ -2728,3 +2728,34 @@ WHERE [ID] IN ('1CDB21F9-F6B6-4E5D-ABA8-5ED6231813FE', '1C6E11AF-A7F5-4BDE-A2FF-
 
 COMMIT TRANSACTION;
 GO
+
+-- Refresh the base view and register EntityField metadata for the persisted computed RecordUUID column.
+-- The view selects t.*, so without the refresh and the EntityField row its column list and the
+-- entity's fields disagree and generated saves fail with "Column name or number of supplied values
+-- does not match table definition".
+IF OBJECT_ID(N'[${flyway:defaultSchema}].[vwElectionAnchors]', N'V') IS NOT NULL
+BEGIN
+    EXEC sp_refreshview N'[${flyway:defaultSchema}].[vwElectionAnchors]';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM [${mjSchema}].[EntityField]
+    WHERE [ID] = '407A6E6F-690D-4489-B3A3-7FFF04E979A7'
+       OR ([EntityID] = '2834E279-F9C2-4246-86D9-186554B2564A' AND [Name] = N'RecordUUID')
+)
+BEGIN
+    INSERT INTO [${mjSchema}].[EntityField]
+    ([ID], [EntityID], [Sequence], [Name], [DisplayName], [Description], [Type], [Length], [Precision], [Scale],
+     [AllowsNull], [DefaultValue], [AutoIncrement], [AllowUpdateAPI], [IsVirtual], [IsComputed],
+     [RelatedEntityID], [RelatedEntityFieldName], [IsNameField], [IncludeInUserSearchAPI],
+     [IncludeRelatedEntityNameFieldInBaseView], [DefaultInView], [IsPrimaryKey], [IsUnique],
+     [RelatedEntityDisplayType], [__mj_CreatedAt], [__mj_UpdatedAt])
+    VALUES
+    ('407A6E6F-690D-4489-B3A3-7FFF04E979A7', '2834E279-F9C2-4246-86D9-186554B2564A',
+     (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = '2834E279-F9C2-4246-86D9-186554B2564A'),
+     N'RecordUUID', N'Record UUID',
+     N'Persisted computed UUID parsed from RecordID (a raw UUID or the ''ID|<uuid>'' CompositeKey format; NULL otherwise) for indexed RecordAccessGrant RLS seeks.',
+     N'uniqueidentifier', 16, 0, 0, 1, NULL, 0, 0, 1, 1, NULL, NULL, 0, 0, 0, 0, 0, 0, N'Search', GETUTCDATE(), GETUTCDATE());
+END;
+GO
