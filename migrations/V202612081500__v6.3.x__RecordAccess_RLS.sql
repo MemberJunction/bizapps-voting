@@ -39,7 +39,8 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_ElectionAnchor_EntityID_RecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[ElectionAnchor]'))
 BEGIN
     CREATE NONCLUSTERED INDEX [IDX_ElectionAnchor_EntityID_RecordUUID]
-        ON [${flyway:defaultSchema}].[ElectionAnchor] ([EntityID], [RecordUUID]);
+        ON [${flyway:defaultSchema}].[ElectionAnchor] ([EntityID], [RecordUUID])
+        WHERE [EntityID] IS NOT NULL;
 END;
 GO
 

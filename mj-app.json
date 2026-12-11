@@ -42,6 +42,10 @@
       {
         "name": "@mj-biz-apps/voting-core-entities-server",
         "role": "library"
+      },
+      {
+        "name": "@mj-biz-apps/voting-actions",
+        "role": "library"
       }
     ],
     "client": [
@@ -58,10 +62,6 @@
     "shared": [
       {
         "name": "@mj-biz-apps/voting-entities",
-        "role": "library"
-      },
-      {
-        "name": "@mj-biz-apps/voting-actions",
         "role": "library"
       },
       {

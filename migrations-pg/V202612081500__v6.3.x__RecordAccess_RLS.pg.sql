@@ -34,7 +34,7 @@ END $mj_col$;
 
 CREATE INDEX IF NOT EXISTS "IDX_ElectionAnchor_EntityID_RecordUUID"
     ON "${flyway:defaultSchema}"."ElectionAnchor" ("EntityID", "RecordUUID")
-    WHERE "RecordUUID" IS NOT NULL;
+    WHERE "EntityID" IS NOT NULL;
 
 
 -- 2. Declarative EntityAccessPolicy metadata
