@@ -157,19 +157,23 @@ const REFRESH_MS = 30000;
         `
             .turnout-body { display: flex; flex-direction: column; gap: 1rem; }
             .head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
-            .head .hint { flex: 1; min-width: 16rem; }
-            .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+            .head .hint { flex: 1; min-width: min(16rem, 100%); }
+            .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0.75rem; }
             .bar-wrap { height: 0.9rem; background: var(--mj-bg-surface-sunken); border-radius: 999px; overflow: hidden; }
             .bar-fill { height: 100%; background: var(--mj-brand-primary); border-radius: 999px; }
-            .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+            .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
+            .breakdowns > * { min-width: 0; }
             .breakdowns h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             .breakdowns h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
             .bd { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-            .bd li { display: grid; grid-template-columns: 9rem 1fr 3rem; gap: 0.6rem; align-items: center; }
-            .bd-label { color: var(--mj-text-secondary); font-size: 0.9rem; }
+            .bd li { display: grid; grid-template-columns: minmax(0, 9rem) 1fr 3rem; gap: 0.6rem; align-items: center; }
+            .bd-label { color: var(--mj-text-secondary); font-size: 0.9rem; overflow-wrap: break-word; min-width: 0; }
             .bd-track { height: 0.6rem; background: var(--mj-bg-surface-sunken); border-radius: 999px; overflow: hidden; }
             .bd-fill { display: block; height: 100%; background: var(--mj-brand-primary); }
             .bd-count { text-align: right; font-variant-numeric: tabular-nums; color: var(--mj-text-primary); }
+            @media (max-width: 480px) {
+                .bd li { grid-template-columns: minmax(0, 7rem) 1fr auto; }
+            }
         `,
     ],
 })

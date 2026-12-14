@@ -143,42 +143,44 @@ const OPTION_TONE_MAP: Record<VotingTallyOptionOutcome, PrimitiveTone> = {
                     }
 
                     @if (OptionRows.length > 0) {
-                        <table class="grid">
-                            <caption class="sr-only">Votes by option for {{ Meta.Name }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">#</th>
-                                    <th scope="col">Option</th>
-                                    <th scope="col" class="num">Votes</th>
-                                    <th scope="col" class="bar-col">Share</th>
-                                    <th scope="col">Result</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for (row of OptionRows; track row.OptionID) {
-                                    <tr [class.winner]="row.Outcome === 'Elected'">
-                                        <td>{{ row.Position }}</td>
-                                        <th scope="row">{{ row.Label }}</th>
-                                        <td class="num">{{ row.Votes | number: '1.0-2' }}</td>
-                                        <td class="bar-col">
-                                            <div
-                                                class="bar-track"
-                                                role="img"
-                                                [attr.aria-label]="row.Label + ': ' + (row.SharePercent | number: '1.0-1') + ' percent'"
-                                            >
-                                                <div class="bar-fill" [ngClass]="'bar-' + row.Outcome.toLowerCase()" [style.width.%]="row.BarPercent"></div>
-                                            </div>
-                                            <span class="bar-pct">{{ row.SharePercent | number: '1.0-1' }}%</span>
-                                        </td>
-                                        <td>
-                                            <mj-badge [Tone]="row.Tone" Variant="subtle" Size="xs" [Pill]="true">
-                                                {{ row.Outcome }}
-                                            </mj-badge>
-                                        </td>
+                        <div class="table-wrap">
+                            <table class="grid">
+                                <caption class="sr-only">Votes by option for {{ Meta.Name }}</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Option</th>
+                                        <th scope="col" class="num">Votes</th>
+                                        <th scope="col" class="bar-col">Share</th>
+                                        <th scope="col">Result</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @for (row of OptionRows; track row.OptionID) {
+                                        <tr [class.winner]="row.Outcome === 'Elected'">
+                                            <td>{{ row.Position }}</td>
+                                            <th scope="row">{{ row.Label }}</th>
+                                            <td class="num">{{ row.Votes | number: '1.0-2' }}</td>
+                                            <td class="bar-col">
+                                                <div
+                                                    class="bar-track"
+                                                    role="img"
+                                                    [attr.aria-label]="row.Label + ': ' + (row.SharePercent | number: '1.0-1') + ' percent'"
+                                                >
+                                                    <div class="bar-fill" [ngClass]="'bar-' + row.Outcome.toLowerCase()" [style.width.%]="row.BarPercent"></div>
+                                                </div>
+                                                <span class="bar-pct">{{ row.SharePercent | number: '1.0-1' }}%</span>
+                                            </td>
+                                            <td>
+                                                <mj-badge [Tone]="row.Tone" Variant="subtle" Size="xs" [Pill]="true">
+                                                    {{ row.Outcome }}
+                                                </mj-badge>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     } @else {
                         <mj-row Density="sm" class="meta-row empty-row">
                             <span mjRowLeading><mj-icon Name="info" Size="sm" Tone="neutral" [Decorative]="true" /></span>
@@ -236,10 +238,10 @@ const OPTION_TONE_MAP: Record<VotingTallyOptionOutcome, PrimitiveTone> = {
     `,
     styles: [
         `
-            :host { display: block; }
-            .contest-wrap { break-inside: avoid; }
+            :host { display: block; min-width: 0; }
+            .contest-wrap { break-inside: avoid; min-width: 0; }
             .contest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-            .contest-body { display: flex; flex-direction: column; gap: 0.45rem; }
+            .contest-body { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
             h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             .sub { margin: 0.2rem 0 0; color: var(--mj-text-muted); font-size: 0.85rem; }
             .meta-row {
@@ -274,7 +276,7 @@ const OPTION_TONE_MAP: Record<VotingTallyOptionOutcome, PrimitiveTone> = {
             .rounds { margin-top: 0.5rem; }
             .rounds summary { cursor: pointer; color: var(--mj-text-link); font-weight: 600; }
             .rounds summary:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 2px; }
-            .table-wrap { overflow-x: auto; }
+            .table-wrap { overflow-x: auto; max-width: 100%; }
             .notes { margin: 0.5rem 0 0; padding-left: 1.2rem; color: var(--mj-text-secondary); font-size: 0.85rem; }
             .muted { color: var(--mj-text-muted); }
             .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

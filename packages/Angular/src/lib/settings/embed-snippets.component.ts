@@ -49,15 +49,17 @@ interface Snippet {
     `,
     styles: [
         `
-            :host { display: block; }
+            :host { display: block; min-width: 0; }
             .snippets { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; }
             h3 { margin: 0 0 0.35rem; color: var(--mj-text-primary); font-size: 1.05rem; }
             h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
             .hint { margin: 0.15rem 0 0.5rem; font-size: 0.85rem; color: var(--mj-text-secondary); }
+            .hint code { overflow-wrap: anywhere; }
             .snippet { margin-top: 0.75rem; }
-            .snippet-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+            .snippet-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; flex-wrap: wrap; }
+            .snippet-head > div { min-width: 0; flex: 1 1 12rem; }
             .snippet-head .hint { margin-bottom: 0; }
-            .code { margin: 0.35rem 0 0; padding: 0.65rem 0.8rem; background: var(--mj-bg-surface-sunken); border: 1px solid var(--mj-border-subtle); border-radius: 8px; overflow-x: auto; font-size: 0.8rem; color: var(--mj-text-primary); }
+            .code { margin: 0.35rem 0 0; padding: 0.65rem 0.8rem; background: var(--mj-bg-surface-sunken); border: 1px solid var(--mj-border-subtle); border-radius: 8px; overflow-x: auto; max-width: 100%; font-size: 0.8rem; color: var(--mj-text-primary); }
             .code:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 1px; }
             code { font-family: monospace; }
             .error { color: var(--mj-status-error-text); font-size: 0.85rem; }

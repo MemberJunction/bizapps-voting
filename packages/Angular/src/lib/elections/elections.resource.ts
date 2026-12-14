@@ -303,14 +303,14 @@ interface TabView {
         `
             :host { display: block; width: 100%; height: 100%; }
             .elections-shell-body { display: flex; flex-direction: column; gap: 0.75rem; }
-            .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+            .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0.75rem; }
             .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-            .toolbar .field { margin-bottom: 0; }
-            .toolbar .grow { flex: 1; min-width: 14rem; }
+            .toolbar .field { margin-bottom: 0; max-width: 100%; }
+            .toolbar .grow { flex: 1; min-width: min(14rem, 100%); }
             .name-link { color: var(--mj-text-link); font-weight: 600; text-decoration: none; }
             .name-link:hover { text-decoration: underline; }
             .detail-header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--mj-border-default); }
-            .detail-header h2 { flex: 1; margin: 0; font-size: 1.4rem; color: var(--mj-text-primary); min-width: 10rem; }
+            .detail-header h2 { flex: 1; margin: 0; font-size: 1.4rem; color: var(--mj-text-primary); min-width: min(10rem, 100%); overflow-wrap: break-word; }
             .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--mj-border-default); margin-bottom: 1rem; }
             .tab-button { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.6rem 1rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--mj-text-secondary); font: inherit; font-weight: 600; cursor: pointer; }
             .tab-button:hover { color: var(--mj-text-primary); background: var(--mj-bg-surface-hover); }

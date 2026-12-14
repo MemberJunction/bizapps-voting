@@ -201,7 +201,7 @@ interface ContestRowRaw {
             .review-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
             .review-item { padding: 0.6rem 0.8rem; border: 1px solid var(--mj-border-subtle); border-radius: 8px; background: var(--mj-bg-surface-card); color: var(--mj-text-primary); }
             .review-item ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
-            .receipt { font-size: 1.15rem; letter-spacing: 0.08em; user-select: all; }
+            .receipt { font-size: 1.15rem; letter-spacing: 0.08em; user-select: all; display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
         `,
     ],
 })

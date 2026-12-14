@@ -66,20 +66,22 @@ interface CertifierRow {
                     @if (Certification.Certifiers.length === 0) {
                         <p class="muted">No certifiers have signed yet.</p>
                     } @else {
-                        <table class="grid">
-                            <thead>
-                                <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Signed</th></tr>
-                            </thead>
-                            <tbody>
-                                @for (c of Certification.Certifiers; track c.ID) {
-                                    <tr>
-                                        <th scope="row">{{ c.PersonName }}</th>
-                                        <td>{{ c.Role || 'n/a' }}</td>
-                                        <td>{{ c.SignedAt ? (c.SignedAt | date: 'medium') : 'Pending' }}</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                        <div class="table-wrap">
+                            <table class="grid">
+                                <thead>
+                                    <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Signed</th></tr>
+                                </thead>
+                                <tbody>
+                                    @for (c of Certification.Certifiers; track c.ID) {
+                                        <tr>
+                                            <th scope="row">{{ c.PersonName }}</th>
+                                            <td>{{ c.Role || 'n/a' }}</td>
+                                            <td>{{ c.SignedAt ? (c.SignedAt | date: 'medium') : 'Pending' }}</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
                 } @else {
                     <p class="muted">This election has not been certified.</p>
@@ -121,17 +123,18 @@ interface CertifierRow {
     `,
     styles: [
         `
-            :host { display: block; }
+            :host { display: block; min-width: 0; }
             .panel { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; }
-            .head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+            .head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
             h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
             h4 { margin: 1rem 0 0.25rem; color: var(--mj-text-primary); }
-            .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0 0; }
+            .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0 0; }
             .facts .wide { grid-column: 1 / -1; }
             .facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mj-text-muted); }
             .facts dd { margin: 0.15rem 0 0; color: var(--mj-text-primary); word-break: break-all; }
             code { padding: 0.1rem 0.4rem; background: var(--mj-bg-surface-sunken); border-radius: 4px; font-size: 0.8em; }
+            .table-wrap { overflow-x: auto; max-width: 100%; }
             .grid { width: 100%; border-collapse: collapse; }
             .grid th, .grid td { padding: 0.45rem 0.65rem; text-align: left; border-bottom: 1px solid var(--mj-border-subtle); color: var(--mj-text-primary); }
             .grid thead th { background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); font-size: 0.75rem; text-transform: uppercase; }

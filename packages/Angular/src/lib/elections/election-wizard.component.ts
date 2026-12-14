@@ -501,7 +501,7 @@ const FIELD_LABELS: Record<string, [string, PolicyField['Control'], string]> = {
         ELECTION_COMMON_STYLES,
         `
             .wizard { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; }
-            .wiz-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+            .wiz-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
             .wiz-head h2 { margin: 0; font-size: 1.3rem; color: var(--mj-text-primary); }
             .stepper { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
             .stepper li { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--mj-text-muted); font-size: 0.85rem; }
@@ -512,7 +512,7 @@ const FIELD_LABELS: Record<string, [string, PolicyField['Control'], string]> = {
             .step-body h3 { margin: 0 0 0.75rem; font-size: 1.1rem; color: var(--mj-text-primary); }
             .step-body h3:focus { outline: none; }
             .step-body h4 { margin: 1rem 0 0.35rem; font-size: 0.95rem; color: var(--mj-text-secondary); }
-            .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
+            .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.75rem; }
             .type-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--mj-border-default); border-radius: 10px; cursor: pointer; background: var(--mj-bg-surface); }
             .type-card:hover { background: var(--mj-bg-surface-hover); }
             .type-card:focus-within { outline: 2px solid var(--mj-border-focus); outline-offset: 2px; }
@@ -521,16 +521,16 @@ const FIELD_LABELS: Record<string, [string, PolicyField['Control'], string]> = {
             .type-name { font-weight: 700; color: var(--mj-text-primary); }
             .type-desc { font-size: 0.85rem; color: var(--mj-text-secondary); }
             .lbl { font-weight: 600; font-size: 0.85rem; color: var(--mj-text-secondary); }
-            .inline { display: flex; gap: 0.5rem; }
-            .contest-card { border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 0.75rem 1rem; margin: 0 0 1rem; }
+            .inline { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+            .contest-card { border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 0.75rem 1rem; margin: 0 0 1rem; min-width: 0; }
             .contest-card legend { font-weight: 700; color: var(--mj-text-primary); padding: 0 0.4rem; }
             .option-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
             .option-list li { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-            .option-list .input { flex: 1; min-width: 10rem; width: auto; }
+            .option-list .input { flex: 1; min-width: min(10rem, 100%); width: auto; }
             .anchor-row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.5rem; }
-            .anchor-row .field { flex: 1; min-width: 10rem; margin-bottom: 0; }
+            .anchor-row .field { flex: 1; min-width: min(10rem, 100%); margin-bottom: 0; }
             .banner ul { margin: 0; padding-left: 1.1rem; flex: 1; }
-            .wiz-foot { display: flex; justify-content: space-between; margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--mj-border-subtle); }
+            .wiz-foot { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--mj-border-subtle); }
         `,
     ],
 })
