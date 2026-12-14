@@ -221,40 +221,42 @@ const ENTITY_NAMES: Record<CatalogSection, string> = {
                                                     } @else if (row.ConfigRows.length === 0) {
                                                         <p class="muted">This type defines no configuration; app defaults apply.</p>
                                                     } @else {
-                                                        <table class="grid">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th scope="col">Setting</th>
-                                                                    <th scope="col">Default</th>
-                                                                    <th scope="col">Elections may override</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                @for (cfg of row.ConfigRows; track cfg.Key) {
+                                                        <div class="table-wrap">
+                                                            <table class="grid">
+                                                                <thead>
                                                                     <tr>
-                                                                        <th scope="row">{{ cfg.Label }}</th>
-                                                                        <td>
-                                                                            @if (cfg.Items.length > 0) {
-                                                                                <span class="chip-row">
-                                                                                    @for (item of cfg.Items; track item) {
-                                                                                        <span class="chip chip-neutral">{{ item }}</span>
-                                                                                    }
-                                                                                </span>
-                                                                            } @else {
-                                                                                {{ cfg.Text }}
-                                                                            }
-                                                                        </td>
-                                                                        <td>
-                                                                            @if (cfg.Overridable) {
-                                                                                <span class="chip chip-info">Yes</span>
-                                                                            } @else {
-                                                                                <span class="muted">Fixed by type</span>
-                                                                            }
-                                                                        </td>
+                                                                        <th scope="col">Setting</th>
+                                                                        <th scope="col">Default</th>
+                                                                        <th scope="col">Elections may override</th>
                                                                     </tr>
-                                                                }
-                                                            </tbody>
-                                                        </table>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @for (cfg of row.ConfigRows; track cfg.Key) {
+                                                                        <tr>
+                                                                            <th scope="row">{{ cfg.Label }}</th>
+                                                                            <td>
+                                                                                @if (cfg.Items.length > 0) {
+                                                                                    <span class="chip-row">
+                                                                                        @for (item of cfg.Items; track item) {
+                                                                                            <span class="chip chip-neutral">{{ item }}</span>
+                                                                                        }
+                                                                                    </span>
+                                                                                } @else {
+                                                                                    {{ cfg.Text }}
+                                                                                }
+                                                                            </td>
+                                                                            <td>
+                                                                                @if (cfg.Overridable) {
+                                                                                    <span class="chip chip-info">Yes</span>
+                                                                                } @else {
+                                                                                    <span class="muted">Fixed by type</span>
+                                                                                }
+                                                                            </td>
+                                                                        </tr>
+                                                                    }
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
                                                     }
                                                     @if (row.OverridableKeys.length > 0) {
                                                         <p class="overridable">
@@ -362,18 +364,19 @@ const ENTITY_NAMES: Record<CatalogSection, string> = {
             .card-title h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             .card-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
             .description { margin: 0.5rem 0 0; color: var(--mj-text-secondary); }
-            .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0 0; }
+            .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0 0; }
+            .facts > div { min-width: 0; }
             .facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mj-text-muted); }
             .facts dd { margin: 0.15rem 0 0; color: var(--mj-text-primary); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
             .config { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--mj-border-subtle); }
             .config h4 { margin: 0 0 0.5rem; color: var(--mj-text-primary); }
             .overridable { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; color: var(--mj-text-secondary); }
-            .table-wrap { overflow-x: auto; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
+            .table-wrap { overflow-x: auto; max-width: 100%; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
             .grid { width: 100%; border-collapse: collapse; }
             .grid th, .grid td { padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--mj-border-subtle); color: var(--mj-text-primary); }
             .grid thead th { background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
             .grid tbody th { font-weight: 600; color: var(--mj-text-secondary); white-space: nowrap; }
-            code { padding: 0.1rem 0.4rem; background: var(--mj-bg-surface-sunken); border-radius: 4px; font-size: 0.85em; color: var(--mj-text-primary); }
+            code { padding: 0.1rem 0.4rem; background: var(--mj-bg-surface-sunken); border-radius: 4px; font-size: 0.85em; color: var(--mj-text-primary); overflow-wrap: anywhere; }
             pre.json { margin: 0; padding: 0.4rem 0.6rem; background: var(--mj-bg-surface-sunken); border-radius: 6px; font-size: 0.75rem; max-width: 26rem; max-height: 9rem; overflow: auto; color: var(--mj-text-secondary); }
             .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
             .chip-row { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }

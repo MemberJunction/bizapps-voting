@@ -162,7 +162,7 @@ import { CommentIsRequired, ContestTakesComments, type CommentType, type Contest
             :host { display: block; }
             .contest { margin: 0; padding: 1rem 1.25rem; border: 1px solid var(--mj-border-default); border-radius: 10px; background: var(--mj-bg-surface); min-width: 0; }
             .contest.has-errors { border-color: var(--mj-status-error); }
-            legend { padding: 0 0.5rem; display: flex; gap: 0.6rem; align-items: baseline; }
+            legend { padding: 0 0.5rem; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
             .contest-name { font-size: 1.05rem; font-weight: 700; color: var(--mj-text-primary); }
             .contest-kind { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mj-text-muted); }
             .description { margin: 0 0 0.5rem; color: var(--mj-text-secondary); }
@@ -171,10 +171,10 @@ import { CommentIsRequired, ContestTakesComments, type CommentType, type Contest
             .options, .avail-list, .rank-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
             .option, .avail-item, .rank-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--mj-border-default); border-radius: 8px; background: var(--mj-bg-surface); flex-wrap: wrap; }
             .option.selected { border-color: var(--mj-brand-primary); background: color-mix(in srgb, var(--mj-brand-primary) 6%, var(--mj-bg-surface)); }
-            .option-label { display: flex; align-items: center; gap: 0.75rem; flex: 1; cursor: pointer; min-width: 12rem; }
+            .option-label { display: flex; align-items: center; gap: 0.75rem; flex: 1; cursor: pointer; min-width: min(12rem, 100%); }
             .option-label input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
-            .opt-body { display: flex; align-items: center; gap: 0.75rem; flex: 1; }
-            .opt-text { display: flex; flex-direction: column; gap: 0.15rem; }
+            .opt-body { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+            .opt-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; overflow-wrap: break-word; }
             .opt-name { font-weight: 600; color: var(--mj-text-primary); }
             .opt-desc { font-size: 0.85rem; color: var(--mj-text-secondary); }
             .opt-link { font-size: 0.85rem; color: var(--mj-text-link); }
@@ -182,17 +182,17 @@ import { CommentIsRequired, ContestTakesComments, type CommentType, type Contest
             .rank-item { background: color-mix(in srgb, var(--mj-brand-primary) 6%, var(--mj-bg-surface)); border-color: var(--mj-brand-primary); }
             .rank-item:focus-visible, .input:focus-visible, .writein:focus-visible, .icon-btn:focus-visible, .add-btn:focus-visible, input:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 2px; }
             .rank-no { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--mj-brand-primary); color: var(--mj-text-inverse); font-weight: 700; }
-            .rank-label { flex: 1; font-weight: 600; color: var(--mj-text-primary); }
+            .rank-label { flex: 1; min-width: 0; overflow-wrap: break-word; font-weight: 600; color: var(--mj-text-primary); }
             .rank-controls { display: inline-flex; gap: 0.25rem; }
             .icon-btn, .add-btn { border: 1px solid var(--mj-border-default); background: var(--mj-bg-surface-card); color: var(--mj-text-primary); border-radius: 6px; padding: 0.3rem 0.55rem; cursor: pointer; font: inherit; }
             .icon-btn:hover:not(:disabled), .add-btn:hover:not(:disabled) { background: var(--mj-bg-surface-hover); }
             .icon-btn:disabled, .add-btn:disabled { color: var(--mj-text-disabled); cursor: not-allowed; }
-            .writein { flex: 1 1 14rem; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
+            .writein { flex: 1 1 14rem; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
             h4 { margin: 0.75rem 0 0.35rem; font-size: 0.9rem; color: var(--mj-text-secondary); }
             .req { color: var(--mj-status-error-text); font-weight: 600; font-size: 0.8rem; }
             .muted { color: var(--mj-text-muted); font-weight: 400; font-size: 0.85rem; }
             .hint { margin: 0.25rem 0 0.5rem; font-size: 0.8rem; color: var(--mj-text-muted); }
-            .comment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem 1rem; }
+            .comment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.5rem 1rem; }
             .cfield { display: flex; flex-direction: column; gap: 0.2rem; }
             .cfield.wide { grid-column: 1 / -1; }
             .cfield label { font-size: 0.8rem; font-weight: 600; color: var(--mj-text-secondary); }

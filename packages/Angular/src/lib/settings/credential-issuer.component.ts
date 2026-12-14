@@ -76,16 +76,16 @@ import type { SignInMethodOption } from './distribution-editor.component';
     `,
     styles: [
         `
-            :host { display: block; }
+            :host { display: block; min-width: 0; }
             .issuer { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; }
             h3 { margin: 0 0 0.35rem; color: var(--mj-text-primary); font-size: 1.05rem; }
             h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
             .hint { margin: 0.15rem 0 0.5rem; font-size: 0.85rem; color: var(--mj-text-secondary); }
             .row { display: flex; gap: 1rem; flex-wrap: wrap; }
-            .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 14rem; }
+            .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: min(14rem, 100%); max-width: 100%; }
             .field.grow { flex: 1; }
             label { font-weight: 600; font-size: 0.85rem; color: var(--mj-text-secondary); }
-            .input { padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
+            .input { width: 100%; max-width: 100%; box-sizing: border-box; padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
             .input.mono { font-family: monospace; font-size: 0.85rem; }
             .input:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 1px; }
             .actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem; }

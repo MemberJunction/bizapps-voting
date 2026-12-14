@@ -225,7 +225,7 @@ const ELECTION_ENTITY = 'MJ_BizApps_Voting: Elections';
             .state-box.empty i { font-size: 2rem; color: var(--mj-text-disabled); }
             .picker { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
             .picker label { font-weight: 600; color: var(--mj-text-secondary); }
-            .picker select { min-width: 18rem; padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
+            .picker select { min-width: min(18rem, 100%); max-width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font: inherit; }
             .picker select:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 1px; }
             .banner { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px; margin: 0 0 1rem; border: 1px solid transparent; }
             .banner span { flex: 1; }
@@ -233,7 +233,7 @@ const ELECTION_ENTITY = 'MJ_BizApps_Voting: Elections';
             .banner-info { background: var(--mj-status-info-bg); color: var(--mj-status-info-text); border-color: var(--mj-status-info-border); }
             .list { margin: 1rem 0; }
             .list h3 { margin: 0 0 0.5rem; color: var(--mj-text-primary); font-size: 1.05rem; }
-            .table-wrap { overflow-x: auto; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
+            .table-wrap { overflow-x: auto; max-width: 100%; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
             .grid { width: 100%; border-collapse: collapse; }
             .grid th, .grid td { padding: 0.6rem 0.75rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--mj-border-subtle); color: var(--mj-text-primary); }
             .grid thead th { background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -246,7 +246,8 @@ const ELECTION_ENTITY = 'MJ_BizApps_Voting: Elections';
             .chip-muted { background: var(--mj-bg-surface-sunken); color: var(--mj-text-muted); }
             .chip-neutral { background: var(--mj-bg-surface-card); color: var(--mj-text-secondary); border: 1px solid var(--mj-border-default); }
             .muted { color: var(--mj-text-muted); }
-            .lower { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 1rem; align-items: start; }
+            .lower { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1rem; align-items: start; }
+            .lower > * { min-width: 0; }
             .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         `,
     ],

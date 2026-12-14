@@ -109,7 +109,8 @@ const PARTICIPATION_CONCURRENCY = 6;
             .banner span { flex: 1; }
             .banner-error { background: var(--mj-status-error-bg); color: var(--mj-status-error-text); border-color: var(--mj-status-error-border); }
             .election-list { list-style: none; margin: 0 auto; padding: 0; max-width: 52rem; display: flex; flex-direction: column; gap: 0.75rem; }
-            .election { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
+            .election { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem 1.25rem; background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; }
+            .election > div { min-width: 0; flex: 1 1 14rem; }
             .election h3 { margin: 0; font-size: 1.05rem; color: var(--mj-text-primary); }
             .election p { margin: 0.25rem 0 0; }
             .muted { color: var(--mj-text-muted); }
