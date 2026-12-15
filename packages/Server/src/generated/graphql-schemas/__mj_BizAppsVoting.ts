@@ -7,11 +7,11 @@
 *   >>> THE NEXT TIME THIS FILE IS GENERATED
 *
 **********************************************************************************/
-import { Arg, Ctx, Int, Query, Resolver, Field, Float, ObjectType, InputType, Mutation,
-            PubSub, PubSubEngine, ResolverBase, RunViewByIDInput, RunViewByNameInput, RunDynamicViewInput,
+import { Arg, Ctx, Int, Resolver, Field, Float, ObjectType, InputType, Mutation,
+            PubSub, PubSubEngine, ResolverBase,
             AppContext, KeyValuePairInput, DeleteOptionsInput, GraphQLTimestamp as Timestamp,
-            GetReadOnlyProvider, GetReadWriteProvider, RestoreContextInput } from '@memberjunction/server';
-import { Metadata, EntityPermissionType, CompositeKey, UserInfo } from '@memberjunction/core'
+            GetReadWriteProvider, RestoreContextInput } from '@memberjunction/server';
+import { CompositeKey } from '@memberjunction/core'
 
 import { MaxLength } from 'class-validator';
 import * as mj_core_schema_server_object_types from '@memberjunction/server'
@@ -42,6 +42,10 @@ export class mjBizAppsVotingBallotAttribution_ {
         
     @Field() 
     _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(64)
+    CastBallot?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -91,60 +95,8 @@ export class UpdatemjBizAppsVotingBallotAttributionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Ballot Attributions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingBallotAttributionViewResult {
-    @Field(() => [mjBizAppsVotingBallotAttribution_])
-    Results: mjBizAppsVotingBallotAttribution_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingBallotAttribution_)
 export class mjBizAppsVotingBallotAttributionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingBallotAttributionViewResult)
-    async RunmjBizAppsVotingBallotAttributionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotAttributionViewResult)
-    async RunmjBizAppsVotingBallotAttributionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotAttributionViewResult)
-    async RunmjBizAppsVotingBallotAttributionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Ballot Attributions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingBallotAttribution_, { nullable: true })
-    async mjBizAppsVotingBallotAttribution(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingBallotAttribution_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Ballot Attributions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwBallotAttributions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Ballot Attributions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Ballot Attributions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingBallotAttribution_)
     async CreatemjBizAppsVotingBallotAttribution(
         @Arg('input', () => CreatemjBizAppsVotingBallotAttributionInput) input: CreatemjBizAppsVotingBallotAttributionInput,
@@ -289,60 +241,8 @@ export class UpdatemjBizAppsVotingBallotCommentInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Ballot Comments
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingBallotCommentViewResult {
-    @Field(() => [mjBizAppsVotingBallotComment_])
-    Results: mjBizAppsVotingBallotComment_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingBallotComment_)
 export class mjBizAppsVotingBallotCommentResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingBallotCommentViewResult)
-    async RunmjBizAppsVotingBallotCommentViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotCommentViewResult)
-    async RunmjBizAppsVotingBallotCommentViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotCommentViewResult)
-    async RunmjBizAppsVotingBallotCommentDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Ballot Comments';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingBallotComment_, { nullable: true })
-    async mjBizAppsVotingBallotComment(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingBallotComment_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Ballot Comments', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwBallotComments')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Ballot Comments', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Ballot Comments', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingBallotComment_)
     async CreatemjBizAppsVotingBallotComment(
         @Arg('input', () => CreatemjBizAppsVotingBallotCommentInput) input: CreatemjBizAppsVotingBallotCommentInput,
@@ -523,60 +423,8 @@ export class UpdatemjBizAppsVotingBallotDistributionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Ballot Distributions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingBallotDistributionViewResult {
-    @Field(() => [mjBizAppsVotingBallotDistribution_])
-    Results: mjBizAppsVotingBallotDistribution_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingBallotDistribution_)
 export class mjBizAppsVotingBallotDistributionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingBallotDistributionViewResult)
-    async RunmjBizAppsVotingBallotDistributionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotDistributionViewResult)
-    async RunmjBizAppsVotingBallotDistributionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotDistributionViewResult)
-    async RunmjBizAppsVotingBallotDistributionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Ballot Distributions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingBallotDistribution_, { nullable: true })
-    async mjBizAppsVotingBallotDistribution(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingBallotDistribution_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Ballot Distributions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwBallotDistributions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Ballot Distributions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Ballot Distributions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingBallotDistribution_)
     async CreatemjBizAppsVotingBallotDistribution(
         @Arg('input', () => CreatemjBizAppsVotingBallotDistributionInput) input: CreatemjBizAppsVotingBallotDistributionInput,
@@ -637,8 +485,16 @@ export class mjBizAppsVotingBallotSelection_ {
     IsAbstain?: boolean;
         
     @Field({nullable: true}) 
+    @MaxLength(64)
+    CastBallot?: string;
+        
+    @Field({nullable: true}) 
     @MaxLength(500)
     Contest?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(500)
+    ContestOption?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -712,60 +568,8 @@ export class UpdatemjBizAppsVotingBallotSelectionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Ballot Selections
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingBallotSelectionViewResult {
-    @Field(() => [mjBizAppsVotingBallotSelection_])
-    Results: mjBizAppsVotingBallotSelection_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingBallotSelection_)
 export class mjBizAppsVotingBallotSelectionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingBallotSelectionViewResult)
-    async RunmjBizAppsVotingBallotSelectionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotSelectionViewResult)
-    async RunmjBizAppsVotingBallotSelectionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingBallotSelectionViewResult)
-    async RunmjBizAppsVotingBallotSelectionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Ballot Selections';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingBallotSelection_, { nullable: true })
-    async mjBizAppsVotingBallotSelection(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingBallotSelection_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Ballot Selections', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwBallotSelections')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Ballot Selections', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Ballot Selections', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingBallotSelection_)
     async CreatemjBizAppsVotingBallotSelection(
         @Arg('input', () => CreatemjBizAppsVotingBallotSelectionInput) input: CreatemjBizAppsVotingBallotSelectionInput,
@@ -906,60 +710,8 @@ export class UpdatemjBizAppsVotingCastBallotInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Cast Ballots
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingCastBallotViewResult {
-    @Field(() => [mjBizAppsVotingCastBallot_])
-    Results: mjBizAppsVotingCastBallot_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingCastBallot_)
 export class mjBizAppsVotingCastBallotResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingCastBallotViewResult)
-    async RunmjBizAppsVotingCastBallotViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingCastBallotViewResult)
-    async RunmjBizAppsVotingCastBallotViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingCastBallotViewResult)
-    async RunmjBizAppsVotingCastBallotDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Cast Ballots';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingCastBallot_, { nullable: true })
-    async mjBizAppsVotingCastBallot(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingCastBallot_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Cast Ballots', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwCastBallots')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Cast Ballots', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Cast Ballots', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingCastBallot_)
     async CreatemjBizAppsVotingCastBallot(
         @Arg('input', () => CreatemjBizAppsVotingCastBallotInput) input: CreatemjBizAppsVotingCastBallotInput,
@@ -1018,6 +770,10 @@ export class mjBizAppsVotingCommentResolution_ {
         
     @Field() 
     _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(20)
+    BallotComment?: string;
         
     @Field({nullable: true}) 
     @MaxLength(100)
@@ -1095,60 +851,8 @@ export class UpdatemjBizAppsVotingCommentResolutionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Comment Resolutions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingCommentResolutionViewResult {
-    @Field(() => [mjBizAppsVotingCommentResolution_])
-    Results: mjBizAppsVotingCommentResolution_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingCommentResolution_)
 export class mjBizAppsVotingCommentResolutionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingCommentResolutionViewResult)
-    async RunmjBizAppsVotingCommentResolutionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingCommentResolutionViewResult)
-    async RunmjBizAppsVotingCommentResolutionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingCommentResolutionViewResult)
-    async RunmjBizAppsVotingCommentResolutionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Comment Resolutions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingCommentResolution_, { nullable: true })
-    async mjBizAppsVotingCommentResolution(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingCommentResolution_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Comment Resolutions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwCommentResolutions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Comment Resolutions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Comment Resolutions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingCommentResolution_)
     async CreatemjBizAppsVotingCommentResolution(
         @Arg('input', () => CreatemjBizAppsVotingCommentResolutionInput) input: CreatemjBizAppsVotingCommentResolutionInput,
@@ -1210,6 +914,10 @@ export class mjBizAppsVotingContestOptionResult_ {
         
     @Field() 
     _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(500)
+    ContestOption?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -1277,60 +985,8 @@ export class UpdatemjBizAppsVotingContestOptionResultInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Contest Option Results
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingContestOptionResultViewResult {
-    @Field(() => [mjBizAppsVotingContestOptionResult_])
-    Results: mjBizAppsVotingContestOptionResult_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingContestOptionResult_)
 export class mjBizAppsVotingContestOptionResultResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingContestOptionResultViewResult)
-    async RunmjBizAppsVotingContestOptionResultViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestOptionResultViewResult)
-    async RunmjBizAppsVotingContestOptionResultViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestOptionResultViewResult)
-    async RunmjBizAppsVotingContestOptionResultDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Contest Option Results';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingContestOptionResult_, { nullable: true })
-    async mjBizAppsVotingContestOptionResult(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingContestOptionResult_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Contest Option Results', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwContestOptionResults')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Contest Option Results', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Contest Option Results', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingContestOptionResult_)
     async CreatemjBizAppsVotingContestOptionResult(
         @Arg('input', () => CreatemjBizAppsVotingContestOptionResultInput) input: CreatemjBizAppsVotingContestOptionResultInput,
@@ -1406,7 +1062,7 @@ export class mjBizAppsVotingContestOption_ {
     Contest?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     CandidatePerson?: string;
         
     @Field({nullable: true}) 
@@ -1507,60 +1163,8 @@ export class UpdatemjBizAppsVotingContestOptionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Contest Options
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingContestOptionViewResult {
-    @Field(() => [mjBizAppsVotingContestOption_])
-    Results: mjBizAppsVotingContestOption_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingContestOption_)
 export class mjBizAppsVotingContestOptionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingContestOptionViewResult)
-    async RunmjBizAppsVotingContestOptionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestOptionViewResult)
-    async RunmjBizAppsVotingContestOptionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestOptionViewResult)
-    async RunmjBizAppsVotingContestOptionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Contest Options';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingContestOption_, { nullable: true })
-    async mjBizAppsVotingContestOption(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingContestOption_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Contest Options', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwContestOptions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Contest Options', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Contest Options', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingContestOption_)
     async CreatemjBizAppsVotingContestOption(
         @Arg('input', () => CreatemjBizAppsVotingContestOptionInput) input: CreatemjBizAppsVotingContestOptionInput,
@@ -1747,60 +1351,8 @@ export class UpdatemjBizAppsVotingContestResultInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Contest Results
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingContestResultViewResult {
-    @Field(() => [mjBizAppsVotingContestResult_])
-    Results: mjBizAppsVotingContestResult_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingContestResult_)
 export class mjBizAppsVotingContestResultResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingContestResultViewResult)
-    async RunmjBizAppsVotingContestResultViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestResultViewResult)
-    async RunmjBizAppsVotingContestResultViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestResultViewResult)
-    async RunmjBizAppsVotingContestResultDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Contest Results';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingContestResult_, { nullable: true })
-    async mjBizAppsVotingContestResult(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingContestResult_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Contest Results', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwContestResults')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Contest Results', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Contest Results', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingContestResult_)
     async CreatemjBizAppsVotingContestResult(
         @Arg('input', () => CreatemjBizAppsVotingContestResultInput) input: CreatemjBizAppsVotingContestResultInput,
@@ -1846,6 +1398,10 @@ export class mjBizAppsVotingContestRunningTally_ {
     @Field({nullable: true}) 
     @MaxLength(500)
     Contest?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(500)
+    ContestOption?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -1901,60 +1457,8 @@ export class UpdatemjBizAppsVotingContestRunningTallyInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Contest Running Tallies
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingContestRunningTallyViewResult {
-    @Field(() => [mjBizAppsVotingContestRunningTally_])
-    Results: mjBizAppsVotingContestRunningTally_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingContestRunningTally_)
 export class mjBizAppsVotingContestRunningTallyResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingContestRunningTallyViewResult)
-    async RunmjBizAppsVotingContestRunningTallyViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestRunningTallyViewResult)
-    async RunmjBizAppsVotingContestRunningTallyViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestRunningTallyViewResult)
-    async RunmjBizAppsVotingContestRunningTallyDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Contest Running Tallies';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingContestRunningTally_, { nullable: true })
-    async mjBizAppsVotingContestRunningTally(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingContestRunningTally_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Contest Running Tallies', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwContestRunningTallies')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Contest Running Tallies', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Contest Running Tallies', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingContestRunningTally_)
     async CreatemjBizAppsVotingContestRunningTally(
         @Arg('input', () => CreatemjBizAppsVotingContestRunningTallyInput) input: CreatemjBizAppsVotingContestRunningTallyInput,
@@ -2188,60 +1692,8 @@ export class UpdatemjBizAppsVotingContestInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Contests
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingContestViewResult {
-    @Field(() => [mjBizAppsVotingContest_])
-    Results: mjBizAppsVotingContest_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingContest_)
 export class mjBizAppsVotingContestResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingContestViewResult)
-    async RunmjBizAppsVotingContestViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestViewResult)
-    async RunmjBizAppsVotingContestViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingContestViewResult)
-    async RunmjBizAppsVotingContestDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Contests';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingContest_, { nullable: true })
-    async mjBizAppsVotingContest(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingContest_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Contests', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwContests')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Contests', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Contests', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingContest_)
     async CreatemjBizAppsVotingContest(
         @Arg('input', () => CreatemjBizAppsVotingContestInput) input: CreatemjBizAppsVotingContestInput,
@@ -2307,6 +1759,10 @@ export class mjBizAppsVotingElectionAnchor_ {
         
     @Field() 
     _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RecordUUID?: string;
         
     @Field({nullable: true}) 
     @MaxLength(255)
@@ -2388,60 +1844,8 @@ export class UpdatemjBizAppsVotingElectionAnchorInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Anchors
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionAnchorViewResult {
-    @Field(() => [mjBizAppsVotingElectionAnchor_])
-    Results: mjBizAppsVotingElectionAnchor_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionAnchor_)
 export class mjBizAppsVotingElectionAnchorResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionAnchorViewResult)
-    async RunmjBizAppsVotingElectionAnchorViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionAnchorViewResult)
-    async RunmjBizAppsVotingElectionAnchorViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionAnchorViewResult)
-    async RunmjBizAppsVotingElectionAnchorDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Anchors';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionAnchor_, { nullable: true })
-    async mjBizAppsVotingElectionAnchor(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionAnchor_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Anchors', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionAnchors')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Anchors', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Anchors', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionAnchor_)
     async CreatemjBizAppsVotingElectionAnchor(
         @Arg('input', () => CreatemjBizAppsVotingElectionAnchorInput) input: CreatemjBizAppsVotingElectionAnchorInput,
@@ -2578,60 +1982,8 @@ export class UpdatemjBizAppsVotingElectionAuditEventInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Audit Events
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionAuditEventViewResult {
-    @Field(() => [mjBizAppsVotingElectionAuditEvent_])
-    Results: mjBizAppsVotingElectionAuditEvent_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionAuditEvent_)
 export class mjBizAppsVotingElectionAuditEventResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionAuditEventViewResult)
-    async RunmjBizAppsVotingElectionAuditEventViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionAuditEventViewResult)
-    async RunmjBizAppsVotingElectionAuditEventViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionAuditEventViewResult)
-    async RunmjBizAppsVotingElectionAuditEventDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Audit Events';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionAuditEvent_, { nullable: true })
-    async mjBizAppsVotingElectionAuditEvent(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionAuditEvent_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Audit Events', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionAuditEvents')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Audit Events', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Audit Events', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionAuditEvent_)
     async CreatemjBizAppsVotingElectionAuditEvent(
         @Arg('input', () => CreatemjBizAppsVotingElectionAuditEventInput) input: CreatemjBizAppsVotingElectionAuditEventInput,
@@ -2790,60 +2142,8 @@ export class UpdatemjBizAppsVotingElectionCertificationInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Certifications
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionCertificationViewResult {
-    @Field(() => [mjBizAppsVotingElectionCertification_])
-    Results: mjBizAppsVotingElectionCertification_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionCertification_)
 export class mjBizAppsVotingElectionCertificationResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionCertificationViewResult)
-    async RunmjBizAppsVotingElectionCertificationViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionCertificationViewResult)
-    async RunmjBizAppsVotingElectionCertificationViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionCertificationViewResult)
-    async RunmjBizAppsVotingElectionCertificationDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Certifications';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionCertification_, { nullable: true })
-    async mjBizAppsVotingElectionCertification(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionCertification_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Certifications', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionCertifications')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Certifications', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Certifications', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionCertification_)
     async CreatemjBizAppsVotingElectionCertification(
         @Arg('input', () => CreatemjBizAppsVotingElectionCertificationInput) input: CreatemjBizAppsVotingElectionCertificationInput,
@@ -2897,7 +2197,7 @@ export class mjBizAppsVotingElectionCertifier_ {
     _mj__UpdatedAt: Date;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     Person?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
@@ -2960,60 +2260,8 @@ export class UpdatemjBizAppsVotingElectionCertifierInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Certifiers
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionCertifierViewResult {
-    @Field(() => [mjBizAppsVotingElectionCertifier_])
-    Results: mjBizAppsVotingElectionCertifier_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionCertifier_)
 export class mjBizAppsVotingElectionCertifierResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionCertifierViewResult)
-    async RunmjBizAppsVotingElectionCertifierViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionCertifierViewResult)
-    async RunmjBizAppsVotingElectionCertifierViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionCertifierViewResult)
-    async RunmjBizAppsVotingElectionCertifierDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Certifiers';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionCertifier_, { nullable: true })
-    async mjBizAppsVotingElectionCertifier(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionCertifier_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Certifiers', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionCertifiers')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Certifiers', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Certifiers', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionCertifier_)
     async CreatemjBizAppsVotingElectionCertifier(
         @Arg('input', () => CreatemjBizAppsVotingElectionCertifierInput) input: CreatemjBizAppsVotingElectionCertifierInput,
@@ -3071,7 +2319,7 @@ export class mjBizAppsVotingElectionTrustee_ {
     Election?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     TrusteePerson?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
@@ -3134,60 +2382,8 @@ export class UpdatemjBizAppsVotingElectionTrusteeInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Trustees
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionTrusteeViewResult {
-    @Field(() => [mjBizAppsVotingElectionTrustee_])
-    Results: mjBizAppsVotingElectionTrustee_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionTrustee_)
 export class mjBizAppsVotingElectionTrusteeResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionTrusteeViewResult)
-    async RunmjBizAppsVotingElectionTrusteeViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionTrusteeViewResult)
-    async RunmjBizAppsVotingElectionTrusteeViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionTrusteeViewResult)
-    async RunmjBizAppsVotingElectionTrusteeDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Trustees';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionTrustee_, { nullable: true })
-    async mjBizAppsVotingElectionTrustee(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionTrustee_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Trustees', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionTrustees')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Trustees', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Trustees', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionTrustee_)
     async CreatemjBizAppsVotingElectionTrustee(
         @Arg('input', () => CreatemjBizAppsVotingElectionTrusteeInput) input: CreatemjBizAppsVotingElectionTrusteeInput,
@@ -3353,60 +2549,8 @@ export class UpdatemjBizAppsVotingElectionTypeInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Election Types
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionTypeViewResult {
-    @Field(() => [mjBizAppsVotingElectionType_])
-    Results: mjBizAppsVotingElectionType_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElectionType_)
 export class mjBizAppsVotingElectionTypeResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionTypeViewResult)
-    async RunmjBizAppsVotingElectionTypeViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionTypeViewResult)
-    async RunmjBizAppsVotingElectionTypeViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionTypeViewResult)
-    async RunmjBizAppsVotingElectionTypeDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Election Types';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElectionType_, { nullable: true })
-    async mjBizAppsVotingElectionType(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElectionType_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Election Types', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElectionTypes')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Election Types', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Election Types', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElectionType_)
     async CreatemjBizAppsVotingElectionType(
         @Arg('input', () => CreatemjBizAppsVotingElectionTypeInput) input: CreatemjBizAppsVotingElectionTypeInput,
@@ -3766,60 +2910,8 @@ export class UpdatemjBizAppsVotingElectionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Elections
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingElectionViewResult {
-    @Field(() => [mjBizAppsVotingElection_])
-    Results: mjBizAppsVotingElection_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingElection_)
 export class mjBizAppsVotingElectionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingElectionViewResult)
-    async RunmjBizAppsVotingElectionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionViewResult)
-    async RunmjBizAppsVotingElectionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingElectionViewResult)
-    async RunmjBizAppsVotingElectionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Elections';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingElection_, { nullable: true })
-    async mjBizAppsVotingElection(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingElection_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Elections', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwElections')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Elections', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Elections', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingElection_)
     async CreatemjBizAppsVotingElection(
         @Arg('input', () => CreatemjBizAppsVotingElectionInput) input: CreatemjBizAppsVotingElectionInput,
@@ -3958,60 +3050,8 @@ export class UpdatemjBizAppsVotingEligibilitySourceTypeInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Eligibility Source Types
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingEligibilitySourceTypeViewResult {
-    @Field(() => [mjBizAppsVotingEligibilitySourceType_])
-    Results: mjBizAppsVotingEligibilitySourceType_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingEligibilitySourceType_)
 export class mjBizAppsVotingEligibilitySourceTypeResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingEligibilitySourceTypeViewResult)
-    async RunmjBizAppsVotingEligibilitySourceTypeViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingEligibilitySourceTypeViewResult)
-    async RunmjBizAppsVotingEligibilitySourceTypeViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingEligibilitySourceTypeViewResult)
-    async RunmjBizAppsVotingEligibilitySourceTypeDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Eligibility Source Types';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingEligibilitySourceType_, { nullable: true })
-    async mjBizAppsVotingEligibilitySourceType(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingEligibilitySourceType_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Eligibility Source Types', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwEligibilitySourceTypes')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Eligibility Source Types', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Eligibility Source Types', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingEligibilitySourceType_)
     async CreatemjBizAppsVotingEligibilitySourceType(
         @Arg('input', () => CreatemjBizAppsVotingEligibilitySourceTypeInput) input: CreatemjBizAppsVotingEligibilitySourceTypeInput,
@@ -4094,7 +3134,7 @@ export class mjBizAppsVotingEligibleVoter_ {
     Election?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     Person?: string;
         
     @Field({nullable: true}) 
@@ -4191,60 +3231,8 @@ export class UpdatemjBizAppsVotingEligibleVoterInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Eligible Voters
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingEligibleVoterViewResult {
-    @Field(() => [mjBizAppsVotingEligibleVoter_])
-    Results: mjBizAppsVotingEligibleVoter_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingEligibleVoter_)
 export class mjBizAppsVotingEligibleVoterResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingEligibleVoterViewResult)
-    async RunmjBizAppsVotingEligibleVoterViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingEligibleVoterViewResult)
-    async RunmjBizAppsVotingEligibleVoterViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingEligibleVoterViewResult)
-    async RunmjBizAppsVotingEligibleVoterDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Eligible Voters';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingEligibleVoter_, { nullable: true })
-    async mjBizAppsVotingEligibleVoter(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingEligibleVoter_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Eligible Voters', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwEligibleVoters')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Eligible Voters', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Eligible Voters', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingEligibleVoter_)
     async CreatemjBizAppsVotingEligibleVoter(
         @Arg('input', () => CreatemjBizAppsVotingEligibleVoterInput) input: CreatemjBizAppsVotingEligibleVoterInput,
@@ -4298,7 +3286,7 @@ export class mjBizAppsVotingNominationEndorsement_ {
     _mj__UpdatedAt: Date;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     EndorserPerson?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
@@ -4361,60 +3349,8 @@ export class UpdatemjBizAppsVotingNominationEndorsementInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Nomination Endorsements
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingNominationEndorsementViewResult {
-    @Field(() => [mjBizAppsVotingNominationEndorsement_])
-    Results: mjBizAppsVotingNominationEndorsement_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingNominationEndorsement_)
 export class mjBizAppsVotingNominationEndorsementResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingNominationEndorsementViewResult)
-    async RunmjBizAppsVotingNominationEndorsementViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingNominationEndorsementViewResult)
-    async RunmjBizAppsVotingNominationEndorsementViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingNominationEndorsementViewResult)
-    async RunmjBizAppsVotingNominationEndorsementDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Nomination Endorsements';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingNominationEndorsement_, { nullable: true })
-    async mjBizAppsVotingNominationEndorsement(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingNominationEndorsement_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Nomination Endorsements', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwNominationEndorsements')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Nomination Endorsements', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Nomination Endorsements', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingNominationEndorsement_)
     async CreatemjBizAppsVotingNominationEndorsement(
         @Arg('input', () => CreatemjBizAppsVotingNominationEndorsementInput) input: CreatemjBizAppsVotingNominationEndorsementInput,
@@ -4496,12 +3432,16 @@ export class mjBizAppsVotingNomination_ {
     Contest?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     NomineePerson?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     NominatedByPerson?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(500)
+    ContestOption?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -4593,60 +3533,8 @@ export class UpdatemjBizAppsVotingNominationInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Nominations
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingNominationViewResult {
-    @Field(() => [mjBizAppsVotingNomination_])
-    Results: mjBizAppsVotingNomination_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingNomination_)
 export class mjBizAppsVotingNominationResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingNominationViewResult)
-    async RunmjBizAppsVotingNominationViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingNominationViewResult)
-    async RunmjBizAppsVotingNominationViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingNominationViewResult)
-    async RunmjBizAppsVotingNominationDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Nominations';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingNomination_, { nullable: true })
-    async mjBizAppsVotingNomination(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingNomination_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Nominations', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwNominations')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Nominations', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Nominations', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingNomination_)
     async CreatemjBizAppsVotingNomination(
         @Arg('input', () => CreatemjBizAppsVotingNominationInput) input: CreatemjBizAppsVotingNominationInput,
@@ -4808,60 +3696,8 @@ export class UpdatemjBizAppsVotingParticipationInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Participations
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingParticipationViewResult {
-    @Field(() => [mjBizAppsVotingParticipation_])
-    Results: mjBizAppsVotingParticipation_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingParticipation_)
 export class mjBizAppsVotingParticipationResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingParticipationViewResult)
-    async RunmjBizAppsVotingParticipationViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingParticipationViewResult)
-    async RunmjBizAppsVotingParticipationViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingParticipationViewResult)
-    async RunmjBizAppsVotingParticipationDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Participations';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingParticipation_, { nullable: true })
-    async mjBizAppsVotingParticipation(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingParticipation_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Participations', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwParticipations')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Participations', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Participations', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingParticipation_)
     async CreatemjBizAppsVotingParticipation(
         @Arg('input', () => CreatemjBizAppsVotingParticipationInput) input: CreatemjBizAppsVotingParticipationInput,
@@ -4930,7 +3766,7 @@ export class mjBizAppsVotingProxyDesignation_ {
     Election?: string;
         
     @Field({nullable: true}) 
-    @MaxLength(201)
+    @MaxLength(250)
     ProxyPerson?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
@@ -5011,60 +3847,8 @@ export class UpdatemjBizAppsVotingProxyDesignationInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Proxy Designations
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingProxyDesignationViewResult {
-    @Field(() => [mjBizAppsVotingProxyDesignation_])
-    Results: mjBizAppsVotingProxyDesignation_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingProxyDesignation_)
 export class mjBizAppsVotingProxyDesignationResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingProxyDesignationViewResult)
-    async RunmjBizAppsVotingProxyDesignationViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingProxyDesignationViewResult)
-    async RunmjBizAppsVotingProxyDesignationViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingProxyDesignationViewResult)
-    async RunmjBizAppsVotingProxyDesignationDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Proxy Designations';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingProxyDesignation_, { nullable: true })
-    async mjBizAppsVotingProxyDesignation(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingProxyDesignation_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Proxy Designations', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwProxyDesignations')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Proxy Designations', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Proxy Designations', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingProxyDesignation_)
     async CreatemjBizAppsVotingProxyDesignation(
         @Arg('input', () => CreatemjBizAppsVotingProxyDesignationInput) input: CreatemjBizAppsVotingProxyDesignationInput,
@@ -5179,60 +3963,8 @@ export class UpdatemjBizAppsVotingResultSnapshotInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Result Snapshots
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingResultSnapshotViewResult {
-    @Field(() => [mjBizAppsVotingResultSnapshot_])
-    Results: mjBizAppsVotingResultSnapshot_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingResultSnapshot_)
 export class mjBizAppsVotingResultSnapshotResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingResultSnapshotViewResult)
-    async RunmjBizAppsVotingResultSnapshotViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingResultSnapshotViewResult)
-    async RunmjBizAppsVotingResultSnapshotViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingResultSnapshotViewResult)
-    async RunmjBizAppsVotingResultSnapshotDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Result Snapshots';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingResultSnapshot_, { nullable: true })
-    async mjBizAppsVotingResultSnapshot(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingResultSnapshot_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Result Snapshots', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwResultSnapshots')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Result Snapshots', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Result Snapshots', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingResultSnapshot_)
     async CreatemjBizAppsVotingResultSnapshot(
         @Arg('input', () => CreatemjBizAppsVotingResultSnapshotInput) input: CreatemjBizAppsVotingResultSnapshotInput,
@@ -5634,60 +4366,8 @@ export class UpdatemjBizAppsVotingStandardsBallotElectionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Standards Ballot Elections
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingStandardsBallotElectionViewResult {
-    @Field(() => [mjBizAppsVotingStandardsBallotElection_])
-    Results: mjBizAppsVotingStandardsBallotElection_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingStandardsBallotElection_)
 export class mjBizAppsVotingStandardsBallotElectionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingStandardsBallotElectionViewResult)
-    async RunmjBizAppsVotingStandardsBallotElectionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingStandardsBallotElectionViewResult)
-    async RunmjBizAppsVotingStandardsBallotElectionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingStandardsBallotElectionViewResult)
-    async RunmjBizAppsVotingStandardsBallotElectionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Standards Ballot Elections';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingStandardsBallotElection_, { nullable: true })
-    async mjBizAppsVotingStandardsBallotElection(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingStandardsBallotElection_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Standards Ballot Elections', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwStandardsBallotElections')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Standards Ballot Elections', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Standards Ballot Elections', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingStandardsBallotElection_)
     async CreatemjBizAppsVotingStandardsBallotElection(
         @Arg('input', () => CreatemjBizAppsVotingStandardsBallotElectionInput) input: CreatemjBizAppsVotingStandardsBallotElectionInput,
@@ -5844,60 +4524,8 @@ export class UpdatemjBizAppsVotingTallyMethodInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Tally Methods
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingTallyMethodViewResult {
-    @Field(() => [mjBizAppsVotingTallyMethod_])
-    Results: mjBizAppsVotingTallyMethod_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingTallyMethod_)
 export class mjBizAppsVotingTallyMethodResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingTallyMethodViewResult)
-    async RunmjBizAppsVotingTallyMethodViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingTallyMethodViewResult)
-    async RunmjBizAppsVotingTallyMethodViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingTallyMethodViewResult)
-    async RunmjBizAppsVotingTallyMethodDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Tally Methods';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingTallyMethod_, { nullable: true })
-    async mjBizAppsVotingTallyMethod(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingTallyMethod_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Tally Methods', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwTallyMethods')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Tally Methods', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Tally Methods', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingTallyMethod_)
     async CreatemjBizAppsVotingTallyMethod(
         @Arg('input', () => CreatemjBizAppsVotingTallyMethodInput) input: CreatemjBizAppsVotingTallyMethodInput,
@@ -6015,60 +4643,8 @@ export class UpdatemjBizAppsVotingTrusteeKeyCommitmentInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Trustee Key Commitments
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingTrusteeKeyCommitmentViewResult {
-    @Field(() => [mjBizAppsVotingTrusteeKeyCommitment_])
-    Results: mjBizAppsVotingTrusteeKeyCommitment_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingTrusteeKeyCommitment_)
 export class mjBizAppsVotingTrusteeKeyCommitmentResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingTrusteeKeyCommitmentViewResult)
-    async RunmjBizAppsVotingTrusteeKeyCommitmentViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingTrusteeKeyCommitmentViewResult)
-    async RunmjBizAppsVotingTrusteeKeyCommitmentViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingTrusteeKeyCommitmentViewResult)
-    async RunmjBizAppsVotingTrusteeKeyCommitmentDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Trustee Key Commitments';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingTrusteeKeyCommitment_, { nullable: true })
-    async mjBizAppsVotingTrusteeKeyCommitment(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingTrusteeKeyCommitment_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Trustee Key Commitments', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwTrusteeKeyCommitments')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Trustee Key Commitments', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Trustee Key Commitments', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingTrusteeKeyCommitment_)
     async CreatemjBizAppsVotingTrusteeKeyCommitment(
         @Arg('input', () => CreatemjBizAppsVotingTrusteeKeyCommitmentInput) input: CreatemjBizAppsVotingTrusteeKeyCommitmentInput,
@@ -6218,60 +4794,8 @@ export class UpdatemjBizAppsVotingVoterCredentialMethodInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Voter Credential Methods
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingVoterCredentialMethodViewResult {
-    @Field(() => [mjBizAppsVotingVoterCredentialMethod_])
-    Results: mjBizAppsVotingVoterCredentialMethod_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingVoterCredentialMethod_)
 export class mjBizAppsVotingVoterCredentialMethodResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingVoterCredentialMethodViewResult)
-    async RunmjBizAppsVotingVoterCredentialMethodViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingVoterCredentialMethodViewResult)
-    async RunmjBizAppsVotingVoterCredentialMethodViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingVoterCredentialMethodViewResult)
-    async RunmjBizAppsVotingVoterCredentialMethodDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Voter Credential Methods';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingVoterCredentialMethod_, { nullable: true })
-    async mjBizAppsVotingVoterCredentialMethod(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingVoterCredentialMethod_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Voter Credential Methods', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwVoterCredentialMethods')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Voter Credential Methods', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Voter Credential Methods', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingVoterCredentialMethod_)
     async CreatemjBizAppsVotingVoterCredentialMethod(
         @Arg('input', () => CreatemjBizAppsVotingVoterCredentialMethodInput) input: CreatemjBizAppsVotingVoterCredentialMethodInput,
@@ -6460,60 +4984,8 @@ export class UpdatemjBizAppsVotingVoterCredentialInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Voting: Voter Credentials
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsVotingVoterCredentialViewResult {
-    @Field(() => [mjBizAppsVotingVoterCredential_])
-    Results: mjBizAppsVotingVoterCredential_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsVotingVoterCredential_)
 export class mjBizAppsVotingVoterCredentialResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsVotingVoterCredentialViewResult)
-    async RunmjBizAppsVotingVoterCredentialViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingVoterCredentialViewResult)
-    async RunmjBizAppsVotingVoterCredentialViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsVotingVoterCredentialViewResult)
-    async RunmjBizAppsVotingVoterCredentialDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Voting: Voter Credentials';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsVotingVoterCredential_, { nullable: true })
-    async mjBizAppsVotingVoterCredential(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsVotingVoterCredential_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Voting: Voter Credentials', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsVoting', 'vwVoterCredentials')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Voting: Voter Credentials', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Voting: Voter Credentials', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsVotingVoterCredential_)
     async CreatemjBizAppsVotingVoterCredential(
         @Arg('input', () => CreatemjBizAppsVotingVoterCredentialInput) input: CreatemjBizAppsVotingVoterCredentialInput,

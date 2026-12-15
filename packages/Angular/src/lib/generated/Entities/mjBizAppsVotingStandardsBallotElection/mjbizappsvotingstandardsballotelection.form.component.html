@@ -14,7 +14,7 @@
     <mj-collapsible-panel
         SectionKey="documentDetails"
         SectionName="Document Details"
-        Icon="fa fa-file-alt"
+        Icon="fa-solid fa-file-alt"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -49,7 +49,7 @@
     <mj-collapsible-panel
         SectionKey="ballotRecirculationSettings"
         SectionName="Ballot & Recirculation Settings"
-        Icon="fa fa-sync-alt"
+        Icon="fa-solid fa-sync-alt"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -76,7 +76,7 @@
     <mj-collapsible-panel
         SectionKey="electionDetails"
         SectionName="Election Details"
-        Icon="fa fa-info-circle"
+        Icon="fa-solid fa-circle-info"
         Variant="inherited"
         InheritedFromEntity="MJ_BizApps_Voting: Elections"
         [Form]="this"
@@ -104,6 +104,7 @@
             Type="textbox"
             [EditMode]="EditMode"
             [FormContext]="formContext"
+            LinkType="Record"
         ></mj-form-field>
         <mj-form-field 
             [Record]="record"
@@ -120,7 +121,7 @@
     <mj-collapsible-panel
         SectionKey="electionConfiguration"
         SectionName="Election Configuration"
-        Icon="fa fa-sliders-h"
+        Icon="fa-solid fa-sliders"
         Variant="inherited"
         InheritedFromEntity="MJ_BizApps_Voting: Elections"
         [Form]="this"
@@ -148,6 +149,7 @@
             Type="textbox"
             [EditMode]="EditMode"
             [FormContext]="formContext"
+            LinkType="Record"
         ></mj-form-field>
         <mj-form-field 
             [Record]="record"
@@ -180,7 +182,7 @@
     <mj-collapsible-panel
         SectionKey="electionTimeline"
         SectionName="Election Timeline"
-        Icon="fa fa-calendar-alt"
+        Icon="fa-solid fa-calendar-alt"
         Variant="inherited"
         InheritedFromEntity="MJ_BizApps_Voting: Elections"
         [Form]="this"
@@ -264,7 +266,7 @@
     <mj-collapsible-panel
         SectionKey="resultsAndRules"
         SectionName="Results and Rules"
-        Icon="fa fa-poll"
+        Icon="fa-solid fa-poll"
         Variant="inherited"
         InheritedFromEntity="MJ_BizApps_Voting: Elections"
         [Form]="this"
@@ -332,7 +334,7 @@
     <mj-collapsible-panel
         SectionKey="securityAndVerification"
         SectionName="Security and Verification"
-        Icon="fa fa-shield-alt"
+        Icon="fa-solid fa-shield-alt"
         Variant="inherited"
         InheritedFromEntity="MJ_BizApps_Voting: Elections"
         [Form]="this"
@@ -368,7 +370,7 @@
     <mj-collapsible-panel
         SectionKey="systemMetadata"
         SectionName="System Metadata"
-        Icon="fa fa-cog"
+        Icon="fa-solid fa-gear"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 

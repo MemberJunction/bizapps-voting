@@ -15,12 +15,21 @@ own data only through Remote Operations, which authorize the caller first and th
 | `Voting Ballot Engine` | Held only by the MJ system user. The engines act as the system principal for voter operations, the public edge, scheduled jobs and the ballot box |
 | `Developer`, `Integration` | Hold **nothing** on the voting tables except the four catalogs. Administering elections is a `Voting Administrator` grant, not a platform perk (`VotingAuthorization.IsAdministrator` is that role or the system user) |
 
+A guest ballot session reaches only the seven voter operations (`Voting.GetMyBallot`, `CastBallot`, `GetMyParticipation`,
+`SubmitProxy`, `SubmitNomination`, `GetResults`, `VerifyReceipt`). They alone set `AllowScopeLimitedPrincipals` and leave
+`DisallowMagicLinkScope` off, the two gates MJ applies before an operation runs, and each one's `Authorize` holds the guest
+to the election its session names. The other 23 operations refuse a magic-link session at MJ's gate, and
+`VotingAuthorization.IsAdministrator` and `IsInspector` refuse one again in `Authorize`, whatever roles its user holds, so
+the refusal also holds where an operation is called in-process.
+
 ## How the tables are protected
 
 `codegen/additional-schema-info.json` creates every table except the four catalogs (Election Types, Tally Methods,
 Eligibility Source Types, Voter Credential Methods) with **no role permissions** (`AutoAddPermissions: false`; CodeGen's
 defaults would give every UI user read and Developer/Integration full CRUD). The grants are explicit metadata:
 `metadata/entity-permissions/.entity-permissions.json` (ballot box) and `.voting-permissions.json` (everything else).
+The catalogs keep CodeGen's defaults and also grant read to Voting Administrator and Election Inspector, because the
+engines read an election's type as the acting administrator and a host need not give every user the `UI` role.
 The poll book, audit trail, roll, credentials, proxies, trustees, key commitments, result rows and certification also have
 `AllowDeleteAPI: false`: no delete procedure and no GraphQL delete. A row leaves those tables by a status change
 (`Removed`, `Revoked`, `Superseded`), never by DELETE. The entity-server classes in `CoreEntitiesServer` (write guards,
@@ -31,7 +40,7 @@ immutability, lifecycle locks) stay in force underneath the grants.
 | Table | UI | Voting Administrator | Election Inspector | Voting Ballot Engine |
 |---|---|---|---|---|
 | Elections, Contests, Contest Options, Standards Ballot Elections | R, rows with a frozen roll only | CRU | R | CRU |
-| Election Types, Tally Methods, Eligibility Source Types, Voter Credential Methods | R (default) | via UI | via UI | R (also Developer/Integration CRUD: seeded metadata) |
+| Election Types, Tally Methods, Eligibility Source Types, Voter Credential Methods | R (default) | R | R | R (also Developer/Integration CRUD: seeded metadata) |
 | Election Anchors | - | CRU | R | CRU |
 | Nominations | - | RU | R | CRU |
 | Nomination Endorsements | - | R | R | CRU |

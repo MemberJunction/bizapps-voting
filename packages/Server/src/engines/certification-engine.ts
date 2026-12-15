@@ -68,7 +68,8 @@ export class CertificationEngine extends BaseSingleton<CertificationEngine> {
         const finals = await LoadFinalContestResults(graph.Contests.map((c) => c.ID), ctx);
         if (finals.length < graph.Contests.length) return Fail('ResultsMissing', 'Not every contest has a final result.');
 
-        const person = await FindPersonForUser(ctx);
+        // The signer's own Person, read as the system principal: a certifier needs no read grant on Common's People.
+        const person = await FindPersonForUser(ctx, SystemContext(ctx));
         if (!person) return Fail('NoCertifierPerson', 'The acting user is not linked to a person record, so cannot sign the certification.');
 
         const ballotSetHash = await this.computeBallotSetHash(election.ID, ctx);
