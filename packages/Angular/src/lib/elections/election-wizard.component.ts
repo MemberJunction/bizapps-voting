@@ -582,7 +582,7 @@ export class ElectionWizardComponent implements OnInit {
             this.multiSeatCodes = engine.ActiveTallyMethods.filter((m) => m.SupportsMultipleSeats).map((m) => m.Code);
             this.Sources = engine.ActiveEligibilitySourceTypes.map((s) => ({ Code: s.Code, Name: s.Name, Description: s.Description ?? '' }));
             this.EntityNames = this.Provider.Entities.map((e) => e.Name).sort();
-            this.Steps = this.AssembleSteps();
+            this.Steps = this.assembleSteps();
         } catch (error) {
             LogError('[VotingElections] Wizard failed to load', undefined, error);
             this.LoadError = error instanceof Error ? error.message : 'The wizard could not be loaded.';
@@ -635,7 +635,7 @@ export class ElectionWizardComponent implements OnInit {
 
     public get OverrideSummary(): string[] {
         const overrides = BuildPolicyOverrides(this.Draft, this.typeConfig) as Record<string, unknown>;
-        return Object.entries(overrides).map(([k, v]) => `${this.LabelFor(k)}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
+        return Object.entries(overrides).map(([k, v]) => `${this.labelFor(k)}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
     }
 
     public IsYesNo(c: ContestDraft): boolean {
@@ -674,13 +674,13 @@ export class ElectionWizardComponent implements OnInit {
         const engine = VotingEngineBase.Instance;
         const type = this.Types.find((t) => t.Code === code);
         this.typeConfig = type ? engine.GetElectionTypeConfiguration(type.ID) : null;
-        this.SeedPolicy();
+        this.seedPolicy();
         this.contributedValid.clear();
-        this.Steps = this.AssembleSteps();
+        this.Steps = this.assembleSteps();
         this.ShowErrors = false;
     }
 
-    private AssembleSteps(): ElectionSetupStepDescriptor[] {
+    private assembleSteps(): ElectionSetupStepDescriptor[] {
         const type = this.SelectedType;
         const ctx: ElectionUIContext = {
             ElectionID: null,
@@ -695,7 +695,7 @@ export class ElectionWizardComponent implements OnInit {
 
     // -- step 2: policy ------------------------------------------------------------------------------------------
 
-    private SeedPolicy(): void {
+    private seedPolicy(): void {
         const config = this.typeConfig;
         const overridable = config?.OverridableKeys ?? [];
         const methods = VotingEngineBase.Instance.ActiveVoterCredentialMethods.map((m) => m.Code);
@@ -732,10 +732,10 @@ export class ElectionWizardComponent implements OnInit {
             }
         }
         this.FixedPolicy = fixed;
-        this.DefaultTally = config?.DefaultTallyMethodCode ?? 'plurality';
+        this.defaultTally = config?.DefaultTallyMethodCode ?? 'plurality';
     }
 
-    private DefaultTally = 'plurality';
+    private defaultTally = 'plurality';
 
     public SetPolicy(key: string, value: unknown): void {
         this.Draft.Policy[key] = value;
@@ -755,7 +755,7 @@ export class ElectionWizardComponent implements OnInit {
         this.Draft.Policy[key] = current.includes(item) ? current.filter((i) => i !== item) : [...current, item];
     }
 
-    private LabelFor(key: string): string {
+    private labelFor(key: string): string {
         return FIELD_LABELS[key]?.[0] ?? key;
     }
 
@@ -763,7 +763,7 @@ export class ElectionWizardComponent implements OnInit {
 
     public AddContest(): void {
         const kind = this.AllowedKinds[0] ?? 'Motion';
-        this.Draft.Contests.push(NewContest(kind, this.DefaultTally));
+        this.Draft.Contests.push(NewContest(kind, this.defaultTally));
     }
 
     public RemoveContest(index: number): void {
@@ -775,10 +775,10 @@ export class ElectionWizardComponent implements OnInit {
         c.Kind = kind;
         if (wasYesNo !== IsYesNoKind(kind)) {
             c.Options = [];
-            c.TallyMethodCode = IsYesNoKind(kind) ? 'majority' : this.DefaultTally;
+            c.TallyMethodCode = IsYesNoKind(kind) ? 'majority' : this.defaultTally;
             c.Threshold = IsYesNoKind(kind) ? 'Majority' : 'None';
         }
-        ApplyKindDefaults(c, this.DefaultTally);
+        ApplyKindDefaults(c, this.defaultTally);
     }
 
     public MoveOption(c: ContestDraft, index: number, delta: -1 | 1): void {
@@ -831,7 +831,7 @@ export class ElectionWizardComponent implements OnInit {
         }
     }
 
-    private ValidationContext(): ValidationContext {
+    private validationContext(): ValidationContext {
         return {
             TypeConfig: this.typeConfig,
             ActiveTallyCodes: this.TallyChoices.map((t) => t.Code),
@@ -840,8 +840,8 @@ export class ElectionWizardComponent implements OnInit {
         };
     }
 
-    private ErrorsForStep(key: string): string[] {
-        const ctx = this.ValidationContext();
+    private errorsForStep(key: string): string[] {
+        const ctx = this.validationContext();
         switch (key) {
             case 'type':
                 return ValidateTypeStep(this.Draft);
@@ -865,7 +865,7 @@ export class ElectionWizardComponent implements OnInit {
         if (!step) {
             return;
         }
-        this.StepErrors = this.ErrorsForStep(step.key);
+        this.StepErrors = this.errorsForStep(step.key);
         this.ShowErrors = true;
         if (this.StepErrors.length > 0) {
             return;
@@ -890,7 +890,7 @@ export class ElectionWizardComponent implements OnInit {
     }
 
     public async Create(): Promise<void> {
-        this.StepErrors = this.ErrorsForStep('review');
+        this.StepErrors = this.errorsForStep('review');
         this.ShowErrors = true;
         if (this.StepErrors.length > 0) {
             return;

@@ -104,7 +104,7 @@ export class StandardsBallotCommentsViewComponent extends BaseElectionResultsVie
         this.Rows = [];
       } else {
         if (!contests.Success) throw new Error(contests.ErrorMessage || 'The items could not be loaded.');
-        this.Rows = await this.LoadRows(rv, contests.Results as ContestRowSource[]);
+        this.Rows = await this.loadRows(rv, contests.Results as ContestRowSource[]);
       }
       this.Summary = SummarizeComments(this.Rows);
     } catch (e) {
@@ -115,7 +115,7 @@ export class StandardsBallotCommentsViewComponent extends BaseElectionResultsVie
     }
   }
 
-  private async LoadRows(rv: RunView, contestRows: ContestRowSource[]): Promise<CommentRow[]> {
+  private async loadRows(rv: RunView, contestRows: ContestRowSource[]): Promise<CommentRow[]> {
     if (contestRows.length === 0) return [];
     const comments = await rv.RunView<CommentRowSource>({
       EntityName: BALLOT_COMMENTS,

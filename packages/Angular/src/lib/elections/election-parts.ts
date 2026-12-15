@@ -106,15 +106,15 @@ export function ResolveTabComponent(tab: ElectionAdminTabDescriptor): Type<Hoste
     if (builtIn && !tab.componentClass) {
         return builtIn as Type<HostedContribution>;
     }
-    return ResolveRegistered(BaseElectionAdminTab, tab.componentClass);
+    return resolveRegistered(BaseElectionAdminTab, tab.componentClass);
 }
 
 /** Resolves the Angular component a contributed setup step names, or null when it is not registered. */
 export function ResolveStepComponent(step: ElectionSetupStepDescriptor): Type<HostedContribution> | null {
-    return ResolveRegistered(BaseElectionSetupStep, step.componentClass);
+    return resolveRegistered(BaseElectionSetupStep, step.componentClass);
 }
 
-function ResolveRegistered(baseClass: object, key: string | undefined): Type<HostedContribution> | null {
+function resolveRegistered(baseClass: object, key: string | undefined): Type<HostedContribution> | null {
     if (!key) {
         return null;
     }

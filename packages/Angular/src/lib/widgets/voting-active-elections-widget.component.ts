@@ -96,7 +96,7 @@ export interface VotingActiveElectionItem {
 }
 
 /** Input accepted by {@link ComputeActiveElectionsSummary}. */
-export interface ActiveElectionsComputationInput {
+export interface ActiveElectionsComputationInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly elections: readonly ActiveElectionRow[];
     readonly contests?: readonly ActiveElectionContestRow[];
     readonly electionTypeNamesById?: ReadonlyMap<string, string>;
@@ -489,7 +489,7 @@ export class VotingActiveElectionsWidgetComponent extends BaseVotingWidgetCompon
         this.openEntityRecord(VOTING_ENTITY_ELECTIONS, electionId);
     }
 
-    public async loadContent(): Promise<void> {
+    public async loadContent(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const provider = this.resolveProvider();
         if (!provider) {
             this.Summary = ComputeActiveElectionsSummary({

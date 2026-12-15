@@ -114,7 +114,7 @@ export function OriginGate(req: EdgeRequest, allowedOrigins: readonly string[]):
 }
 
 /** A distribution is public only while Active and its election is Open. */
-function IsPublic(d: DistributionRecord): boolean {
+function isPublic(d: DistributionRecord): boolean {
     return d.Entity.Status === 'Active' && d.ElectionStatus === 'Open';
 }
 
@@ -124,7 +124,7 @@ export async function HandleInfo(deps: EdgeDeps, req: EdgeRequest, slug: string)
     if (limited) return limited;
     if (!IsValidSlug(slug)) return ErrorResponse('not_found');
     const dist = await deps.LoadDistribution(slug);
-    if (!dist || !IsPublic(dist)) return ErrorResponse('not_found');
+    if (!dist || !isPublic(dist)) return ErrorResponse('not_found');
     const cors = OriginGate(req, dist.AllowedOrigins);
     if (!cors) return ErrorResponse('origin_denied');
     return {
@@ -152,7 +152,7 @@ export async function HandleSession(deps: EdgeDeps, req: EdgeRequest, body: unkn
     if (!IsValidSlug(Slug)) return ErrorResponse('not_found');
 
     const dist = await deps.LoadDistribution(Slug);
-    if (!dist || !IsPublic(dist)) return ErrorResponse('not_found');
+    if (!dist || !isPublic(dist)) return ErrorResponse('not_found');
 
     const cors = OriginGate(req, dist.AllowedOrigins);
     if (!cors) return ErrorResponse('origin_denied');

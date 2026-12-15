@@ -39,7 +39,7 @@ export const MJ_BALLOT_TAG = 'mj-ballot';
  * Define the `<mj-ballot>` custom element. Idempotent: a second call is a no-op
  * if the tag is already registered.
  */
-export function registerMjBallotElement(): void {
+export function registerMjBallotElement(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof customElements === 'undefined' || customElements.get(MJ_BALLOT_TAG)) {
     return;
   }
