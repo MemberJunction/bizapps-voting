@@ -17,7 +17,7 @@ class StvLot {
         this.state = h >>> 0;
     }
 
-    private Next(): number {
+    private next(): number {
         this.state = (this.state + 0x6d2b79f5) >>> 0;
         let t = this.state;
         t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -27,7 +27,7 @@ class StvLot {
 
     /** Uniform index in [0, n). */
     public PickIndex(n: number): number {
-        return Math.floor(this.Next() * n);
+        return Math.floor(this.next() * n);
     }
 }
 
@@ -117,7 +117,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
         let abstentionUnits = 0;
         let allIntegerWeights = true;
         for (const b of input.Ballots) {
-            const prefs = b.Abstain ? [] : this.RankedPreferences(b.Selections, indexOf);
+            const prefs = b.Abstain ? [] : this.rankedPreferences(b.Selections, indexOf);
             const units = Math.round(b.Weight * SCALE);
             if (prefs.length === 0) {
                 abstentionUnits += units;
@@ -154,9 +154,9 @@ export class StvTallyMethod extends BaseTallyMethodContract {
         notes.push(`Scottish STV (Weighted Inclusive Gregory Method), Droop quota ${quota / SCALE} on ${totalUnits / SCALE} valid votes for ${seats} seat(s).`);
 
         const lot = new StvLot(input.TieBreakSeed);
-        const count = this.Count(candidates, ballots, quota, seats, (tied) => tied[lot.PickIndex(tied.length)]);
+        const count = this.count(candidates, ballots, quota, seats, (tied) => tied[lot.PickIndex(tied.length)]);
         notes.push(...count.LotNotes);
-        const tieBroken = count.LotsDrawn > 0 && this.ElectionDependsOnLots(candidates, ballots, quota, seats, count.ElectedOrder);
+        const tieBroken = count.LotsDrawn > 0 && this.electionDependsOnLots(candidates, ballots, quota, seats, count.ElectedOrder);
         if (count.LotsDrawn > 0 && !tieBroken) notes.push('Ties were broken by lot, but no lot changed which candidates were elected.');
 
         const { ElectedOrder: electedOrder, ExcludedOrder: excludedOrder, LastTally: lastTally } = count;
@@ -193,7 +193,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
      * are all elected (or all lose), or excludes one of several candidates without changing who wins, is not decisive.
      * Bounded by STV_LOT_PATH_LIMIT counts; beyond it the answer is conservatively true.
      */
-    private ElectionDependsOnLots(candidates: readonly string[], ballots: readonly StvBallot[], quota: number, seats: number, elected: readonly number[]): boolean {
+    private electionDependsOnLots(candidates: readonly string[], ballots: readonly StvBallot[], quota: number, seats: number, elected: readonly number[]): boolean {
         const target = [...elected].sort((a, b) => a - b).join(',');
         const pending: number[][] = [[]];
         let counts = 0;
@@ -201,7 +201,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
             const prefix = pending.pop() as number[];
             if (++counts > STV_LOT_PATH_LIMIT) return true;
             const branching: number[] = [];
-            const result = this.Count(candidates, ballots, quota, seats, (tied) => {
+            const result = this.count(candidates, ballots, quota, seats, (tied) => {
                 const pick = branching.length < prefix.length ? prefix[branching.length] : 0;
                 branching.push(tied.length);
                 return tied[pick];
@@ -220,7 +220,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
      * One full count (the stages described on the class). `chooseByLot` resolves a tie that earlier-stage totals could not;
      * the ballots are copied, so the same prepared ballots can be counted again.
      */
-    private Count(
+    private count(
         candidates: readonly string[],
         prepared: readonly StvBallot[],
         quota: number,
@@ -240,9 +240,9 @@ export class StvTallyMethod extends BaseTallyMethodContract {
 
         /** Pick the largest (or smallest) of `group`, resolving ties backwards through earlier stages, then by lot. */
         const pickExtreme = (group: number[], totals: number[], largest: boolean, what: string): number => {
-            let tied = this.Extremes(group, totals, largest);
+            let tied = this.extremes(group, totals, largest);
             for (let h = history.length - 2; h >= 0 && tied.length > 1; h--) {
-                tied = this.Extremes(tied, history[h], largest);
+                tied = this.extremes(tied, history[h], largest);
             }
             if (tied.length === 1) return tied[0];
             const chosen = chooseByLot(tied);
@@ -316,7 +316,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
                     for (const b of ballots) {
                         if (b.Holder !== source) continue;
                         b.Value = Number((BigInt(b.Value) * BigInt(surplus)) / BigInt(sourceTotal));
-                        this.MoveToNext(b, status);
+                        this.moveToNext(b, status);
                         if (b.Holder < 0) exhausted += b.Value;
                         else transfers[candidates[b.Holder]] = (transfers[candidates[b.Holder]] ?? 0) + b.Value;
                     }
@@ -330,7 +330,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
                     roundExcluded.push(lowest);
                     for (const b of ballots) {
                         if (b.Holder !== lowest) continue;
-                        this.MoveToNext(b, status);
+                        this.moveToNext(b, status);
                         if (b.Holder < 0) exhausted += b.Value;
                         else transfers[candidates[b.Holder]] = (transfers[candidates[b.Holder]] ?? 0) + b.Value;
                     }
@@ -361,7 +361,7 @@ export class StvTallyMethod extends BaseTallyMethodContract {
     }
 
     /** Known, de-duplicated candidate indexes in preference order. */
-    private RankedPreferences(selections: TallyContestInput['Ballots'][number]['Selections'], indexOf: Map<string, number>): number[] {
+    private rankedPreferences(selections: TallyContestInput['Ballots'][number]['Selections'], indexOf: Map<string, number>): number[] {
         const ordered = selections
             .map((s, order) => ({ Index: indexOf.get(s.OptionID), Rank: s.Rank ?? Number.POSITIVE_INFINITY, Order: order }))
             .filter((s): s is { Index: number; Rank: number; Order: number } => s.Index !== undefined)
@@ -377,13 +377,13 @@ export class StvTallyMethod extends BaseTallyMethodContract {
     }
 
     /** Subset of `group` holding the largest (or smallest) value in `values`. */
-    private Extremes(group: number[], values: number[], largest: boolean): number[] {
+    private extremes(group: number[], values: number[], largest: boolean): number[] {
         const target = group.reduce((m, i) => (largest ? Math.max(m, values[i]) : Math.min(m, values[i])), largest ? -Infinity : Infinity);
         return group.filter(i => values[i] === target);
     }
 
     /** Move a ballot to its next continuing preference, or mark it exhausted (Holder = -1). */
-    private MoveToNext(ballot: StvBallot, status: CandidateStatus[]): boolean {
+    private moveToNext(ballot: StvBallot, status: CandidateStatus[]): boolean {
         for (let p = ballot.Pos + 1; p < ballot.Prefs.length; p++) {
             if (status[ballot.Prefs[p]] === 'continuing') {
                 ballot.Pos = p;

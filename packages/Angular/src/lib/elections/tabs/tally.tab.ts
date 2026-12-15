@@ -151,10 +151,10 @@ export class TallyTabComponent extends BaseElectionAdminTab implements OnChanges
     }
 
     public StepDone(step: number): boolean {
-        return step <= this.DoneCount;
+        return step <= this.doneCount;
     }
 
-    private get DoneCount(): number {
+    private get doneCount(): number {
         switch (this.ElectionStatus) {
             case 'Closed':
                 return 1;
@@ -197,7 +197,7 @@ export class TallyTabComponent extends BaseElectionAdminTab implements OnChanges
                 return;
             }
             this.ActionMessage = 'The ballots were tallied.';
-            await this.ShowOutcomes(r.Output.Contests ?? []);
+            await this.showOutcomes(r.Output.Contests ?? []);
             this.Changed.emit();
         } finally {
             this.IsBusy = false;
@@ -205,7 +205,7 @@ export class TallyTabComponent extends BaseElectionAdminTab implements OnChanges
         }
     }
 
-    private async ShowOutcomes(outcomes: VotingContestTallyResult[]): Promise<void> {
+    private async showOutcomes(outcomes: VotingContestTallyResult[]): Promise<void> {
         try {
             const meta = await LoadContestMeta(this.ProviderToUse, this.ElectionID);
             this.Views = outcomes

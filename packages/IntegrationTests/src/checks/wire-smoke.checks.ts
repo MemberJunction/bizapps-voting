@@ -28,12 +28,12 @@ const ELECTION_TYPES = 'MJ_BizApps_Voting: Election Types';
 let cast: WireCast | undefined;
 let election: WireElection | undefined;
 
-function Cast(): WireCast {
+function castHelper(): WireCast {
     if (!cast) throw new Error('wire-smoke setup did not run');
     return cast;
 }
 
-function Election(): WireElection {
+function electionHelper(): WireElection {
     if (!election) throw new Error('wire-smoke setup did not run');
     return election;
 }
@@ -43,7 +43,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.S1`,
         Name: 'S1 - system key reads a voting entity over GraphQL',
         Fn: async () => {
-            const res = await Cast().System.RunView<{ ID: string; Code: string }>({ EntityName: ELECTION_TYPES, Fields: ['ID', 'Code'], ResultType: 'simple' });
+            const res = await castHelper().System.RunView<{ ID: string; Code: string }>({ EntityName: ELECTION_TYPES, Fields: ['ID', 'Code'], ResultType: 'simple' });
             Assert(res.Success, `RunView failed: ${res.ErrorMessage ?? 'unknown'}`);
             Assert(res.Results.length > 0, 'the seeded election types are visible over the wire');
             Assert(res.Results.some((r) => r.Code === 'motion'), 'the "motion" election type exists');
@@ -53,13 +53,13 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.S2`,
         Name: 'S2 - admin persona (user API key) runs Voting.GetTurnout',
         Fn: async () => {
-            const admin = await Cast().As('admin');
-            Assert(admin.User?.Email === Cast().Record('admin').Email, 'the admin provider authenticated as the admin persona, not the system user');
-            const result = await admin.Call(new VotingGetTurnoutOperation(), { ElectionID: Election().ElectionID });
+            const admin = await castHelper().As('admin');
+            Assert(admin.User?.Email === castHelper().Record('admin').Email, 'the admin provider authenticated as the admin persona, not the system user');
+            const result = await admin.Call(new VotingGetTurnoutOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(result.Success, `call failed: ${result.ResultCode}: ${result.ErrorMessage}`);
             AssertEqual(result.ResultCode, 'SUCCESS', 'result code');
             Assert(result.Output?.Success === true, `operation refused: ${result.Output?.Message}`);
-            AssertEqual(result.Output?.Eligible, Election().Voters.size, 'every rolled persona counts as eligible');
+            AssertEqual(result.Output?.Eligible, electionHelper().Voters.size, 'every rolled persona counts as eligible');
             AssertEqual(result.Output?.Voted, 0, 'nobody has voted yet');
         },
     },
@@ -67,9 +67,9 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.S3`,
         Name: 'S3 - outsider persona is refused Voting.GetTurnout (FORBIDDEN, by the operation authorization)',
         Fn: async () => {
-            const outsider = await Cast().As('outsider');
-            Assert(outsider.User?.Email === Cast().Record('outsider').Email, 'the outsider provider authenticated as the outsider persona');
-            const result = await outsider.Call(new VotingGetTurnoutOperation(), { ElectionID: Election().ElectionID });
+            const outsider = await castHelper().As('outsider');
+            Assert(outsider.User?.Email === castHelper().Record('outsider').Email, 'the outsider provider authenticated as the outsider persona');
+            const result = await outsider.Call(new VotingGetTurnoutOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(!result.Success, 'the outsider must not be able to read turnout');
             AssertEqual(result.ResultCode, 'FORBIDDEN', 'refusal code');
             Assert((result.ErrorMessage ?? '').includes("'Voting.GetTurnout'"), `refusal names the operation: ${result.ErrorMessage}`);
@@ -80,19 +80,19 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.S4`,
         Name: 'S4 - guest session minted through POST /vote/session loads the ballot; a wrong PIN is refused at the edge',
         Fn: async () => {
-            const voter = Election().Voters.get('member1');
+            const voter = electionHelper().Voters.get('member1');
             Assert(!!voter, 'member1 is on the wire election roll');
-            const bad = await RequestGuestSession(Election().Slug, { SourceKey: voter!.SourceKey, Pin: '00000000' });
+            const bad = await RequestGuestSession(electionHelper().Slug, { SourceKey: voter!.SourceKey, Pin: '00000000' });
             Assert(bad.Kind === 'refused', 'a wrong PIN must not yield a session');
             if (bad.Kind === 'refused') {
                 AssertEqual(bad.Status, 401, 'edge status for a failed sign-in');
                 AssertEqual(bad.Code, 'sign_in_failed', 'edge code for a failed sign-in');
             }
 
-            const session = await GetGuestSession(Election().Slug, { SourceKey: voter!.SourceKey, Pin: voter!.Pin });
-            AssertEqual(session.ElectionID.toLowerCase(), Election().ElectionID.toLowerCase(), 'the session is scoped to the election');
+            const session = await GetGuestSession(electionHelper().Slug, { SourceKey: voter!.SourceKey, Pin: voter!.Pin });
+            AssertEqual(session.ElectionID.toLowerCase(), electionHelper().ElectionID.toLowerCase(), 'the session is scoped to the election');
             const guest = await WireClient.ConnectGuest('guest-member1', session.Token);
-            const ballot = await guest.Call(new VotingGetMyBallotOperation(), { ElectionID: Election().ElectionID });
+            const ballot = await guest.Call(new VotingGetMyBallotOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(ballot.Success, `GetMyBallot failed: ${ballot.ResultCode}: ${ballot.ErrorMessage}`);
             Assert(ballot.Output?.Success === true, `GetMyBallot refused: ${ballot.Output?.Message}`);
             AssertEqual(ballot.Output?.HasVoted, false, 'the guest has not voted');
@@ -100,7 +100,7 @@ const checks: NamedCheck[] = [
             AssertEqual(ballot.Output?.Style?.Contests[0].Options.length, 2, 'Yes / No');
 
             // The same guest cannot use an admin operation: its scope is one ballot, not the administration of it.
-            const turnout = await guest.Call(new VotingGetTurnoutOperation(), { ElectionID: Election().ElectionID });
+            const turnout = await guest.Call(new VotingGetTurnoutOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(!turnout.Success, 'a guest ballot session must not run an admin operation');
         },
     },
@@ -108,8 +108,8 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.S5`,
         Name: 'S5 - inspector persona IS admitted to Voting.GetTurnout (read-only oversight)',
         Fn: async () => {
-            const inspector = await Cast().As('inspector');
-            const result = await inspector.Call(new VotingGetTurnoutOperation(), { ElectionID: Election().ElectionID });
+            const inspector = await castHelper().As('inspector');
+            const result = await inspector.Call(new VotingGetTurnoutOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(result.Success && result.Output?.Success === true, `inspector refused: ${result.ResultCode}: ${result.ErrorMessage ?? result.Output?.Message}`);
         },
     },
@@ -118,12 +118,12 @@ const checks: NamedCheck[] = [
         Name: 'S6 - magic-link invite -> redeem yields an Explorer session that runs admin operations',
         Fn: async () => {
             // A fixed external address: the invite flow is idempotent for an account that is already external.
-            const link = await CreateExplorerMagicLink(Cast().System, { Email: 'explorer-admin@voting-wire.test', ApplicationName: 'BizApps Voting', RoleName: 'Voting Administrator' });
+            const link = await CreateExplorerMagicLink(castHelper().System, { Email: 'explorer-admin@voting-wire.test', ApplicationName: 'BizApps Voting', RoleName: 'Voting Administrator' });
             Assert(link.Token.split('.').length === 3, 'the redeemed session is a JWT');
             const session = await WireClient.Connect('explorer-admin', { Kind: 'bearer', Token: link.Token });
             Assert(session.User?.Email === 'explorer-admin@voting-wire.test', 'the session authenticates as the invited address');
             Assert((session.User?.UserRoles ?? []).some((r) => r.Role === 'Voting Administrator'), 'the session carries the invited role');
-            const result = await session.Call(new VotingGetTurnoutOperation(), { ElectionID: Election().ElectionID });
+            const result = await session.Call(new VotingGetTurnoutOperation(), { ElectionID: electionHelper().ElectionID });
             Assert(result.Success && result.Output?.Success === true, `admin operation refused for the magic-link admin: ${result.ResultCode}: ${result.ErrorMessage ?? result.Output?.Message}`);
         },
     },

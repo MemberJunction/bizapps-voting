@@ -51,7 +51,7 @@ interface EdgeWorld {
 }
 
 let world: EdgeWorld | undefined;
-function W(): EdgeWorld {
+function wHelper(): EdgeWorld {
     if (!world) throw new Error('wire-edge setup did not run');
     return world;
 }
@@ -69,7 +69,7 @@ function prune(list: number[], now: number): void {
 }
 
 /** Waits until one more request fits the budget, then books it. */
-async function Spend(scope: string, slug: string): Promise<void> {
+async function spend(scope: string, slug: string): Promise<void> {
     const key = `${scope}|${slug.slice(0, 100).toLowerCase()}`;
     for (;;) {
         const now = Date.now();
@@ -86,33 +86,33 @@ async function Spend(scope: string, slug: string): Promise<void> {
     }
 }
 
-async function Post(slug: string, body: string, headers: Record<string, string> = {}): Promise<RawHttpResult> {
-    await Spend('session', slug);
+async function post(slug: string, body: string, headers: Record<string, string> = {}): Promise<RawHttpResult> {
+    await spend('session', slug);
     return RawHttp('/vote/session', { Method: 'POST', Headers: { 'content-type': 'application/json', ...headers }, Body: body });
 }
 
-async function Get(path: string, scope: string, slug: string, headers: Record<string, string> = {}): Promise<RawHttpResult> {
-    await Spend(scope, slug);
+async function get(path: string, scope: string, slug: string, headers: Record<string, string> = {}): Promise<RawHttpResult> {
+    await spend(scope, slug);
     return RawHttp(path, { Headers: headers });
 }
 
-function SessionBody(slug: string, sourceKey: string, pin: string, method = 'second-factor'): string {
+function sessionBody(slug: string, sourceKey: string, pin: string, method = 'second-factor'): string {
     return JSON.stringify({ Slug: slug, MethodCode: method, Credential: { SourceKey: sourceKey, Pin: pin } });
 }
 
 /** A body+status fingerprint that must be identical across every sign-in failure. */
-function Fingerprint(r: RawHttpResult): string {
+function fingerprint(r: RawHttpResult): string {
     const h = ['content-type', 'cache-control', 'access-control-allow-origin', 'retry-after'].map((k) => `${k}=${r.Headers.get(k) ?? ''}`).join(';');
     return `${r.Status} ${JSON.stringify(r.Json)} ${h}`;
 }
 
-function Token(r: RawHttpResult): string | undefined {
+function tokenHelper(r: RawHttpResult): string | undefined {
     return typeof r.Json?.Token === 'string' ? r.Json.Token : undefined;
 }
 
 const b64 = (o: unknown): string => Buffer.from(JSON.stringify(o)).toString('base64url');
 
-function Problems(list: string[]): void {
+function problemsHelper(list: string[]): void {
     Assert(list.length === 0, `${list.length} problem(s):\n         - ${list.join('\n         - ')}`);
 }
 
@@ -123,10 +123,10 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.D01`,
         Name: 'D01 - host page: security headers, per-request CSP nonce matching the script tag, framing policy',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
-            const a = await Get(`/vote/${w.Plain.Slug}`, 'host', w.Plain.Slug);
-            const b = await Get(`/vote/${w.Plain.Slug}`, 'host', w.Plain.Slug);
+            const a = await get(`/vote/${w.Plain.Slug}`, 'host', w.Plain.Slug);
+            const b = await get(`/vote/${w.Plain.Slug}`, 'host', w.Plain.Slug);
             AssertEqual(a.Status, 200, 'host page status');
             if (!/^text\/html/.test(a.Headers.get('content-type') ?? '')) problems.push(`content-type ${a.Headers.get('content-type')}`);
             const csp = a.Headers.get('content-security-policy') ?? '';
@@ -148,51 +148,51 @@ const checks: NamedCheck[] = [
             if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(a.Text)) problems.push('the page contains an inline script');
             if (a.Text.includes(w.Plain.ElectionID)) problems.push('the page embeds the election id');
             // Framing: the partner distribution frames only its allowed origin.
-            const p = await Get(`/vote/${w.Partner.Slug}`, 'host', w.Partner.Slug);
+            const p = await get(`/vote/${w.Partner.Slug}`, 'host', w.Partner.Slug);
             const pcsp = p.Headers.get('content-security-policy') ?? '';
             if (!pcsp.includes(`frame-ancestors ${PARTNER_ORIGIN}`)) problems.push(`partner CSP frame-ancestors is not exactly the allowed origin: ${pcsp}`);
             if (p.Headers.get('x-frame-options')) problems.push('X-Frame-Options sent for a framable distribution');
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D02`,
         Name: 'D02 - unknown, closed and never-opened slugs are indistinguishable; hostile slugs are neither echoed nor a 5xx',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const pages = new Map<string, RawHttpResult>();
             for (const [label, slug] of [['unknown', `nope-${randomBytes(4).toString('hex')}`], ['closed', w.Closed.Slug], ['unopened', w.Unopened.Slug]] as const) {
-                pages.set(label, await Get(`/vote/${slug}`, 'host', slug));
+                pages.set(label, await get(`/vote/${slug}`, 'host', slug));
             }
             const fingerprints = new Set([...pages.values()].map((r) => `${r.Status}|${r.Headers.get('content-type')}|${r.Text.length}`));
             if (fingerprints.size !== 1) problems.push(`slug states are distinguishable by page: ${[...pages].map(([k, r]) => `${k}=${r.Status}/${r.Text.length}b`).join(', ')}`);
             for (const [k, r] of pages) if (r.Status !== 404) problems.push(`${k} slug answered ${r.Status}, expected 404`);
             const infos = new Map<string, RawHttpResult>();
             for (const [label, slug] of [['unknown', `nope-${randomBytes(4).toString('hex')}`], ['closed', w.Closed.Slug], ['unopened', w.Unopened.Slug]] as const) {
-                infos.set(label, await Get(`/vote/${slug}/info`, 'info', slug));
+                infos.set(label, await get(`/vote/${slug}/info`, 'info', slug));
             }
             const infoPrints = new Set([...infos.values()].map((r) => `${r.Status}|${JSON.stringify(r.Json)}`));
             if (infoPrints.size !== 1) problems.push(`slug states are distinguishable by /info: ${[...infos].map(([k, r]) => `${k}=${r.Status}`).join(', ')}`);
             // Hostile slugs: markup, traversal, SQL, oversize, control characters.
             const hostile = ['<script>alert(1)</script>', "'%20OR%201=1--", '..%2f..%2fetc%2fpasswd', 'a'.repeat(300), '%00', '%0d%0aX-Injected:1', encodeURIComponent('<img src=x onerror=1>')];
             for (const slug of hostile) {
-                const r = await Get(`/vote/${slug}`, 'host', 'hostile');
+                const r = await get(`/vote/${slug}`, 'host', 'hostile');
                 if (r.Status >= 500) problems.push(`slug ${slug.slice(0, 30)} gave a ${r.Status}`);
                 if (/<script>alert|onerror=|X-Injected/i.test(r.Text) || r.Headers.get('x-injected')) problems.push(`slug ${slug.slice(0, 30)} was echoed or injected into the response`);
-                const i = await Get(`/vote/${slug}/info`, 'info', 'hostile');
+                const i = await get(`/vote/${slug}/info`, 'info', 'hostile');
                 if (i.Status >= 500) problems.push(`info for slug ${slug.slice(0, 30)} gave a ${i.Status}`);
             }
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D03`,
         Name: 'D03 - /info exposes only the public description, uncached, with no secrets',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
-            const r = await Get(`/vote/${w.Plain.Slug}/info`, 'info', w.Plain.Slug);
+            const r = await get(`/vote/${w.Plain.Slug}/info`, 'info', w.Plain.Slug);
             AssertEqual(r.Status, 200, 'info status');
             const keys = Object.keys(r.Json ?? {}).sort();
             const allowed = ['AllowedMethods', 'DefaultLanguage', 'ElectionName', 'GraphQLUrl', 'Theme'];
@@ -206,38 +206,38 @@ const checks: NamedCheck[] = [
             const graphql = String(r.Json?.GraphQLUrl ?? '');
             if (graphql && !graphql.startsWith(ResolveWireConfig().BaseUrl)) problems.push(`GraphQLUrl "${graphql}" is not this server`);
             // A spoofed Host header must not be reflected into GraphQLUrl.
-            const spoof = await Get(`/vote/${w.Plain.Slug}/info`, 'info', w.Plain.Slug, { 'x-forwarded-host': 'attacker.example', 'x-forwarded-proto': 'https' });
+            const spoof = await get(`/vote/${w.Plain.Slug}/info`, 'info', w.Plain.Slug, { 'x-forwarded-host': 'attacker.example', 'x-forwarded-proto': 'https' });
             if (String(spoof.Json?.GraphQLUrl ?? '').includes('attacker.example')) problems.push('X-Forwarded-Host is reflected into GraphQLUrl');
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D04`,
         Name: 'D04 - every sign-in failure is the same answer (wrong PIN, unknown voter, unknown method, junk token, SSO, wrong election)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const v = w.Plain.Voters.get(w.People[4].Label);
             const o = w.Other.Voters.get(w.People[4].Label);
             Assert(!!v && !!o, 'voters exist');
             const attempts: Array<[string, string]> = [
-                ['wrong PIN', SessionBody(w.Plain.Slug, v!.SourceKey, '00000000')],
-                ['unknown voter', SessionBody(w.Plain.Slug, `ghost-${randomBytes(4).toString('hex')}`, v!.Pin)],
-                ['PIN of another election', SessionBody(w.Plain.Slug, v!.SourceKey, o!.Pin)],
-                ['credentials of another election', SessionBody(w.Plain.Slug, o!.SourceKey, o!.Pin)],
-                ['unknown method', SessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'zz-nope')],
-                ['SSO', SessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'sso')],
-                ['mj-session', SessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'mj-session')],
+                ['wrong PIN', sessionBody(w.Plain.Slug, v!.SourceKey, '00000000')],
+                ['unknown voter', sessionBody(w.Plain.Slug, `ghost-${randomBytes(4).toString('hex')}`, v!.Pin)],
+                ['PIN of another election', sessionBody(w.Plain.Slug, v!.SourceKey, o!.Pin)],
+                ['credentials of another election', sessionBody(w.Plain.Slug, o!.SourceKey, o!.Pin)],
+                ['unknown method', sessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'zz-nope')],
+                ['SSO', sessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'sso')],
+                ['mj-session', sessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin, 'mj-session')],
                 ['junk emailed-link token', JSON.stringify({ Slug: w.Plain.Slug, MethodCode: 'emailed-link', Credential: { Token: randomBytes(24).toString('base64url') } })],
                 ['junk host assertion', JSON.stringify({ Slug: w.Plain.Slug, MethodCode: 'host-assertion', Credential: { Assertion: `${b64({ alg: 'none' })}.${b64({ sub: 'x' })}.` } })],
-                ['PIN too long', SessionBody(w.Plain.Slug, v!.SourceKey, '1'.repeat(65))],
+                ['PIN too long', sessionBody(w.Plain.Slug, v!.SourceKey, '1'.repeat(65))],
             ];
             const prints = new Map<string, string[]>();
             const timings = new Map<string, number[]>();
             for (const [label, body] of attempts) {
                 const t0 = Date.now();
-                const r = await Post(w.Plain.Slug, body);
+                const r = await post(w.Plain.Slug, body);
                 const ms = Date.now() - t0;
-                const fp = Fingerprint(r);
+                const fp = fingerprint(r);
                 prints.set(fp, [...(prints.get(fp) ?? []), label]);
                 timings.set(label, [ms]);
                 Assert(r.Status !== 200, `${label} was ACCEPTED (${r.Text.slice(0, 80)})`);
@@ -251,41 +251,41 @@ const checks: NamedCheck[] = [
                 const xs: number[] = [];
                 for (let i = 0; i < 3; i++) {
                     const t = Date.now();
-                    await Post(w.Plain.Slug, body);
+                    await post(w.Plain.Slug, body);
                     xs.push(Date.now() - t);
                 }
                 return xs.sort((x, y) => x - y)[1];
             };
             const timed = w.Plain.Voters.get(w.People[6].Label)!;
-            const known = await sample(SessionBody(w.Plain.Slug, timed.SourceKey, '11111111'));
-            const unknown = await sample(SessionBody(w.Plain.Slug, `ghost-${randomBytes(4).toString('hex')}`, '11111111'));
+            const known = await sample(sessionBody(w.Plain.Slug, timed.SourceKey, '11111111'));
+            const unknown = await sample(sessionBody(w.Plain.Slug, `ghost-${randomBytes(4).toString('hex')}`, '11111111'));
             if (known > 60 && unknown * 5 < known) problems.push(`timing reveals voter existence: wrong PIN ${known}ms vs unknown voter ${unknown}ms`);
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D05`,
         Name: 'D05 - durable lockout: after repeated wrong PINs even the correct PIN is refused, with the same generic answer',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const v = w.Plain.Voters.get(w.People[3].Label);
             Assert(!!v, 'voter exists');
             const problems: string[] = [];
             // Sanity: the credential works before the abuse (and mints a session we then discard).
-            const before = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin));
+            const before = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin));
             AssertEqual(before.Status, 200, 'the correct PIN works before any failure');
             // A correct PIN resets the counter (documented), so the failures must be consecutive.
             let lockedAt = -1;
             let lastBad: RawHttpResult | undefined;
             for (let i = 1; i <= 12 && lockedAt < 0; i++) {
-                const bad = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v!.SourceKey, String(10_000_000 + i)));
+                const bad = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v!.SourceKey, String(10_000_000 + i)));
                 lastBad = bad;
                 if (bad.Status !== 401) problems.push(`failure #${i} answered ${bad.Status}`);
                 if (i >= 5) {
-                    const good = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin));
+                    const good = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v!.SourceKey, v!.Pin));
                     if (good.Status !== 200) {
                         lockedAt = i;
-                        if (Fingerprint(good) !== Fingerprint(bad)) problems.push(`the locked answer differs from the generic one: ${Fingerprint(good).slice(0, 100)}`);
+                        if (fingerprint(good) !== fingerprint(bad)) problems.push(`the locked answer differs from the generic one: ${fingerprint(good).slice(0, 100)}`);
                     }
                 }
             }
@@ -294,16 +294,16 @@ const checks: NamedCheck[] = [
             void lastBad;
             // Another voter on the same election is unaffected by this voter's lockout.
             const other = w.Plain.Voters.get(w.People[1].Label);
-            const ok = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, other!.SourceKey, other!.Pin));
+            const ok = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, other!.SourceKey, other!.Pin));
             if (ok.Status !== 200) problems.push(`another voter was locked out by this voter's failures (${ok.Status})`);
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D06`,
         Name: 'D06 - malformed, oversized and hostile bodies: stable error contract, never a 5xx, never echoed',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const marker = `MARK${randomBytes(4).toString('hex')}`;
             const cases: Array<[string, string, number[]]> = [
@@ -321,16 +321,16 @@ const checks: NamedCheck[] = [
                 ['slug over 100 chars', JSON.stringify({ Slug: marker + 'a'.repeat(120), MethodCode: 'second-factor', Credential: { Pin: '1', SourceKey: 'a' } }), [400]],
                 ['slug is reserved word', JSON.stringify({ Slug: 'session', MethodCode: 'second-factor', Credential: { Pin: '1', SourceKey: 'a' } }), [404]],
                 ['slug is SQL', JSON.stringify({ Slug: "x' OR '1'='1", MethodCode: 'second-factor', Credential: { Pin: '1', SourceKey: 'a' } }), [404, 400]],
-                ['SourceKey is SQL', SessionBody(w.Plain.Slug, `' OR 1=1 --${marker}`, '1'), [401]],
+                ['SourceKey is SQL', sessionBody(w.Plain.Slug, `' OR 1=1 --${marker}`, '1'), [401]],
                 ['prototype pollution', `{"__proto__":{"polluted":"${marker}"},"Slug":"${w.Plain.Slug}","MethodCode":"second-factor","Credential":{"Pin":"1","SourceKey":"a"}}`, [401, 400]],
                 ['constructor key', JSON.stringify({ constructor: { prototype: { x: marker } }, Slug: w.Plain.Slug, MethodCode: 'second-factor', Credential: { Pin: '1', SourceKey: 'a' } }), [401, 400]],
                 ['deeply nested', '['.repeat(2000) + ']'.repeat(2000), [400]],
-                ['unicode + NUL in key', SessionBody(w.Plain.Slug, `\u0000😀${marker}`, '1'), [401, 400]],
+                ['unicode + NUL in key', sessionBody(w.Plain.Slug, `\u0000😀${marker}`, '1'), [401, 400]],
                 ['oversized (9 KB)', JSON.stringify({ Slug: w.Plain.Slug, MethodCode: 'second-factor', Credential: { Pin: 'x'.repeat(9300), SourceKey: 'a' } }), [413]],
                 ['oversized (200 KB)', JSON.stringify({ pad: marker.repeat(40_000) }), [413]],
             ];
             for (const [label, body, statuses] of cases) {
-                const r = await Post(w.Plain.Slug, body);
+                const r = await post(w.Plain.Slug, body);
                 if (r.Status >= 500) problems.push(`${label}: ${r.Status} ${r.Text.slice(0, 80)}`);
                 else if (!statuses.includes(r.Status)) problems.push(`${label}: status ${r.Status}, expected ${statuses.join('/')}`);
                 if (r.Text.includes(marker)) problems.push(`${label}: the response echoes input`);
@@ -340,76 +340,76 @@ const checks: NamedCheck[] = [
             }
             // The server is still healthy afterwards.
             const v = w.Plain.Voters.get(w.People[1].Label)!;
-            const healthy = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v.SourceKey, v.Pin));
+            const healthy = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v.SourceKey, v.Pin));
             if (healthy.Status !== 200) problems.push(`after the abuse a valid sign-in answered ${healthy.Status}`);
             // Wrong content type / missing: the body must not be trusted either.
             const form = await RawHttp('/vote/session', { Method: 'POST', Headers: { 'content-type': 'application/x-www-form-urlencoded' }, Body: `Slug=${w.Plain.Slug}&MethodCode=second-factor&Credential[Pin]=1` });
             if (form.Status >= 500) problems.push(`form-encoded body gave ${form.Status}`);
             if (form.Status === 200) problems.push('a form-encoded body was accepted');
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D07`,
         Name: 'D07 - origin policy: refusal before credentials, exact CORS grants, preflight rules',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const pv = w.Partner.Voters.get(w.People[5].Label)!;
-            const good = SessionBody(w.Partner.Slug, pv.SourceKey, pv.Pin);
+            const good = sessionBody(w.Partner.Slug, pv.SourceKey, pv.Pin);
             // Disallowed origin with a VALID credential: refused, no session, no CORS grant.
-            const evil = await Post(w.Partner.Slug, good, { origin: EVIL_ORIGIN });
+            const evil = await post(w.Partner.Slug, good, { origin: EVIL_ORIGIN });
             if (evil.Status !== 403) problems.push(`evil origin with valid credentials answered ${evil.Status}`);
-            if (Token(evil)) problems.push('a session was minted for a disallowed origin');
+            if (tokenHelper(evil)) problems.push('a session was minted for a disallowed origin');
             const granted: string[] = [];
             if (evil.Headers.get('access-control-allow-origin')) granted.push(`${EVIL_ORIGIN} -> ${evil.Headers.get('access-control-allow-origin')}`);
             if (evil.Json?.Code !== 'origin_denied') problems.push(`evil origin code ${String(evil.Json?.Code)}`);
             // The refusal comes before the credential is examined: a wrong PIN from a bad origin is the SAME 403 (no oracle).
-            const evilBad = await Post(w.Partner.Slug, SessionBody(w.Partner.Slug, pv.SourceKey, '00000000'), { origin: EVIL_ORIGIN });
-            if (Fingerprint(evilBad) !== Fingerprint(evil)) problems.push('a bad origin gets different answers for right and wrong credentials');
+            const evilBad = await post(w.Partner.Slug, sessionBody(w.Partner.Slug, pv.SourceKey, '00000000'), { origin: EVIL_ORIGIN });
+            if (fingerprint(evilBad) !== fingerprint(evil)) problems.push('a bad origin gets different answers for right and wrong credentials');
             for (const origin of ['null', 'http://localhost', 'https://partner.example.evil.example', 'https://sub.partner.example', 'http://partner.example', 'https://PARTNER.example:8443', 'javascript:alert(1)', 'not a url']) {
-                const r = await Post(w.Partner.Slug, good, { origin });
-                if (r.Status === 200 || Token(r)) problems.push(`origin "${origin}" obtained a session`);
+                const r = await post(w.Partner.Slug, good, { origin });
+                if (r.Status === 200 || tokenHelper(r)) problems.push(`origin "${origin}" obtained a session`);
                 if (r.Headers.get('access-control-allow-origin')) granted.push(`${origin} -> ${r.Headers.get('access-control-allow-origin')}`);
             }
             if (granted.length > 0) problems.push(`${granted.length} refused origin(s) still received Access-Control-Allow-Origin (e.g. ${granted.slice(0, 3).join('; ')}); the edge promises NO CORS grant on a refusal`);
             // The allowlisted origin gets exactly itself back.
-            const okOrigin = await Post(w.Partner.Slug, good, { origin: PARTNER_ORIGIN });
+            const okOrigin = await post(w.Partner.Slug, good, { origin: PARTNER_ORIGIN });
             if (okOrigin.Status !== 200) problems.push(`allowlisted origin answered ${okOrigin.Status}: ${okOrigin.Text.slice(0, 80)}`);
             if (okOrigin.Headers.get('access-control-allow-origin') !== PARTNER_ORIGIN) problems.push(`allowlisted origin got CORS "${okOrigin.Headers.get('access-control-allow-origin')}"`);
             if (okOrigin.Headers.get('access-control-allow-credentials')) problems.push('credentials are allowed cross-origin');
             if (!/Origin/i.test(okOrigin.Headers.get('vary') ?? '')) problems.push('no Vary: Origin on a reflected CORS header');
             // /info honours the same allowlist.
-            const infoEvil = await Get(`/vote/${w.Partner.Slug}/info`, 'info', w.Partner.Slug, { origin: EVIL_ORIGIN });
+            const infoEvil = await get(`/vote/${w.Partner.Slug}/info`, 'info', w.Partner.Slug, { origin: EVIL_ORIGIN });
             if (infoEvil.Status !== 403) problems.push(`/info for a disallowed origin answered ${infoEvil.Status}, expected 403`);
             // Same-origin (the first-party host page posting back) works on the plain election.
             const v = w.Plain.Voters.get(w.People[5].Label)!;
-            const same = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v.SourceKey, v.Pin), { origin: w.Origin });
+            const same = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v.SourceKey, v.Pin), { origin: w.Origin });
             if (same.Status !== 200) problems.push(`same-origin request answered ${same.Status}`);
-            const crossOnPlain = await Post(w.Plain.Slug, SessionBody(w.Plain.Slug, v.SourceKey, v.Pin), { origin: PARTNER_ORIGIN });
+            const crossOnPlain = await post(w.Plain.Slug, sessionBody(w.Plain.Slug, v.SourceKey, v.Pin), { origin: PARTNER_ORIGIN });
             if (crossOnPlain.Status === 200) problems.push('a distribution with no allowed origins accepted a cross-origin request');
             // Preflight: no Origin -> refused; any well-formed origin -> 204 with no body and no data; malformed -> refused.
-            await Spend('preflight', '-');
+            await spend('preflight', '-');
             const pre = await RawHttp('/vote/session', { Method: 'OPTIONS', Headers: { origin: PARTNER_ORIGIN, 'access-control-request-method': 'POST' } });
             if (pre.Status !== 204) problems.push(`preflight answered ${pre.Status}`);
             if (pre.Text.length > 0) problems.push('preflight carries a body');
-            await Spend('preflight', '-');
+            await spend('preflight', '-');
             const preNone = await RawHttp('/vote/session', { Method: 'OPTIONS' });
             if (preNone.Status !== 403) problems.push(`preflight without Origin answered ${preNone.Status}`);
-            await Spend('preflight', '-');
+            await spend('preflight', '-');
             const preBad = await RawHttp('/vote/session', { Method: 'OPTIONS', Headers: { origin: 'https://x.example/with/path' } });
             if (preBad.Status !== 403) problems.push(`preflight with a malformed Origin answered ${preBad.Status}`);
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D08`,
         Name: 'D08 - a minted session is bound to its election and is a voter, not an operator',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const v = w.Plain.Voters.get(w.People[0].Label)!;
-            await Spend('session', w.Plain.Slug);
+            await spend('session', w.Plain.Slug);
             const s = await RequestGuestSession(w.Plain.Slug, { SourceKey: v.SourceKey, Pin: v.Pin });
             Assert(s.Kind === 'session', 'a session was minted');
             if (s.Kind !== 'session') return;
@@ -436,17 +436,17 @@ const checks: NamedCheck[] = [
             // A revote replaces the earlier ballot only where the election allows it; otherwise the second cast must be refused.
             if (style && style.AllowRevote === false && again.Success) problems.push('the same session cast twice in an election that forbids revotes');
             // A session for an election that has since closed still authorizes nothing there.
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D09`,
         Name: 'D09 - tampered, forged, truncated and unsigned session tokens are all rejected',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const v = w.Plain.Voters.get(w.People[1].Label)!;
-            await Spend('session', w.Plain.Slug);
+            await spend('session', w.Plain.Slug);
             const s = await RequestGuestSession(w.Plain.Slug, { SourceKey: v.SourceKey, Pin: v.Pin });
             Assert(s.Kind === 'session', 'a session was minted');
             if (s.Kind !== 'session') return;
@@ -485,17 +485,17 @@ const checks: NamedCheck[] = [
                 const r = await forgedClient.Call(new VotingGetMyBallotOperation(), { ElectionID: w.Plain.ElectionID });
                 if (r.Success) problems.push('a forged-signature token ran GetMyBallot');
             }
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D10`,
         Name: 'D10 - a guest session cannot read identity, key, role or permission entities, nor the voting secrets',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const v = w.Plain.Voters.get(w.People[2].Label)!;
-            await Spend('session', w.Plain.Slug);
+            await spend('session', w.Plain.Slug);
             const s = await RequestGuestSession(w.Plain.Slug, { SourceKey: v.SourceKey, Pin: v.Pin });
             Assert(s.Kind === 'session', 'a session was minted');
             if (s.Kind !== 'session') return;
@@ -516,7 +516,7 @@ const checks: NamedCheck[] = [
             // The ad-hoc SQL door.
             const adhoc = await RawGraphQL<{ ExecuteAdhocQuery: { Success: boolean } }>(cred, 'query { ExecuteAdhocQuery(input: { SQL: "SELECT TOP 1 ID FROM [__mj].[User]" }) { Success ErrorMessage Results } }');
             if (adhoc.Data?.ExecuteAdhocQuery?.Success) problems.push('a guest session ran ad-hoc SQL');
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
@@ -539,14 +539,14 @@ const checks: NamedCheck[] = [
                 if (t.Status === 200 && !/javascript/.test(t.Headers.get('content-type') ?? '')) problems.push(`${path} answered 200 (${t.Headers.get('content-type')})`);
                 if (/"name"\s*:|DB_PASSWORD|MJ_API_KEY=/.test(t.Text)) problems.push(`${path} leaked a file`);
             }
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
     {
         Id: `${BUNDLE}.D12`,
         Name: 'D12 - odd paths and methods on the edge: no stack traces, no X-Powered-By, reserved words are not slugs',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const poweredBy: string[] = [];
             const probes: Array<[string, string, string]> = [
@@ -562,7 +562,7 @@ const checks: NamedCheck[] = [
                 ['POST', `/vote/${w.Plain.Slug}/info`, 'info'],
             ];
             for (const [method, path, scope] of probes) {
-                await Spend(scope, path.split('/')[2] ?? '-');
+                await spend(scope, path.split('/')[2] ?? '-');
                 const r = await RawHttp(path, { Method: method, Headers: { 'content-type': 'application/json' }, Body: method === 'GET' ? undefined : '{}' });
                 if (r.Status >= 500) problems.push(`${method} ${path}: ${r.Status}`);
                 if (r.Status === 200 && /session|element/.test(path) && !/javascript/.test(r.Headers.get('content-type') ?? '')) problems.push(`${method} ${path} answered 200`);
@@ -570,14 +570,14 @@ const checks: NamedCheck[] = [
                 if (/at .*\(.*:\d+:\d+\)|node_modules|ReferenceError|TypeError/.test(r.Text)) problems.push(`${method} ${path}: leaks internals: ${r.Text.slice(0, 100)}`);
             }
             if (poweredBy.length > 0) problems.push(`${poweredBy.length}/${probes.length} responses carry "X-Powered-By: Express" (MJServer does not call app.disable('x-powered-by')); fingerprints the stack on the public edge`);
-            Problems([...new Set(problems)]);
+            problemsHelper([...new Set(problems)]);
         },
     },
     {
         Id: `${BUNDLE}.D13`,
         Name: 'D13 - rate limiting: 429 + Retry-After past the allowance; a spoofed X-Forwarded-For buys nothing; others are unaffected',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             // Throwaway slugs: the limiter runs before the distribution lookup, so they need not exist.
             const slugA = `rl-a-${randomBytes(3).toString('hex')}`;
@@ -586,7 +586,7 @@ const checks: NamedCheck[] = [
                 prune(globalHits, Date.now());
                 await Sleep(1000);
             }
-            const bodyFor = (slug: string): string => SessionBody(slug, 'x', '1');
+            const bodyFor = (slug: string): string => sessionBody(slug, 'x', '1');
             for (let i = 0; i < 60; i++) globalHits.push(Date.now()); // book the budget this check is about to use
             const plain: RawHttpResult[] = [];
             for (let i = 0; i < 26; i++) plain.push(await RawHttp('/vote/session', { Method: 'POST', Headers: { 'content-type': 'application/json' }, Body: bodyFor(slugA) }));
@@ -617,7 +617,7 @@ const checks: NamedCheck[] = [
             // The window consumed the shared budget for this process: reset our bookkeeping.
             globalHits.length = 0;
             keyHits.clear();
-            Problems(problems);
+            problemsHelper(problems);
         },
     },
 ];

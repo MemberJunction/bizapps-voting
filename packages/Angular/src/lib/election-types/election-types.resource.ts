@@ -413,7 +413,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
 
     override async ngOnInit(): Promise<void> {
         super.ngOnInit();
-        await this.LoadCatalog();
+        await this.loadCatalog();
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
     }
@@ -453,7 +453,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
     }
 
     public async Refresh(): Promise<void> {
-        await this.LoadCatalog(true);
+        await this.loadCatalog(true);
         this.cdr.detectChanges();
     }
 
@@ -464,7 +464,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         this.navService.OpenEntityRecord(ENTITY_NAMES[section], CompositeKey.FromID(id));
     }
 
-    private async LoadCatalog(forceRefresh = false): Promise<void> {
+    private async loadCatalog(forceRefresh = false): Promise<void> {
         this.IsLoading = true;
         this.ErrorMessage = null;
         try {
@@ -472,10 +472,10 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
             await engine.Config(forceRefresh, undefined, this.ProviderToUse);
 
             const registry = ElectionTypeUIDriverRegistry.Instance;
-            this.TypeRows = engine.ElectionTypes.map((t) => this.BuildTypeRow(t, engine, registry));
-            this.TallyRows = engine.TallyMethods.map((m) => this.BuildTallyRow(m));
-            this.EligibilityRows = engine.EligibilitySourceTypes.map((s) => this.BuildEligibilityRow(s));
-            this.SignInRows = engine.VoterCredentialMethods.map((c) => this.BuildSignInRow(c));
+            this.TypeRows = engine.ElectionTypes.map((t) => this.buildTypeRow(t, engine, registry));
+            this.TallyRows = engine.TallyMethods.map((m) => this.buildTallyRow(m));
+            this.EligibilityRows = engine.EligibilitySourceTypes.map((s) => this.buildEligibilityRow(s));
+            this.SignInRows = engine.VoterCredentialMethods.map((c) => this.buildSignInRow(c));
         } catch (error) {
             LogError('[VotingElectionTypes] Failed to load catalog', undefined, error);
             this.ErrorMessage = error instanceof Error ? error.message : 'The election catalog could not be loaded.';
@@ -485,7 +485,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         }
     }
 
-    private BuildTypeRow(
+    private buildTypeRow(
         type: mjBizAppsVotingElectionTypeEntity,
         engine: VotingEngineBase,
         registry: ElectionTypeUIDriverRegistry
@@ -507,14 +507,14 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         return {
             Entity: type,
             UIDriverResolved: resolved,
-            ConfigRows: config ? this.BuildConfigRows(config, overridable) : [],
+            ConfigRows: config ? this.buildConfigRows(config, overridable) : [],
             OverridableKeys: overridable,
             ConfigError: configError,
             Expanded: false,
         };
     }
 
-    private BuildConfigRows(config: IElectionTypeConfiguration, overridable: string[]): ConfigRow[] {
+    private buildConfigRows(config: IElectionTypeConfiguration, overridable: string[]): ConfigRow[] {
         const rows: ConfigRow[] = [];
         for (const [key, value] of Object.entries(config)) {
             if (key === 'OverridableKeys' || value === undefined || value === null) {
@@ -522,7 +522,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
             }
             const row: ConfigRow = {
                 Key: key,
-                Label: this.Humanize(key),
+                Label: this.humanize(key),
                 Text: '',
                 Items: [],
                 Overridable: overridable.includes(key),
@@ -544,17 +544,17 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         return rows;
     }
 
-    private BuildTallyRow(m: mjBizAppsVotingTallyMethodEntity): LookupRow {
+    private buildTallyRow(m: mjBizAppsVotingTallyMethodEntity): LookupRow {
         const flags: string[] = [m.IsRanked ? 'Ranked ballots' : 'Unranked ballots'];
         flags.push(m.SupportsMultipleSeats ? 'Multi-seat' : 'Single seat');
-        return this.ToLookup(m.ID, m.Code, m.Name, m.Description, m.Status, m.DriverClass, flags, m.Configuration);
+        return this.toLookup(m.ID, m.Code, m.Name, m.Description, m.Status, m.DriverClass, flags, m.Configuration);
     }
 
-    private BuildEligibilityRow(s: mjBizAppsVotingEligibilitySourceTypeEntity): LookupRow {
-        return this.ToLookup(s.ID, s.Code, s.Name, s.Description, s.Status, s.DriverClass, [], s.Configuration);
+    private buildEligibilityRow(s: mjBizAppsVotingEligibilitySourceTypeEntity): LookupRow {
+        return this.toLookup(s.ID, s.Code, s.Name, s.Description, s.Status, s.DriverClass, [], s.Configuration);
     }
 
-    private BuildSignInRow(c: mjBizAppsVotingVoterCredentialMethodEntity): LookupRow {
+    private buildSignInRow(c: mjBizAppsVotingVoterCredentialMethodEntity): LookupRow {
         const flags: string[] = [];
         if (c.IsSecondFactor) {
             flags.push('Second factor');
@@ -562,10 +562,10 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         if (c.RequiresIssuance) {
             flags.push('Requires issuance');
         }
-        return this.ToLookup(c.ID, c.Code, c.Name, c.Description, c.Status, c.DriverClass, flags, c.Configuration);
+        return this.toLookup(c.ID, c.Code, c.Name, c.Description, c.Status, c.DriverClass, flags, c.Configuration);
     }
 
-    private ToLookup(
+    private toLookup(
         id: string,
         code: string,
         name: string,
@@ -583,11 +583,11 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
             Status: status,
             DriverClass: driverClass,
             Flags: flags,
-            ConfigText: this.PrettyJson(configuration),
+            ConfigText: this.prettyJson(configuration),
         };
     }
 
-    private PrettyJson(text: string | null): string {
+    private prettyJson(text: string | null): string {
         if (!text || text.trim() === '') {
             return '';
         }
@@ -598,7 +598,7 @@ export class VotingElectionTypesResourceComponent extends BaseResourceComponent 
         }
     }
 
-    private Humanize(key: string): string {
+    private humanize(key: string): string {
         return key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
     }
 

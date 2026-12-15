@@ -376,7 +376,7 @@ export class VotingExplorerBallotComponent implements OnChanges {
 
     public OnContestChanged(): void {
         if (this.ShowErrors) {
-            this.Revalidate();
+            this.revalidate();
         }
     }
 
@@ -404,14 +404,14 @@ export class VotingExplorerBallotComponent implements OnChanges {
             const unwrapped = UnwrapOperation<VotingGetMyBallotOutput>(res, 'Your ballot could not be loaded.');
             if (unwrapped.Error || !unwrapped.Output) {
                 this.ErrorMessage = unwrapped.Error;
-                this.SetStep(this.LooksLikeNoBallot(unwrapped.Error) ? 'closed' : 'error', 'Your ballot could not be loaded.');
+                this.setStep(this.looksLikeNoBallot(unwrapped.Error) ? 'closed' : 'error', 'Your ballot could not be loaded.');
                 this.cdr.detectChanges();
                 return;
             }
             const out = unwrapped.Output;
             if (!out.Style) {
                 this.ErrorMessage = out.Message ?? 'There is no ballot for you in this election.';
-                this.SetStep('closed', this.ErrorMessage);
+                this.setStep('closed', this.ErrorMessage);
                 this.cdr.detectChanges();
                 return;
             }
@@ -421,15 +421,15 @@ export class VotingExplorerBallotComponent implements OnChanges {
             this.States = NewBallotState(out.Style);
             this.IssuesByContest = new Map();
             if (out.HasVoted) {
-                this.SetStep('voted', 'You have already voted in this election.');
-                void this.LoadResults();
+                this.setStep('voted', 'You have already voted in this election.');
+                void this.loadResults();
             } else {
-                this.SetStep('ballot', `Ballot loaded: ${out.Style.ElectionName}`);
+                this.setStep('ballot', `Ballot loaded: ${out.Style.ElectionName}`);
             }
         } catch (error) {
             LogError('[VotingBallot] Failed to load ballot', undefined, error);
             this.ErrorMessage = error instanceof Error ? error.message : 'Your ballot could not be loaded.';
-            this.SetStep('error', this.ErrorMessage);
+            this.setStep('error', this.ErrorMessage);
         }
         this.cdr.detectChanges();
     }
@@ -442,22 +442,22 @@ export class VotingExplorerBallotComponent implements OnChanges {
         this.States = NewBallotState(this.Style);
         this.ShowErrors = false;
         this.IssuesByContest = new Map();
-        this.SetStep('ballot', 'Starting a new ballot to replace your earlier one.');
+        this.setStep('ballot', 'Starting a new ballot to replace your earlier one.');
     }
 
     public GoToReview(): void {
-        this.Revalidate();
+        this.revalidate();
         this.ShowErrors = true;
         if (this.TotalIssueCount > 0) {
             this.Announcement = `${this.TotalIssueCount} problems need fixing before you can review your ballot.`;
             return;
         }
         this.CastError = null;
-        this.SetStep('review', 'Review your ballot.');
+        this.setStep('review', 'Review your ballot.');
     }
 
     public BackToBallot(): void {
-        this.SetStep('ballot', 'Back to editing your ballot.');
+        this.setStep('ballot', 'Back to editing your ballot.');
     }
 
     public async Cast(): Promise<void> {
@@ -465,10 +465,10 @@ export class VotingExplorerBallotComponent implements OnChanges {
         if (!style || this.IsCasting) {
             return;
         }
-        this.Revalidate();
+        this.revalidate();
         if (this.TotalIssueCount > 0) {
             this.ShowErrors = true;
-            this.SetStep('ballot', 'Your ballot has problems to fix.');
+            this.setStep('ballot', 'Your ballot has problems to fix.');
             return;
         }
         this.IsCasting = true;
@@ -488,11 +488,11 @@ export class VotingExplorerBallotComponent implements OnChanges {
                 return;
             }
             this.ReceiptCode = unwrapped.Output.ReceiptCode ?? null;
-            this.SetStep('cast', 'Your ballot was recorded.');
+            this.setStep('cast', 'Your ballot was recorded.');
             if (this.ReceiptCode) {
                 this.BallotCast.emit(this.ReceiptCode);
             }
-            void this.LoadResults();
+            void this.loadResults();
         } catch (error) {
             LogError('[VotingBallot] Cast failed', undefined, error);
             this.CastError = error instanceof Error ? error.message : 'Your ballot could not be cast.';
@@ -502,25 +502,25 @@ export class VotingExplorerBallotComponent implements OnChanges {
         }
     }
 
-    private Revalidate(): void {
+    private revalidate(): void {
         if (!this.Style) {
             return;
         }
         this.IssuesByContest = ValidateBallot(this.Style, BuildSubmission(this.Style, this.States));
     }
 
-    private LooksLikeNoBallot(message: string | null): boolean {
+    private looksLikeNoBallot(message: string | null): boolean {
         return !!message && /not (on|in) the (voter )?roll|not eligible|no ballot|not open|has not opened|is closed|not found/i.test(message);
     }
 
-    private SetStep(step: Step, announcement: string): void {
+    private setStep(step: Step, announcement: string): void {
         this.CurrentStep = step;
         this.Announcement = announcement;
         // Move focus to the new step's heading so screen-reader and keyboard users land at the top of it.
         setTimeout(() => this.headingRef?.nativeElement.focus());
     }
 
-    private async LoadResults(): Promise<void> {
+    private async loadResults(): Promise<void> {
         const style = this.Style;
         if (!style) {
             return;
@@ -535,7 +535,7 @@ export class VotingExplorerBallotComponent implements OnChanges {
             }
             this.Results = unwrapped.Output;
             this.ResultViews = (unwrapped.Output.Contests ?? []).map((outcome) => ({
-                Meta: this.MetaFor(style, outcome.ContestID),
+                Meta: this.metaFor(style, outcome.ContestID),
                 Outcome: outcome,
             }));
         } catch (error) {
@@ -547,7 +547,7 @@ export class VotingExplorerBallotComponent implements OnChanges {
         }
     }
 
-    private MetaFor(style: VotingBallotStyle, contestId: string): ContestResultMeta {
+    private metaFor(style: VotingBallotStyle, contestId: string): ContestResultMeta {
         const contest = style.Contests.find((c) => c.ContestID.toLowerCase() === contestId.toLowerCase());
         const labels: Record<string, string> = {};
         for (const o of contest?.Options ?? []) {

@@ -75,14 +75,14 @@ export const WORLD_PERSONA_MEMBERS: readonly PersonaKey[] = ['member1', 'member2
 
 // ---- data files -----------------------------------------------------------------------------------------------
 
-function DataDir(): string {
+function dataDir(): string {
     const here = dirname(fileURLToPath(import.meta.url)); // src/world or dist/world
     const beside = join(here, 'data');
     return existsSync(beside) ? beside : resolve(here, '../../src/world/data');
 }
 
-function ReadCsv(file: string): Array<Record<string, string>> {
-    const text = readFileSync(join(DataDir(), file), 'utf8').replace(/^﻿/, '');
+function readCsv(file: string): Array<Record<string, string>> {
+    const text = readFileSync(join(dataDir(), file), 'utf8').replace(/^﻿/, '');
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     const headers = lines[0].split(',').map((h) => h.trim());
     return lines.slice(1).map((line) => {
@@ -92,7 +92,7 @@ function ReadCsv(file: string): Array<Record<string, string>> {
 }
 
 export function ReadWorldPeople(): WorldPerson[] {
-    return ReadCsv('people.csv').map((r) => ({
+    return readCsv('people.csv').map((r) => ({
         Key: r.Key,
         FirstName: r.FirstName,
         LastName: r.LastName,
@@ -104,11 +104,11 @@ export function ReadWorldPeople(): WorldPerson[] {
 }
 
 export function ReadWorldOrganizations(): WorldOrganization[] {
-    return ReadCsv('organizations.csv').map((r) => ({ Name: r.Name, Parent: r.Parent, OrganizationType: r.OrganizationType }));
+    return readCsv('organizations.csv').map((r) => ({ Name: r.Name, Parent: r.Parent, OrganizationType: r.OrganizationType }));
 }
 
 export function ReadWorldElections(): WorldElectionDef[] {
-    return JSON.parse(readFileSync(join(DataDir(), 'elections.json'), 'utf8')) as WorldElectionDef[];
+    return JSON.parse(readFileSync(join(dataDir(), 'elections.json'), 'utf8')) as WorldElectionDef[];
 }
 
 /** The roll of a world election as CSV voter specs (persona members vote with their API keys). */
@@ -136,13 +136,13 @@ function lit(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
 }
 
-async function IdByName(client: WireClient, entity: string, name: string): Promise<string> {
+async function idByName(client: WireClient, entity: string, name: string): Promise<string> {
     const res = await client.RunView<{ ID: string }>({ EntityName: entity, ExtraFilter: `Name = ${lit(name)}`, Fields: ['ID'], ResultType: 'simple' });
     if (!res.Success || res.Results.length === 0) throw new Error(`${entity} "${name}" is not in the database (it is looked up, never created by the world)`);
     return res.Results[0].ID;
 }
 
-async function SaveOrThrow(entity: { Save(): Promise<boolean>; LatestResult?: { CompleteMessage?: string } | null }, what: string): Promise<void> {
+async function saveOrThrow(entity: { Save(): Promise<boolean>; LatestResult?: { CompleteMessage?: string } | null }, what: string): Promise<void> {
     if (!(await entity.Save())) throw new Error(`world: saving ${what} failed: ${entity.LatestResult?.CompleteMessage ?? 'unknown'}`);
 }
 
@@ -168,10 +168,10 @@ export async function LoadVotingWorld(cast: WireCast): Promise<WorldReport> {
         const org = await system.NewEntity<mjBizAppsCommonOrganizationEntity>(ORGANIZATIONS);
         org.NewRecord();
         org.Name = o.Name;
-        org.OrganizationTypeID = await IdByName(system, ORGANIZATION_TYPES, o.OrganizationType);
+        org.OrganizationTypeID = await idByName(system, ORGANIZATION_TYPES, o.OrganizationType);
         org.ParentID = o.Parent ? (orgIDs.get(o.Parent) ?? null) : null;
         org.Status = 'Active';
-        await SaveOrThrow(org, `organization ${o.Name}`);
+        await saveOrThrow(org, `organization ${o.Name}`);
         orgIDs.set(o.Name, org.ID);
         report.Organizations.Created++;
     }
@@ -196,13 +196,13 @@ export async function LoadVotingWorld(cast: WireCast): Promise<WorldReport> {
         person.LastName = p.LastName;
         person.Email = p.Email;
         person.Status = 'Active';
-        await SaveOrThrow(person, `person ${p.Email}`);
+        await saveOrThrow(person, `person ${p.Email}`);
         personIDs.set(p.Email, person.ID);
         report.People.Created++;
     }
 
     // memberships: Person --Member--> Organization (the world people and the persona members)
-    const memberTypeID = await IdByName(system, RELATIONSHIP_TYPES, 'Member');
+    const memberTypeID = await idByName(system, RELATIONSHIP_TYPES, 'Member');
     const memberships: Array<{ PersonID: string; OrganizationID: string }> = [
         ...people.map((p) => ({ PersonID: personIDs.get(p.Email) as string, OrganizationID: orgIDs.get(p.Organization) as string })),
         ...WORLD_PERSONA_MEMBERS.map((key) => ({ PersonID: cast.Record(key).PersonID as string, OrganizationID: orgIDs.get('Northern Chapter') as string })),
@@ -225,7 +225,7 @@ export async function LoadVotingWorld(cast: WireCast): Promise<WorldReport> {
         rel.FromPersonID = m.PersonID;
         rel.ToOrganizationID = m.OrganizationID;
         rel.Status = 'Active';
-        await SaveOrThrow(rel, `membership ${m.PersonID}`);
+        await saveOrThrow(rel, `membership ${m.PersonID}`);
         report.Memberships.Created++;
     }
 

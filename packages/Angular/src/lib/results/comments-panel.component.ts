@@ -225,7 +225,7 @@ export class CommentsPanelComponent implements OnChanges {
             });
             if (!commentRes.Success) throw new Error(commentRes.ErrorMessage || 'Comments could not be loaded.');
             const comments = commentRes.Results;
-            const { Resolutions: resolutions, Commenters: commenters } = await this.LoadResolutionsAndCommenters(rv, comments);
+            const { Resolutions: resolutions, Commenters: commenters } = await this.loadResolutionsAndCommenters(rv, comments);
             if (this.ElectionID !== electionId) return;
             this.Groups = contests
                 .map((c) => ({
@@ -251,7 +251,7 @@ export class CommentsPanelComponent implements OnChanges {
     }
 
     /** Batches Comment Resolutions and Participations in a single RunViews call, then resolves voter names. */
-    private async LoadResolutionsAndCommenters(
+    private async loadResolutionsAndCommenters(
         rv: RunView,
         comments: CommentRow[]
     ): Promise<{ Resolutions: Map<string, ResolutionRow>; Commenters: Map<string, string> }> {

@@ -233,7 +233,7 @@ export class DistributionEditorComponent implements OnChanges {
 
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['Distribution']) {
-            this.LoadForm();
+            this.loadForm();
         }
     }
 
@@ -272,7 +272,7 @@ export class DistributionEditorComponent implements OnChanges {
                 return;
             }
         }
-        this.Errors = await this.Validate();
+        this.Errors = await this.validate();
         if (Object.values(this.Errors).some((e) => !!e)) {
             return;
         }
@@ -307,7 +307,7 @@ export class DistributionEditorComponent implements OnChanges {
         }
     }
 
-    private LoadForm(): void {
+    private loadForm(): void {
         const d = this.Distribution;
         this.Errors = {};
         this.SaveError = null;
@@ -325,7 +325,7 @@ export class DistributionEditorComponent implements OnChanges {
         };
     }
 
-    private async Validate(): Promise<FieldErrors> {
+    private async validate(): Promise<FieldErrors> {
         const errors: FieldErrors = {};
         if (!this.Form.Name.trim()) {
             errors.Name = 'A name is required.';
@@ -333,7 +333,7 @@ export class DistributionEditorComponent implements OnChanges {
         const slugError = ValidateSlug(this.Form.Slug.trim());
         if (slugError) {
             errors.Slug = slugError;
-        } else if (await this.SlugTaken(this.Form.Slug.trim())) {
+        } else if (await this.slugTaken(this.Form.Slug.trim())) {
             errors.Slug = 'Another distribution already uses this slug. Slugs are unique across all elections.';
         }
         if (!this.Form.DefaultLanguage.trim()) {
@@ -351,7 +351,7 @@ export class DistributionEditorComponent implements OnChanges {
         return errors;
     }
 
-    private async SlugTaken(slug: string): Promise<boolean> {
+    private async slugTaken(slug: string): Promise<boolean> {
         if (!this.Provider) {
             return false;
         }
