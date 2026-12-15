@@ -11364,32 +11364,32 @@ BEGIN
   );
   p_SkillID_0b0f0093fe03 := '54443353-1654-45BD-9274-C5B173F4E95E';
   p_Status_0b0f0093fe03 := 'Active';
-  p_AllowMetadataSyncUpdate_0b0f0093fe03 := 1
-IF @AgentID_0b0f0093fe03 IS NOT NULL
-BEGIN;
-  IF NOT EXISTS (SELECT 1 FROM __mj."AIAgentSkill" WHERE "ID" = p_ID_0b0f0093fe03) THEN
-    IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = '__mj' AND p.proname = 'spCreateAIAgentSkill' AND p.pronargs = 1 AND p.proargtypes[0] = 'jsonb'::regtype) THEN
-      PERFORM __mj."spCreateAIAgentSkill"(p_data := jsonb_build_object(
-    'ID', p_ID_0b0f0093fe03,
-    'AgentID', p_AgentID_0b0f0093fe03,
-    'SkillID', p_SkillID_0b0f0093fe03,
-    'Status', p_Status_0b0f0093fe03,
-    'AllowMetadataSyncUpdate', p_AllowMetadataSyncUpdate_0b0f0093fe03
-  ));
+  p_AllowMetadataSyncUpdate_0b0f0093fe03 := TRUE;
+  IF p_AgentID_0b0f0093fe03 IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM __mj."AIAgentSkill" WHERE "ID" = p_ID_0b0f0093fe03) THEN
+      IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = '__mj' AND p.proname = 'spCreateAIAgentSkill' AND p.pronargs = 1 AND p.proargtypes[0] = 'jsonb'::regtype) THEN
+        PERFORM __mj."spCreateAIAgentSkill"(p_data := jsonb_build_object(
+      'ID', p_ID_0b0f0093fe03,
+      'AgentID', p_AgentID_0b0f0093fe03,
+      'SkillID', p_SkillID_0b0f0093fe03,
+      'Status', p_Status_0b0f0093fe03,
+      'AllowMetadataSyncUpdate', p_AllowMetadataSyncUpdate_0b0f0093fe03
+    ));
+      ELSE
+        PERFORM __mj."spCreateAIAgentSkill"(p_ID := p_ID_0b0f0093fe03, p_AgentID := p_AgentID_0b0f0093fe03, p_SkillID := p_SkillID_0b0f0093fe03, p_Status := p_Status_0b0f0093fe03, p_AllowMetadataSyncUpdate := p_AllowMetadataSyncUpdate_0b0f0093fe03);
+      END IF;
     ELSE
-      PERFORM __mj."spCreateAIAgentSkill"(p_ID := p_ID_0b0f0093fe03, p_AgentID := p_AgentID_0b0f0093fe03, p_SkillID := p_SkillID_0b0f0093fe03, p_Status := p_Status_0b0f0093fe03, p_AllowMetadataSyncUpdate := p_AllowMetadataSyncUpdate_0b0f0093fe03);
-    END IF;
-  ELSE
-    IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = '__mj' AND p.proname = 'spUpdateAIAgentSkill' AND p.pronargs = 1 AND p.proargtypes[0] = 'jsonb'::regtype) THEN
-      PERFORM __mj."spUpdateAIAgentSkill"(p_data := jsonb_build_object(
-    'ID', p_ID_0b0f0093fe03,
-    'AgentID', p_AgentID_0b0f0093fe03,
-    'SkillID', p_SkillID_0b0f0093fe03,
-    'Status', p_Status_0b0f0093fe03,
-    'AllowMetadataSyncUpdate', @AllowMetadataSyncUpdate_0b0f0093fe03   END
-  ));
-    ELSE
-      PERFORM __mj."spUpdateAIAgentSkill"(p_ID := p_ID_0b0f0093fe03, p_AgentID := p_AgentID_0b0f0093fe03, p_SkillID := p_SkillID_0b0f0093fe03, p_Status := p_Status_0b0f0093fe03, p_AllowMetadataSyncUpdate := @AllowMetadataSyncUpdate_0b0f0093fe03   END);
+      IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = '__mj' AND p.proname = 'spUpdateAIAgentSkill' AND p.pronargs = 1 AND p.proargtypes[0] = 'jsonb'::regtype) THEN
+        PERFORM __mj."spUpdateAIAgentSkill"(p_data := jsonb_build_object(
+      'ID', p_ID_0b0f0093fe03,
+      'AgentID', p_AgentID_0b0f0093fe03,
+      'SkillID', p_SkillID_0b0f0093fe03,
+      'Status', p_Status_0b0f0093fe03,
+      'AllowMetadataSyncUpdate', p_AllowMetadataSyncUpdate_0b0f0093fe03
+    ));
+      ELSE
+        PERFORM __mj."spUpdateAIAgentSkill"(p_ID := p_ID_0b0f0093fe03, p_AgentID := p_AgentID_0b0f0093fe03, p_SkillID := p_SkillID_0b0f0093fe03, p_Status := p_Status_0b0f0093fe03, p_AllowMetadataSyncUpdate := p_AllowMetadataSyncUpdate_0b0f0093fe03);
+      END IF;
     END IF;
   END IF;
 END $mj$;
