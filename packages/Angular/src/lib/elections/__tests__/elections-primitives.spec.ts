@@ -293,15 +293,15 @@ describe('Elections Primitives Adoption', () => {
         }
     });
 
-    it('declares @memberjunction/ui-primitives-core and @memberjunction/ng-dashboard-viewer with caret pins and enforces token/icon rules', () => {
+    it('declares @memberjunction/ui-primitives-core and @memberjunction/ng-dashboard-viewer on the 6.3 line and enforces token/icon rules', () => {
         const pkg = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8')) as {
             peerDependencies?: Record<string, string>;
             devDependencies?: Record<string, string>;
         };
-        expect(pkg.peerDependencies?.['@memberjunction/ui-primitives-core']).toBe('^6.3.0-edge.1');
-        expect(pkg.peerDependencies?.['@memberjunction/ng-dashboard-viewer']).toBe('^6.3.0-edge.1');
-        expect(pkg.devDependencies?.['@memberjunction/ui-primitives-core']).toBe('^6.3.0-edge.1');
-        expect(pkg.devDependencies?.['@memberjunction/ng-dashboard-viewer']).toBe('^6.3.0-edge.1');
+        expect(pkg.peerDependencies?.['@memberjunction/ui-primitives-core']).toBe('>=6.3.0-edge.4 <6.4.0');
+        expect(pkg.peerDependencies?.['@memberjunction/ng-dashboard-viewer']).toBe('>=6.3.0-edge.4 <6.4.0');
+        expect(pkg.devDependencies?.['@memberjunction/ui-primitives-core']).toBe('6.3.0-edge.4');
+        expect(pkg.devDependencies?.['@memberjunction/ng-dashboard-viewer']).toBe('6.3.0-edge.4');
 
         for (const filePath of [ELECTIONS_RESOURCE_PATH, OVERVIEW_TAB_PATH, TURNOUT_TAB_PATH, WIZARD_PATH]) {
             const source = readFileSync(filePath, 'utf8');

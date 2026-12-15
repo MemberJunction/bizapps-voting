@@ -177,8 +177,9 @@ jobs:
       # the summary used to print "## Released vX.Y.Z" anyway. The fix would sit on `main`, never
       # reach a consumer, and nothing would be red.
       #
-      # So capture what actually happened. `changeset publish` prints a "New tag:" line per
-      # published package; zero of them means zero packages shipped.
+      # So capture what actually happened. Changesets CLI v3 prints a "Successfully published:"
+      # block listing one "pkg@version" line per published package (CLI v2 printed "🦋 New tag:"
+      # lines); zero published packages means nothing shipped.
       # `--tag` always, even for `latest`: without it npm moves `latest` to whatever was published
       # last, so an older line's patch would become what every new install gets.
       - name: Publish to npm
@@ -188,7 +189,30 @@ jobs:
         run: |
           set -o pipefail
           pnpm exec changeset publish --tag "$DIST_TAG" 2>&1 | tee /tmp/publish.log
-          PUBLISHED=$(grep -c '^ *🦋 *New tag:' /tmp/publish.log || true)
+          PUBLISHED=$(node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync("/tmp/publish.log", "utf8");
+            const clean = raw.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
+            const lines = clean.split(/\r?\n/);
+            // Changesets CLI v3 prints "Successfully published:" followed by one "pkg@version" line per package.
+            let v3Count = 0;
+            let inPublished = false;
+            for (const line of lines) {
+              if (!inPublished) {
+                if (line.includes("Successfully published:")) inPublished = true;
+                continue;
+              }
+              const trimmed = line.replace(/^[\s│◇◒◐◓◑]+/, "").trim();
+              if (/^(@[^/\s]+\/)?[^@\s]+@\S+$/.test(trimmed)) {
+                v3Count++;
+              } else if (trimmed.length > 0) {
+                inPublished = false;
+              }
+            }
+            // Fallback for Changesets CLI v2 ("🦋  New tag:  pkg@version").
+            const v2Count = lines.filter((l) => /^\s*🦋\s*New tag:/.test(l)).length;
+            process.stdout.write(String(v3Count || v2Count));
+          ')
           echo "count=$PUBLISHED" >> "$GITHUB_OUTPUT"
           echo "Packages published: $PUBLISHED"
 
@@ -327,20 +351,15 @@ jobs:
           fi
           echo "Back-merge: $PR_URL" >> "$GITHUB_STEP_SUMMARY"
 
-      # `next` never versions, so nothing there consumes changesets. Each one travels to a line with
-      # its backport and is consumed by that line's release; this removes the copies on `next` that
-      # this release consumed, so `.changeset/` on `next` holds only what no line has released yet
-      # (edge-only work, and fixes nobody backported). At the next cut, what remains is that line's
-      # first release. A changeset backported to two lines is released once on each line; the
-      # first release to consume it removes it here, and the second finds nothing to remove.
+      # When `next` is not itself a releasing line, nothing there consumes changesets; each one
+      # travels to a line with its backport and is consumed by that line's release, so this step
+      # removes consumed copies from `next`.
       #
-      # "Consumed" = the file was added somewhere in this release's history and is gone now. A
-      # changeset that never reached this line is never in its history, so it stays.
-      #
-      # Red on failure for the same reason as the back-merge: npm already has the release, and a
-      # stale changeset on `next` would be released a second time at the next cut.
+      # When `next` IS an active releasing line (e.g. MJ 6.3 direct-from-next), `next` consumes
+      # its own changesets through the `main -> next` back-merge, and an LTS patch release (e.g.
+      # `lts/6.2`) MUST NOT delete backported changesets from `next` before `next` releases them.
       - name: Remove this release's changesets from next
-        if: steps.tag.outputs.released == 'true'
+        if: steps.tag.outputs.released == 'true' && needs.resolve.outputs.back_merge != 'next'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION: ${{ steps.tag.outputs.version }}
@@ -348,6 +367,17 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags origin next
+          if node -e '
+            const { execFileSync } = require("child_process");
+            const raw = execFileSync("git", ["show", "origin/next:release-lines.json"], { encoding: "utf8" });
+            const reg = JSON.parse(raw);
+            const nextReleases = Object.values(reg.lines || {}).some((l) => l && l.branch === "next" && (l.status === "open" || l.status === "lts"));
+            process.exit(nextReleases ? 0 : 1);
+          '; then
+            echo "Skipping next changeset cleanup: origin/next is an active releasing line and consumes its own changesets via back-merge."
+            echo "Next cleanup: skipped (next is an active releasing line)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           CONSUMED=()
           while IFS= read -r f; do
             case "$f" in *.md) ;; *) continue ;; esac
