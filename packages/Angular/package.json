@@ -1,0 +1,66 @@
+{
+  "name": "@mj-biz-apps/voting-ng",
+  "version": "7.0.0",
+  "type": "module",
+  "description": "Client bootstrap package - Angular components loaded by MJExplorer via the generated open-app bootstrap import. TODO(template): rename.",
+  "main": "dist/public-api.js",
+  "files": [
+    "/dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "types": "dist/public-api.d.ts",
+  "scripts": {
+    "build": "ngc",
+    "test": "vitest run --passWithNoTests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MemberJunction/bizapps-voting"
+  },
+  "license": "BUSL-1.1",
+  "dependencies": {
+    "@mj-biz-apps/voting-entities": "7.0.0",
+    "@mj-biz-apps/voting-ng-widgets": "7.0.0",
+    "@mj-biz-apps/voting-engine-base": "7.0.0"
+  },
+  "peerDependencies": {
+    "@angular/common": "^21.2.22",
+    "@angular/core": "^21.2.22",
+    "@angular/forms": "^21.2.22",
+    "@memberjunction/core-entities": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/global": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-base-forms": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-dashboard-viewer": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-entity-viewer": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-link-directives": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-shared": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/core": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-base-types": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/graphql-dataprovider": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-ui-components": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ng-shared-generic": ">=6.3.0-edge.4 <6.4.0",
+    "@memberjunction/ui-primitives-core": ">=6.3.0-edge.4 <6.4.0"
+  },
+  "devDependencies": {
+    "@angular/compiler": "21.2.22",
+    "@angular/compiler-cli": "21.2.22",
+    "@angular/platform-browser": "21.2.22",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18",
+    "@memberjunction/core": "6.3.0-edge.4",
+    "@memberjunction/core-entities": "6.3.0-edge.4",
+    "@memberjunction/global": "6.3.0-edge.4",
+    "@memberjunction/ng-base-forms": "6.3.0-edge.4",
+    "@memberjunction/ng-dashboard-viewer": "6.3.0-edge.4",
+    "@memberjunction/ng-entity-viewer": "6.3.0-edge.4",
+    "@memberjunction/ng-link-directives": "6.3.0-edge.4",
+    "@memberjunction/ng-shared": "6.3.0-edge.4",
+    "@memberjunction/ng-base-types": "6.3.0-edge.4",
+    "@memberjunction/graphql-dataprovider": "6.3.0-edge.4",
+    "@memberjunction/ng-ui-components": "6.3.0-edge.4",
+    "@memberjunction/ng-shared-generic": "6.3.0-edge.4",
+    "@memberjunction/ui-primitives-core": "6.3.0-edge.4"
+  }
+}

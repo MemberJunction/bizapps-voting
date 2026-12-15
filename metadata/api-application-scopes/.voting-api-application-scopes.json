@@ -1,0 +1,56 @@
+[
+  {
+    "_comments": [
+      "THE MJAPI CEILING FOR THE VOTING SCOPES. An API key's scopes are intersected with what its application allows, so a scope with no application row is refused on every key. Include on every resource (`*`), as MJ grants its own scopes; which keys carry them is the host's choice."
+    ],
+    "fields": {
+      "ApplicationID": "@lookup:MJ: API Applications.Name=MJAPI",
+      "ScopeID": "@lookup:MJ: API Scopes.FullPath=voting:vote",
+      "ResourcePattern": "*",
+      "PatternType": "Include",
+      "IsDeny": false,
+      "Priority": 0
+    },
+    "primaryKey": {
+      "ID": "86F1934F-5D3B-40FB-A9A8-6A2CE0EABFF2"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:24.877Z",
+      "checksum": "8d68ab3b298299ebc49d9719e7531eee4f43f14b374927fedad23d0e39bb50ef"
+    }
+  },
+  {
+    "fields": {
+      "ApplicationID": "@lookup:MJ: API Applications.Name=MJAPI",
+      "ScopeID": "@lookup:MJ: API Scopes.FullPath=voting:admin",
+      "ResourcePattern": "*",
+      "PatternType": "Include",
+      "IsDeny": false,
+      "Priority": 0
+    },
+    "primaryKey": {
+      "ID": "576D0246-4162-4729-A563-71784458D9A9"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:24.892Z",
+      "checksum": "049e0b99e9637671c9c8d5536d2578e3ee33c2ddaa00ce78d822fc8499417550"
+    }
+  },
+  {
+    "fields": {
+      "ApplicationID": "@lookup:MJ: API Applications.Name=MJAPI",
+      "ScopeID": "@lookup:MJ: API Scopes.FullPath=voting:trustee",
+      "ResourcePattern": "*",
+      "PatternType": "Include",
+      "IsDeny": false,
+      "Priority": 0
+    },
+    "primaryKey": {
+      "ID": "ED903D20-53C1-41A0-94C9-C68AA8633E90"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:24.909Z",
+      "checksum": "a046584ccd96328d60c61a86777f678f3f9b9c0c41cf554736d3cca84b83dc97"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "fields": {
+      "Name": "Voting Election Scheduler",
+      "Description": "Opens Ready elections whose OpensAt has arrived and closes Open elections whose ClosesAt has passed. Idempotent.",
+      "DriverClass": "ElectionSchedulerJob",
+      "DomainRunEntity": null,
+      "DomainRunEntityFKey": null,
+      "NotificationsAvailable": true
+    },
+    "primaryKey": {
+      "ID": "29C0C27E-8797-4104-A0D3-B30E8947766F"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.908Z",
+      "checksum": "0f1ba11fd9877a06d3d7e6de54be97cff72ccc4d8d102b861e75e02e3b42a6f2"
+    }
+  }
+]
