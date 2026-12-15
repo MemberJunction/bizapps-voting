@@ -15,11 +15,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "6F95FD05-3177-4786-B4CD-FE3AF0790A2E"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.998Z",
+      "checksum": "dd272ddbed79795e2f20fa955cfd9cad7bdf14fa934fadcfaac43f5aff818bb5"
     }
   },
   {
@@ -38,11 +41,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "055334A1-39DF-4784-97F7-D19D83B594C0"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.018Z",
+      "checksum": "56fa99c431b697516536fd13bfb150c1b2248170d3a4e4f244d5e4c07176305c"
     }
   },
   {
@@ -61,11 +67,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "90747209-08ED-4D34-A68A-C353A8B77FB4"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.035Z",
+      "checksum": "b7a63838a064687b5c737457acaa0495e7e63e8d98f6d67af9a1d331e1ba8426"
     }
   },
   {
@@ -84,11 +93,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "0D0DD9CB-E1B1-4D08-8672-6613DD166785"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.053Z",
+      "checksum": "2653d970f5ce50e84ecb42ce884b877af62e4fee3d0ea83ec6a06829eb37195f"
     }
   },
   {
@@ -107,11 +119,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "2831B6C4-5C22-4CDF-AE9C-277EDB056482"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.068Z",
+      "checksum": "265589d38b9f2c4087dea82baf23d53e7a72e1a24c28db6b36f70ce928e5e91d"
     }
   },
   {
@@ -130,11 +145,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "EF18C529-4BB4-4AE9-A976-8C2E93FC7197"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.084Z",
+      "checksum": "91a451ccbbf7b0382689d92b87a58ad6b83c30bf060bdeb32ed40c415ec53df8"
     }
   },
   {
@@ -153,11 +171,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": true
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "BA7FC3D1-018F-486E-9E06-58659801EA29"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.102Z",
+      "checksum": "b8f53a82e1191fe81dc6f5b65c7922ae20cc72836f97df0239a5bc10b527b3aa"
     }
   },
   {
@@ -176,11 +197,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "AF4E3BF0-29F3-4402-9BC7-4B2B83EB7392"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.119Z",
+      "checksum": "dcdedbe05547f96b67ca67bff1ce2b3f85e2f72810c188b375f2fef0f9160c7a"
     }
   },
   {
@@ -199,11 +223,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "D595BEA3-8223-4782-8D31-FEF0438C14F5"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.138Z",
+      "checksum": "c9e346a4e8f19020b73a0beeac9863dc1005c3e00b79cc63e35edf09b5d30274"
     }
   },
   {
@@ -222,11 +249,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "3E5D1422-CC15-42DE-95A7-532807D574A8"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.158Z",
+      "checksum": "2a28229867684ac6382d3f63a0788d160651c09a3d76769693ed6d4f2ea8bcd6"
     }
   },
   {
@@ -245,11 +275,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "51105223-CC52-4277-B58A-601AC28010BE"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.176Z",
+      "checksum": "4f32964809db20e57a4c34f2928278a91d272cb76f7122a93bc3f5ad243dc4e5"
     }
   },
   {
@@ -268,11 +301,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "F6E38711-5621-423E-B028-8E70E1FDA897"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.192Z",
+      "checksum": "a91f9482e32151a40c7f3e131e960545a63df80075428f66d2aab261f741f680"
     }
   },
   {
@@ -291,11 +327,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "65111F39-9CA3-422E-BCA3-C2F8E514F78B"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.211Z",
+      "checksum": "84cf3e9f41da1d7884c7d0f06a026ebdc82fbbcc71c490dfd631a89852073a4d"
     }
   },
   {
@@ -314,11 +353,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "214BE1FD-2CA5-4CD3-A59F-1E0A30FEA023"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.228Z",
+      "checksum": "6229c4db367794f8c8dd8822af13ad05dc920ece6bdee87c2c69d994c5d687fd"
     }
   },
   {
@@ -337,11 +379,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "3075BC53-6ED6-4190-8D6F-F7C2F0394426"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.244Z",
+      "checksum": "41214f564be0e151f04a15b914b5b9eb0c7f4654c6835260b0e4a07efb66c0e5"
     }
   },
   {
@@ -360,11 +405,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "F1AB39C9-F3FD-4C4F-B6BE-C0AA06C38A52"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.261Z",
+      "checksum": "dfc7a5b527677caf42401079b81000c8f368f97a535817689d98d54ba8c31915"
     }
   },
   {
@@ -383,11 +431,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "2D55122C-476D-4AFC-BE39-AF6C01823B3A"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.275Z",
+      "checksum": "97f90399da6899b562e03503a8d19b1d5f6a80d169b5bed4ee83b49df070d9e6"
     }
   },
   {
@@ -406,11 +457,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "4A8016F8-DF93-4ED7-87AE-5EEC716A2C1B"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.290Z",
+      "checksum": "fc3f2df1556aa2f3ba623d0d3b8b47201ade0625cd8d516e80a0f7fe509b3483"
     }
   },
   {
@@ -429,11 +483,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "1BA4BA60-D251-424B-8ED7-53B552E6CD07"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.306Z",
+      "checksum": "77efea6afa0088f140b96da2b8cb2c7c9e014b8d391621030119fcdb3d7e81e8"
     }
   },
   {
@@ -452,11 +509,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "651AD346-5225-4AEB-933E-5D17CB4EBB80"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.320Z",
+      "checksum": "41913747f4fec0d5666f261f843572c90d986e18de6ff5c12d0a3b9f7381e2a3"
     }
   },
   {
@@ -475,11 +535,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "64A77479-987A-461D-AE9A-B0838E407254"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.334Z",
+      "checksum": "864163df80cae68ab1af3f86213472efbd6820eb1137e8029c5a65780df7d2a4"
     }
   },
   {
@@ -498,11 +561,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "E96E95BF-A82A-459A-8E41-96EE429F6476"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.350Z",
+      "checksum": "27693e2286b1679e3ff2c72647d755bc01f7ba002c2c6b440b2f15aad8282d5b"
     }
   },
   {
@@ -521,11 +587,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "779E637E-EB8A-4E23-971F-B38ED8C0E0A9"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.365Z",
+      "checksum": "a869d6b6322222516f767e51f6cf5e76ed3fde5e44e5a1a0bed545bd3935d4d0"
     }
   },
   {
@@ -544,11 +613,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "77A9F7C3-C914-4C25-A1A5-167A1CB69F4C"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.379Z",
+      "checksum": "b4c1ed82a14d7fe48d3b9c9332b9213760c0e6cc5da3c61723a2b1fcb103b30c"
     }
   },
   {
@@ -567,11 +639,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "D84BEBE1-F182-4EC6-9A18-4EA4800E99C6"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.396Z",
+      "checksum": "60468d487eeda5f148fdc89e6f67a740da825862be455883fd8994f25f2819eb"
     }
   },
   {
@@ -590,11 +665,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "A21E82F4-5F19-4F2F-99E5-2647A029447B"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.412Z",
+      "checksum": "b497dffc02ce90812e121f7c31fe9962e4fe5bfae3ff4ebdf3bf8919cbbcc3ca"
     }
   },
   {
@@ -613,11 +691,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "54EF54E6-E3FE-4F72-8973-8FEE3AF81C82"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.428Z",
+      "checksum": "3b9596f318cd5d9f25908550cf92b2d572b8c1af03763b70b4f6112f7c3001b7"
     }
   },
   {
@@ -636,11 +717,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "3AA3A0FC-04A3-409C-B268-673A77CB05B7"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.446Z",
+      "checksum": "853ce4dcd8b0f858e061e11a253e26bdd4e2b0ae54d1a5e5f731e97f582500f9"
     }
   },
   {
@@ -659,11 +743,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "2A0ED65D-04BE-4723-8A9D-34384A6FD54F"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.462Z",
+      "checksum": "587fd44a1b5ecf24c4b0a242f8c670fc9405e7d11fc476b21013d5f6252bbdbb"
     }
   },
   {
@@ -682,11 +769,14 @@
       "RequiresSystemUser": false,
       "GenerationType": "Manual",
       "CodeApprovalStatus": "Approved",
-      "Status": "Active",
-      "AllowScopedPrincipal": false
+      "Status": "Active"
     },
     "primaryKey": {
       "ID": "761F1A40-F0B1-48E3-BFBF-587AD3C7C6BB"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:27.478Z",
+      "checksum": "de9c4fe71ba5133476d4bd335c1b1ba1d039ab93214b1b1f921b8faca2ff9fa2"
     }
   }
 ]

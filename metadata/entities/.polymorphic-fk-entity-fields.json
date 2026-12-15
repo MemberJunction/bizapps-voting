@@ -14,6 +14,10 @@
           },
           "primaryKey": {
             "ID": "@lookup:MJ: Entity Fields.EntityID=@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Anchors&Name=RecordID"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:26.347Z",
+            "checksum": "8c1529516623f71e9a9a7d4b0c8c294e92f021530c2a466407618e135135f525"
           }
         }
       ]

@@ -14,14 +14,28 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": true,
-        "AllowedContestKinds": ["Motion"],
+        "AllowedContestKinds": [
+          "Motion"
+        ],
         "DefaultTallyMethodCode": "majority",
-        "AllowedCredentialMethodCodes": ["mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast", "AllowRevote", "AllowedCredentialMethodCodes"]
+        "AllowedCredentialMethodCodes": [
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast",
+          "AllowRevote",
+          "AllowedCredentialMethodCodes"
+        ]
       }
     },
     "primaryKey": {
       "ID": "CEE4DA95-96CA-4F92-9965-0281EDCD105C"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.782Z",
+      "checksum": "38777da3791d7aad9c37cc9e9f4af44fc14d10f9f45fdf595830b495c0fceb1a"
     }
   },
   {
@@ -39,14 +53,29 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": false,
-        "AllowedContestKinds": ["Office"],
+        "AllowedContestKinds": [
+          "Office"
+        ],
         "DefaultTallyMethodCode": "plurality",
-        "AllowedCredentialMethodCodes": ["emailed-link", "host-assertion", "sso", "mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "emailed-link",
+          "host-assertion",
+          "sso",
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "2BD100E4-474E-46C4-8137-7DA3416FA26E"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.798Z",
+      "checksum": "4d722b55433434c6e0ae82d8ff19314561eb9422cf62cf3861d392e179af7044"
     }
   },
   {
@@ -64,14 +93,29 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": false,
-        "AllowedContestKinds": ["Office"],
+        "AllowedContestKinds": [
+          "Office"
+        ],
         "DefaultTallyMethodCode": "plurality",
-        "AllowedCredentialMethodCodes": ["emailed-link", "host-assertion", "sso", "mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "emailed-link",
+          "host-assertion",
+          "sso",
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "AB2D85D9-7549-4EE3-A73B-07ECEC9D8811"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.810Z",
+      "checksum": "0d00e01af37108d3046b9e26d2378c401153b6aac3914be1f1b40ba6ce6e4a19"
     }
   },
   {
@@ -89,14 +133,29 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": false,
-        "AllowedContestKinds": ["Amendment"],
+        "AllowedContestKinds": [
+          "Amendment"
+        ],
         "DefaultTallyMethodCode": "majority",
-        "AllowedCredentialMethodCodes": ["emailed-link", "host-assertion", "sso", "mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "emailed-link",
+          "host-assertion",
+          "sso",
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "A02B97DE-5704-4850-9EBB-2C55EF4BA6EE"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.823Z",
+      "checksum": "8a5ebab30fc95747478edaa73f228a2a0702cda1e1883c00ef79235f93035a06"
     }
   },
   {
@@ -114,14 +173,29 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": false,
-        "AllowedContestKinds": ["Question"],
+        "AllowedContestKinds": [
+          "Question"
+        ],
         "DefaultTallyMethodCode": "majority",
-        "AllowedCredentialMethodCodes": ["emailed-link", "host-assertion", "sso", "mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "emailed-link",
+          "host-assertion",
+          "sso",
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "F8D267FE-34F9-42F2-BC77-CF6AAF1AB6DD"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.834Z",
+      "checksum": "7414f2c568d4a753e8f87e4681a3a7a13cc6e46a3a86babccfc0ff42ac0a39ae"
     }
   },
   {
@@ -139,14 +213,29 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Voters",
         "AllowRevote": false,
-        "AllowedContestKinds": ["Question"],
+        "AllowedContestKinds": [
+          "Question"
+        ],
         "DefaultTallyMethodCode": "majority",
-        "AllowedCredentialMethodCodes": ["emailed-link", "host-assertion", "sso", "mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "emailed-link",
+          "host-assertion",
+          "sso",
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "5293DADB-5B66-4DF7-ACA9-53AAC6DEAEA3"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.847Z",
+      "checksum": "853e9d26d79551987ed181542504f6f86e8f5d2622523aff154de4968926c435"
     }
   },
   {
@@ -165,14 +254,30 @@
         "ResultsAudience": "Voters",
         "ResultsMinCast": 5,
         "AllowRevote": true,
-        "AllowedContestKinds": ["Motion", "Question"],
+        "AllowedContestKinds": [
+          "Motion",
+          "Question"
+        ],
         "DefaultTallyMethodCode": "plurality",
-        "AllowedCredentialMethodCodes": ["mj-session", "emailed-link"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast", "AllowRevote", "AllowedCredentialMethodCodes"]
+        "AllowedCredentialMethodCodes": [
+          "mj-session",
+          "emailed-link"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast",
+          "AllowRevote",
+          "AllowedCredentialMethodCodes"
+        ]
       }
     },
     "primaryKey": {
       "ID": "1E56BA8E-3B12-4B3B-B121-DCFCF60C3016"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.860Z",
+      "checksum": "6fc0385f8bb6a3f9463879318bc9d6839321db68e6806155c8bbbbca3813fc31"
     }
   },
   {
@@ -190,14 +295,26 @@
         "ResultsTiming": "AfterClose",
         "ResultsAudience": "Public",
         "AllowRevote": false,
-        "AllowedContestKinds": ["StandardsItem"],
+        "AllowedContestKinds": [
+          "StandardsItem"
+        ],
         "DefaultTallyMethodCode": "majority",
-        "AllowedCredentialMethodCodes": ["mj-session"],
-        "OverridableKeys": ["ResultsTiming", "ResultsAudience", "ResultsMinCast"]
+        "AllowedCredentialMethodCodes": [
+          "mj-session"
+        ],
+        "OverridableKeys": [
+          "ResultsTiming",
+          "ResultsAudience",
+          "ResultsMinCast"
+        ]
       }
     },
     "primaryKey": {
       "ID": "95C64849-04E4-47F9-8E69-0388C928F451"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:26.877Z",
+      "checksum": "dd44ec6906c4a6117fd603485d669a253fb4920166088f908ebc978da7d83698"
     }
   }
 ]

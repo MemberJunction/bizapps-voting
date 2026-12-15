@@ -17,7 +17,11 @@
       "(codegen/additional-schema-info.json AutoAddPermissions: false); MJ's permission check has no system-user",
       "bypass, so the engines' system user needs a role. 'Voting Ballot Engine' is held only by the system user",
       "(metadata/user-roles). Deletes are never granted: ballots are never deleted."
-    ]
+    ],
+    "sync": {
+      "lastModified": "2026-12-15T21:01:23.168Z",
+      "checksum": "4a6be3831cb9415cc7ad274070edfc2207d98f1d6c3f3294dc41266eee8d1981"
+    }
   },
   {
     "fields": {
@@ -31,6 +35,10 @@
     },
     "primaryKey": {
       "ID": "E2EB7E46-A4F4-444A-B010-6759CC2E350E"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:23.189Z",
+      "checksum": "cced5079907eb900c6a47abff86d52e3a50d381f0d6db68c9da4958dc61885bb"
     }
   },
   {
@@ -45,6 +53,10 @@
     },
     "primaryKey": {
       "ID": "518A1BCF-D0C1-4170-BAD4-A246DF798F39"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:23.205Z",
+      "checksum": "a2423abddf1ae948369e080104dcdb9253dd37d4c8ee15169682e3258372969f"
     }
   },
   {
@@ -59,6 +71,10 @@
     },
     "primaryKey": {
       "ID": "A3E131BC-6919-4D9E-8226-3C9025014A36"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:23.217Z",
+      "checksum": "c5cbd6deaca8a57c9be07eff2b59c4f54cc54ab1e206818d467d2c0f756a6b76"
     }
   }
 ]
