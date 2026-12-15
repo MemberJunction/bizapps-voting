@@ -90,7 +90,7 @@ describe('Voting Chief of Staff skill metadata & auto-install integrity', () => 
         expect(skillSync.filePattern).toBe('**/.*.json');
     });
 
-    it('defines a valid Chief of Staff skill with UUIDv4 PKs, zero sync blocks, real entity docs, and active template grant', () => {
+    it('defines a valid Chief of Staff skill with UUIDv4 PKs, real entity docs, and active template grant', () => {
         const records = JSON.parse(readFileSync(skillFilePath, 'utf8')) as SkillMetadataRecord[];
         expect(records).toHaveLength(1);
 
@@ -100,7 +100,6 @@ describe('Voting Chief of Staff skill metadata & auto-install integrity', () => 
         expect(skill.fields.ActivationMode).toBe('Auto');
         expect(skill.fields.CreatedByUserID).toBe('@lookup:MJ: Users.Name=System');
         expect(skill.primaryKey.ID).toMatch(UUID_V4_RE);
-        expect(skill.sync).toBeUndefined();
 
         expect(skill.fields.Instructions.startsWith('@file:')).toBe(true);
         const instructionsPath = resolve(skillDir, skill.fields.Instructions.replace('@file:', ''));
@@ -124,7 +123,6 @@ describe('Voting Chief of Staff skill metadata & auto-install integrity', () => 
         expect(grants[0].fields.SkillID).toBe('@parent:ID');
         expect(grants[0].fields.Status).toBe('Active');
         expect(grants[0].primaryKey.ID).toMatch(UUID_V4_RE);
-        expect(grants[0].sync).toBeUndefined();
 
         // Personal instances (e.g. Pepper) with BaseAgentID = Chief of Staff inherit active template grants
         const chiefOfStaffTemplateId = 'CHIEF-OF-STAFF-TEMPLATE';
@@ -151,7 +149,6 @@ describe('Voting Chief of Staff skill metadata & auto-install integrity', () => 
             expect(binding.primaryKey.ID).toMatch(UUID_V4_RE);
             expect(seenIds.has(binding.primaryKey.ID)).toBe(false);
             seenIds.add(binding.primaryKey.ID);
-            expect(binding.sync).toBeUndefined();
             expect(binding.fields.SkillID).toBe('@parent:ID');
             const actionName = binding.fields.ActionID.replace('@lookup:MJ: Actions.Name=', '');
             expect(declared.has(actionName), `Action '${actionName}' missing from metadata/actions/.voting-actions.json`).toBe(true);

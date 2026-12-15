@@ -22,7 +22,11 @@
             "Description": "Election name"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440001"
+            "ID": "550E8400-E29B-41D4-A716-446655440001"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.445Z",
+            "checksum": "02e02cfd19590f64df2fd98109ccfa64c9d17479d785cdb9b63fb872aa1e45e1"
           }
         },
         {
@@ -36,7 +40,11 @@
             "Description": "Text of the motion/resolution"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440002"
+            "ID": "550E8400-E29B-41D4-A716-446655440002"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.460Z",
+            "checksum": "7a8092bb2cdbf93b7df297955603ab71d404ecf151eeeaa4490905381443b77b"
           }
         },
         {
@@ -50,7 +58,11 @@
             "Description": "Entity to link this election to (nullable)"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440003"
+            "ID": "550E8400-E29B-41D4-A716-446655440003"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.477Z",
+            "checksum": "7a5f910537214ee221cafb69630aa47fa35194ae2cf408fffc0bf1f066b351ed"
           }
         },
         {
@@ -64,7 +76,11 @@
             "Description": "Record ID in anchor entity (nullable)"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440004"
+            "ID": "550E8400-E29B-41D4-A716-446655440004"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.491Z",
+            "checksum": "9b18d22c6fe04d6d524671d016eb1ae8f3f660dc6089a7547fc4c2239d3fb1ee"
           }
         },
         {
@@ -78,7 +94,11 @@
             "Description": "Code of the eligibility source type"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440005"
+            "ID": "550E8400-E29B-41D4-A716-446655440005"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.506Z",
+            "checksum": "96673fef4b59c18befd5a687060a54a960016647526f0e10893265a0d2b103ab"
           }
         },
         {
@@ -92,7 +112,11 @@
             "Description": "JSON settings for the eligibility source"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440006"
+            "ID": "550E8400-E29B-41D4-A716-446655440006"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.521Z",
+            "checksum": "3570abdb47cd6e924964159a2484a9ccfdd4ce3e61cbe3df14ba7421bf351901"
           }
         },
         {
@@ -106,7 +130,11 @@
             "Description": "ISO 8601 timestamp when voting closes"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440007"
+            "ID": "550E8400-E29B-41D4-A716-446655440007"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.539Z",
+            "checksum": "e8c4336bf2943aa8fdc81c6bc3bfe925a2141e222958a831da4cf1b017aa9b06"
           }
         },
         {
@@ -120,7 +148,11 @@
             "Description": "Threshold for passing (defaults to Majority)"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440008"
+            "ID": "550E8400-E29B-41D4-A716-446655440008"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.555Z",
+            "checksum": "efa0fb2e46a6a7b2634bc19e76b3d39e97eb37d32d1ba289266e942969e4656e"
           }
         },
         {
@@ -134,7 +166,11 @@
             "Description": "Code for election type (defaults to motion)"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440009"
+            "ID": "550E8400-E29B-41D4-A716-446655440009"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.569Z",
+            "checksum": "a62cfa4de508d37b168e941542f4c6980af7f2652d2856ae5035e90937814f3a"
           }
         },
         {
@@ -148,13 +184,21 @@
             "Description": "ID of created election"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-44665544000a"
+            "ID": "550E8400-E29B-41D4-A716-44665544000A"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.584Z",
+            "checksum": "9e27d67d7589bbfa82a5f6581e3872d85fee1da0cba1f913b3cf09b34c53842d"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440010"
+      "ID": "550E8400-E29B-41D4-A716-446655440010"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.316Z",
+      "checksum": "2bbc35808ae0c5b27cf83a2c1637dd944eebcebf8fdfafb4628e40a4867cd9b8"
     }
   },
   {
@@ -180,7 +224,11 @@
             "Description": "ID of the election to open"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440011"
+            "ID": "550E8400-E29B-41D4-A716-446655440011"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.599Z",
+            "checksum": "d8d34fe8f4b61e8612be29fa9fcbc910db4d482b88d26a248ae3e6817f6228f6"
           }
         },
         {
@@ -195,12 +243,20 @@
           },
           "primaryKey": {
             "ID": "D3980B31-F0DA-4038-A8EF-B5BB428467FD"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.614Z",
+            "checksum": "e512eb8dd971913d267db9bef327752bdb27ce1abc8b4664d233b674be9fbd8f"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440012"
+      "ID": "550E8400-E29B-41D4-A716-446655440012"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.335Z",
+      "checksum": "5ebdeaf87b89f1e6462d9e3ea599b727b6a1c257a880e8d3f680ccf6c41d397e"
     }
   },
   {
@@ -226,7 +282,11 @@
             "Description": "ID of the election to close"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440013"
+            "ID": "550E8400-E29B-41D4-A716-446655440013"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.627Z",
+            "checksum": "e73a141383cc0591bf8f2f3efea333202f9606fe72c688c394f9f3d1126e8baa"
           }
         },
         {
@@ -241,12 +301,20 @@
           },
           "primaryKey": {
             "ID": "A96B77FF-69B4-45C4-B57A-1930CC7276DF"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.639Z",
+            "checksum": "e512eb8dd971913d267db9bef327752bdb27ce1abc8b4664d233b674be9fbd8f"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440014"
+      "ID": "550E8400-E29B-41D4-A716-446655440014"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.354Z",
+      "checksum": "49ce3a0f22af4c9bf612df77cff8c53fcc29e24fa98b20947d903588cc05b921"
     }
   },
   {
@@ -272,7 +340,11 @@
             "Description": "ID of the election"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440015"
+            "ID": "550E8400-E29B-41D4-A716-446655440015"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.653Z",
+            "checksum": "b124869a4f661df1c8ac1e85131b66d7cc1c4658659942b8189dbc21b8aedac4"
           }
         },
         {
@@ -286,7 +358,11 @@
             "Description": "Total eligible voters"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440016"
+            "ID": "550E8400-E29B-41D4-A716-446655440016"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.668Z",
+            "checksum": "2b1fe2243462a9a0832eb4758948c02823e6bb5793832c44ba9921b5c51f1d51"
           }
         },
         {
@@ -300,7 +376,11 @@
             "Description": "Number of votes cast"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440017"
+            "ID": "550E8400-E29B-41D4-A716-446655440017"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.683Z",
+            "checksum": "021db302d3ce3805df4dba831da6bc5d4b862b04e5d30b9b0a4dbb6e94442b1e"
           }
         },
         {
@@ -314,7 +394,11 @@
             "Description": "Percentage of eligible voters who voted"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440018"
+            "ID": "550E8400-E29B-41D4-A716-446655440018"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.699Z",
+            "checksum": "614ca956c06fef00f712f6d56ffb2d660d94c0a67a38574a6cc80868ef541a49"
           }
         },
         {
@@ -329,6 +413,10 @@
           },
           "primaryKey": {
             "ID": "F6E3A4A8-CF93-4FEE-B343-0F0D5A6C42DF"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.715Z",
+            "checksum": "6a85a01e982709a8f5a727adfdf333e8e92e55b04e2705676c8b6a300f6cbdaf"
           }
         },
         {
@@ -343,12 +431,20 @@
           },
           "primaryKey": {
             "ID": "23718E67-44FC-47E8-89BA-4D8DE42501C5"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.730Z",
+            "checksum": "389e76780b745fa80ed2eb4f4c65ec233adf0a4d86a57d6f2ccea4b01cd377de"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440019"
+      "ID": "550E8400-E29B-41D4-A716-446655440019"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.369Z",
+      "checksum": "abf7fde822744b26053b73eaf0c39013956f1a4cdfa0faf2d36ac8a1153ffd6c"
     }
   },
   {
@@ -374,7 +470,11 @@
             "Description": "ID of the election"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-44665544001a"
+            "ID": "550E8400-E29B-41D4-A716-44665544001A"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.743Z",
+            "checksum": "b124869a4f661df1c8ac1e85131b66d7cc1c4658659942b8189dbc21b8aedac4"
           }
         },
         {
@@ -388,7 +488,11 @@
             "Description": "JSON-serialized election results"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-44665544001f"
+            "ID": "550E8400-E29B-41D4-A716-44665544001F"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.757Z",
+            "checksum": "8d519e36a42919cc30b8ed38b486f76a44069012fbabb843a7746d48db07464a"
           }
         },
         {
@@ -403,6 +507,10 @@
           },
           "primaryKey": {
             "ID": "77EE2629-4C41-4293-BDC2-383489B2A3C0"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.774Z",
+            "checksum": "1d239b02a4b9603171a09197a78484dc3ca1ac00607a14478f7df5768072fd71"
           }
         },
         {
@@ -417,6 +525,10 @@
           },
           "primaryKey": {
             "ID": "B10106D5-4B1C-42B7-B7E4-5086565F56B7"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.788Z",
+            "checksum": "b57ba1886af827e2834c9a2568a59a3aa91d0a6f332340207847ed3dd917a64b"
           }
         },
         {
@@ -431,12 +543,20 @@
           },
           "primaryKey": {
             "ID": "39499FCF-E8AF-4705-A5C4-E0683681A8C7"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.803Z",
+            "checksum": "e77d314cb60402e0954aaf71c06dcb295c4ebb89ceaa255c465482535ff85c09"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440020"
+      "ID": "550E8400-E29B-41D4-A716-446655440020"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.384Z",
+      "checksum": "e9e8ce7e9535dd55f11cd22e61465f5686338d8deec2e7e4445130ce07415da1"
     }
   },
   {
@@ -462,7 +582,11 @@
             "Description": "ID of the closed election"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440021"
+            "ID": "550E8400-E29B-41D4-A716-446655440021"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.816Z",
+            "checksum": "9a51945916e22e5144ce847c924ff22d33c27f885d1730560dcd9a41731eeb4f"
           }
         },
         {
@@ -476,7 +600,11 @@
             "Description": "Optional seed for tie-breaking randomization"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440022"
+            "ID": "550E8400-E29B-41D4-A716-446655440022"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.833Z",
+            "checksum": "469f4c7f72fa4d15da1642621007cd950dd72c18902314478150f118fe1b0008"
           }
         },
         {
@@ -490,7 +618,11 @@
             "Description": "Election status after tally"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440023"
+            "ID": "550E8400-E29B-41D4-A716-446655440023"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.846Z",
+            "checksum": "5fc4b21638bcaed970bd913e0e5d3ec54008250f95d0e5c372085944854043fd"
           }
         },
         {
@@ -504,13 +636,21 @@
             "Description": "JSON-serialized contest outcomes"
           },
           "primaryKey": {
-            "ID": "550e8400-e29b-41d4-a716-446655440024"
+            "ID": "550E8400-E29B-41D4-A716-446655440024"
+          },
+          "sync": {
+            "lastModified": "2026-12-15T21:01:25.861Z",
+            "checksum": "ad2150e3f586897238d6cbb63a72e62705d2dc964f30caff5a9dfa6989d6387c"
           }
         }
       ]
     },
     "primaryKey": {
-      "ID": "550e8400-e29b-41d4-a716-446655440025"
+      "ID": "550E8400-E29B-41D4-A716-446655440025"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:01:25.401Z",
+      "checksum": "390ae8b5fd2dba574a0a6b7c14e8783bd3ca49fc3af6f95d4dec6d6a56712573"
     }
   }
 ]

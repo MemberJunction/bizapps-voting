@@ -14,7 +14,6 @@ import type {
     mjBizAppsVotingVoterCredentialMethodEntity,
 } from '@mj-biz-apps/voting-entities';
 import { PermissionConstrainedError } from '@memberjunction/core';
-import { ElectionSubtypeDirectory } from '@mj-biz-apps/voting-entities';
 import { VotingEngineBase } from '../VotingEngineBase.js';
 import type { IElectionTypeConfiguration } from '@mj-biz-apps/voting-entities/contracts';
 

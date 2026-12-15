@@ -64,6 +64,14 @@ runs:
           else
             mode=published
           fi
+          # When `next` itself is an active releasing line in release-lines.json (e.g. MJ 6.3
+          # direct-from-next), build against the committed lockfile (published mode) so CI tests
+          # the exact MJ and sibling versions the line pins rather than unreleased MJ next HEAD.
+          if [ "$mode" = next ] && [ -f release-lines.json ]; then
+            if node -e 'const r = JSON.parse(require("fs").readFileSync("release-lines.json","utf8")); process.exit(Object.values(r.lines || {}).some((l) => l && l.branch === "next" && (l.status === "open" || l.status === "lts")) ? 0 : 1);'; then
+              mode=published
+            fi
+          fi
         fi
         case "$mode" in next|published) ;; *) echo "::error::ci-install: unknown mode '$mode'"; exit 1 ;; esac
         echo "mode=$mode" >> "$GITHUB_OUTPUT"
