@@ -279,7 +279,7 @@ const SECRECY_TEXT: Record<string, string> = {
             .abstain { margin: 0; color: var(--mj-text-secondary); }
             .comment { margin: 0.5rem 0 0; color: var(--mj-text-secondary); font-size: 0.9rem; }
             .receipt-code { margin: 0.25rem 0; }
-            .receipt-code code { font-size: 1.25rem; letter-spacing: 0.08em; padding: 0.35rem 0.75rem; background: var(--mj-bg-surface-sunken); border-radius: 6px; color: var(--mj-text-primary); user-select: all; }
+            .receipt-code code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-size: 1.25rem; letter-spacing: 0.08em; padding: 0.35rem 0.75rem; background: var(--mj-bg-surface-sunken); border-radius: 6px; color: var(--mj-text-primary); user-select: all; }
             .results h3 { margin: 0 0 0.5rem; color: var(--mj-text-primary); font-size: 1.05rem; }
             .result-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem; }
             .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

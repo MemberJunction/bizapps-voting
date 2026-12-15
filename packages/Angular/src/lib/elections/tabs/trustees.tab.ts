@@ -183,9 +183,10 @@ const PEOPLE_ENTITY = 'MJ_BizApps_Common: People';
         ELECTION_COMMON_STYLES,
         `
             .search-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-            .search-row .input { flex: 1; min-width: 12rem; width: auto; }
+            .search-row .input { flex: 1; min-width: min(12rem, 100%); width: auto; max-width: 100%; }
             .people { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
-            .people li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-subtle); border-radius: 6px; background: var(--mj-bg-surface-card); }
+            .people li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-subtle); border-radius: 6px; background: var(--mj-bg-surface-card); }
+            .people li > span { min-width: 0; overflow-wrap: anywhere; }
             .threshold { max-width: 14rem; margin-top: 0.75rem; }
         `,
     ],

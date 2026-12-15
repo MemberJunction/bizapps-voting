@@ -54,8 +54,9 @@ import {
   `,
   styles: [
     `
-      .step { display: grid; gap: var(--mj-space-3, 0.75rem); max-width: 40rem; }
-      label { display: grid; gap: var(--mj-space-1, 0.25rem); }
+      .step { display: grid; gap: var(--mj-space-3, 0.75rem); max-width: 40rem; min-width: 0; }
+      label { display: grid; gap: var(--mj-space-1, 0.25rem); min-width: 0; }
+      input, select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
     `,
   ],
 })

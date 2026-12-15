@@ -57,13 +57,13 @@ import { IsReceiptCode, VotingVerifyReceiptOperation, type VotingVerifyReceiptOu
     `,
     styles: [
         `
-            :host { display: block; }
+            :host { display: block; min-width: 0; }
             .verify { background: var(--mj-bg-surface); border: 1px solid var(--mj-border-default); border-radius: 10px; padding: 1rem 1.25rem; }
             h3 { margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--mj-text-primary); }
             h3 i { color: var(--mj-brand-primary); margin-right: 0.35rem; }
             .hint { margin: 0 0 0.75rem; color: var(--mj-text-secondary); font-size: 0.9rem; }
             .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-            .input { flex: 1; min-width: 14rem; padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font-family: monospace; letter-spacing: 0.05em; text-transform: uppercase; }
+            .input { flex: 1; min-width: min(14rem, 100%); max-width: 100%; box-sizing: border-box; padding: 0.45rem 0.65rem; border: 1px solid var(--mj-border-default); border-radius: 6px; background: var(--mj-bg-surface); color: var(--mj-text-primary); font-family: monospace; letter-spacing: 0.05em; text-transform: uppercase; }
             .input:focus-visible { outline: 2px solid var(--mj-border-focus); outline-offset: 1px; }
             .input[aria-invalid='true'] { border-color: var(--mj-status-error); }
             .status { margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; display: flex; gap: 0.5rem; align-items: center; }

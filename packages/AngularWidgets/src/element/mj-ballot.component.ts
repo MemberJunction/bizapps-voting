@@ -580,6 +580,12 @@ const DEFAULT_STRINGS: BallotStrings = {
       }
     }
 
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
     .ballot-container {
       max-width: 600px;
       margin: 0 auto;
@@ -674,6 +680,7 @@ const DEFAULT_STRINGS: BallotStrings = {
       display: flex;
       align-items: flex-start;
       gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .option input {
@@ -701,6 +708,8 @@ const DEFAULT_STRINGS: BallotStrings = {
     .write-in {
       margin-top: 0.5rem;
       margin-left: 1.5rem;
+      flex: 1 0 calc(100% - 1.5rem);
+      max-width: calc(100% - 1.5rem);
     }
 
     .write-in input {
@@ -789,6 +798,14 @@ const DEFAULT_STRINGS: BallotStrings = {
       display: block;
       margin-bottom: 0.25rem;
       font-weight: 500;
+    }
+
+    .add-selection select,
+    .comment-fieldset select,
+    .comment-fieldset input,
+    .comment-fieldset textarea {
+      width: 100%;
+      max-width: 100%;
     }
 
     .comment-input textarea {
@@ -881,7 +898,10 @@ const DEFAULT_STRINGS: BallotStrings = {
       background-color: var(--color-bg);
       border-radius: 8px;
       padding: 2rem;
+      width: 100%;
       max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
     }
 
@@ -936,6 +956,7 @@ const DEFAULT_STRINGS: BallotStrings = {
       font-weight: bold;
       margin: 0.5rem 0;
       letter-spacing: 0.1em;
+      overflow-wrap: anywhere;
     }
 
     .btn-copy {
@@ -1065,6 +1086,15 @@ const DEFAULT_STRINGS: BallotStrings = {
 
       .review-content {
         padding: 1rem;
+      }
+
+      .ballot-receipt {
+        padding: 1rem;
+      }
+
+      .receipt-code code {
+        font-size: 1rem;
+        letter-spacing: 0.05em;
       }
     }
   `,

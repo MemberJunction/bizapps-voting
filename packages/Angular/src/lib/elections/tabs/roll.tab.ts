@@ -327,15 +327,16 @@ const PEOPLE_ENTITY = 'MJ_BizApps_Common: People';
         ELECTION_COMMON_STYLES,
         `
             .search-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-            .search-row .input { flex: 1; min-width: 12rem; width: auto; }
-            .search-row .status-select { flex: 0 0 auto; }
+            .search-row .input { flex: 1; min-width: min(12rem, 100%); width: auto; max-width: 100%; }
+            .search-row .status-select { flex: 0 1 auto; max-width: 100%; }
             .list-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
             .list-head h3 { margin: 0; color: var(--mj-text-primary); font-size: 1.05rem; }
             .people { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
-            .people li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-subtle); border-radius: 6px; background: var(--mj-bg-surface-card); }
+            .people li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.4rem 0.6rem; border: 1px solid var(--mj-border-subtle); border-radius: 6px; background: var(--mj-bg-surface-card); }
+            .people li > span { min-width: 0; overflow-wrap: anywhere; }
             .add-form { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--mj-border-subtle); }
             .action-row td { background: var(--mj-bg-surface-card); }
-            .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 0.75rem; color: var(--mj-text-secondary); }
+            .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; color: var(--mj-text-secondary); }
         `,
     ],
 })
