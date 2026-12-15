@@ -1387,6 +1387,10 @@
     },
     "primaryKey": {
       "ID": "1AFBA443-AD9A-43B5-8BF7-E1928185694D"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.882Z",
+      "checksum": "f1745312a451d7c753ba634c8242af8e94edc676a13f2069c6a63bf94cfe4ce5"
     }
   },
   {
@@ -1401,6 +1405,10 @@
     },
     "primaryKey": {
       "ID": "0D441464-6441-4616-BCFC-BDA8E8BDD713"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.895Z",
+      "checksum": "3ebf4039b71c3bd065ff9fada19c5c0fd3e5edf48d9cf620c9b05013523e9e54"
     }
   },
   {
@@ -1415,6 +1423,10 @@
     },
     "primaryKey": {
       "ID": "87AD5E26-454C-44BE-97EF-F069FAC07097"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.909Z",
+      "checksum": "d86c853014ecd217b5a1c1f27966c2302df535aa72e75d7e59361c0bf2423389"
     }
   },
   {
@@ -1429,6 +1441,10 @@
     },
     "primaryKey": {
       "ID": "4F8C284C-4228-4485-9304-B7B3F84BFDFC"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.924Z",
+      "checksum": "06a78b5af18855c8aa375bcf4c81de65b5a7ef90f5a528651fd0db8364df4cef"
     }
   },
   {
@@ -1443,6 +1459,10 @@
     },
     "primaryKey": {
       "ID": "74E057D6-D7B1-4D85-A766-D4F6AFB907BE"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.940Z",
+      "checksum": "c12b658a527eab69ca70f5d70de5afe3f319eea6f238bb21c135c01339ac3d38"
     }
   },
   {
@@ -1457,6 +1477,10 @@
     },
     "primaryKey": {
       "ID": "2154E059-6C6A-4B17-A0AC-8ABF6477E579"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.953Z",
+      "checksum": "811bda2067c9c1fdc75cf4f2f7f8ac37b58cd5027b504f58283ba54c48002cd0"
     }
   },
   {
@@ -1471,6 +1495,10 @@
     },
     "primaryKey": {
       "ID": "166A66C3-63AF-4F87-82B5-DA21F9DF17D5"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.968Z",
+      "checksum": "e6c671dc69a8914b84c189da95439a0a2940ef8b53bc28f2d0c6317494126118"
     }
   },
   {
@@ -1485,6 +1513,10 @@
     },
     "primaryKey": {
       "ID": "268D7DF3-ECA2-4E33-95AE-36C8FE66D6A9"
+    },
+    "sync": {
+      "lastModified": "2026-12-15T21:30:44.986Z",
+      "checksum": "2acb3c53f696d3be54408799ab370096bab5f5c5c085b42cf875183f6560b020"
     }
   }
 ]
