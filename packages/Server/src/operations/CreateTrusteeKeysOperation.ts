@@ -47,6 +47,11 @@ export class CreateTrusteeKeysOperation extends VotingCreateTrusteeKeysOperation
         }
     }
 
+    /** Not a voter operation: MJ refuses scoped or anonymous magic-link (guest ballot) sessions before it runs. */
+    public override get DisallowMagicLinkScope(): boolean {
+        return true;
+    }
+
     protected async Authorize(input: VotingCreateTrusteeKeysInput, user: UserInfo): Promise<boolean> {
         return VotingAuthorization.IsAdministrator(user);
     }

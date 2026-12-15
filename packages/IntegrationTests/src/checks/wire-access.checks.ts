@@ -169,7 +169,8 @@ type OpExpectation = { Outcome: 'FORBIDDEN' } | { Outcome: 'RUNS'; Roll?: 'on' |
 function ExpectedOp(op: OpSpec, column: Column): OpExpectation {
     const guest = column === 'guest-own' || column === 'guest-other';
     if (guest) {
-        if (op.Gate === 'voter' && op.Key === 'Voting.SubmitNomination') return { Outcome: 'RUNS' }; // a ballot session passes Authorize; the contest's election is checked inside
+        // The matrix names a contest that does not exist, and Authorize holds a guest to the election of the contest it names.
+        if (op.Gate === 'voter' && op.Key === 'Voting.SubmitNomination') return { Outcome: 'FORBIDDEN' };
         if (op.Gate !== 'voter') return { Outcome: 'FORBIDDEN' };
         return column === 'guest-own' ? { Outcome: 'RUNS', Roll: op.RollChecked ? 'on' : undefined } : { Outcome: 'FORBIDDEN' };
     }

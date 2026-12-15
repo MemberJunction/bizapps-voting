@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import type { UserInfo } from '@memberjunction/core';
+import type { IMetadataProvider, RemoteOpServerContext, UserInfo } from '@memberjunction/core';
 
 // @memberjunction/server loads the whole API server configuration at import time; nothing under test needs it.
 vi.mock('@memberjunction/server', () => ({
@@ -18,7 +18,13 @@ vi.mock('@memberjunction/server', () => ({
     configInfo: {},
 }));
 
-import { GuestMayAccessElection } from '../shared/index.js';
+// The contest a guest nominates in is read as the system user, so the user cache must hold one.
+vi.mock('@memberjunction/generic-database-provider', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@memberjunction/generic-database-provider')>()),
+    UserCache: { Instance: { GetSystemUser: () => ({ ID: 'system-user-id', Name: 'System' }) } },
+}));
+
+import { GuestMayAccessElection, VotingAuthorization } from '../shared/index.js';
 import { SubmitNominationOperation } from '../operations/SubmitNominationOperation.js';
 import { GetResultsOperation } from '../operations/GetResultsOperation.js';
 import { VerifyReceiptOperation } from '../operations/VerifyReceiptOperation.js';
@@ -146,13 +152,73 @@ describe('Remote Operations — Authorization', () => {
                 expect(await op['Authorize'](input, guestFor('E2:V1'))).toBe(false);
             }
         });
-        it('SubmitNomination: a guest needs a well-formed ballot-session scope (election is checked once the contest is loaded)', async () => {
-            const op = new SubmitNominationOperation();
+        describe('SubmitNomination', () => {
             const input = { ContestID: 'C1', NomineePersonID: 'P1' };
-            expect(await op['Authorize'](input, guestFor('E1:V1'))).toBe(true);
-            expect(await op['Authorize'](input, guestFor('garbage'))).toBe(false);
-            expect(await op['Authorize'](input, guestFor('E1:V1', 'Other'))).toBe(false);
-            expect(await op['Authorize'](input, createUser())).toBe(true);
+            /** A server context whose provider knows one contest, C1, in election E1, and records who read it. */
+            function contextWithContest(): { context: RemoteOpServerContext; readAs: Array<string | undefined> } {
+                const readAs: Array<string | undefined> = [];
+                const provider = {
+                    GetEntityObject: async (_entity: string, contextUser?: UserInfo) => {
+                        readAs.push(contextUser?.ID);
+                        const contest = { ElectionID: '', Load: async (id: string) => { contest.ElectionID = 'E1'; return id === 'C1'; } };
+                        return contest;
+                    },
+                } as unknown as IMetadataProvider;
+                const context = { provider, user: createUser(), emitProgress: () => undefined } as RemoteOpServerContext;
+                return { context, readAs };
+            }
+
+            it('admits a guest whose session is for the election the contest belongs to, reading the contest as the system user', async () => {
+                const { context, readAs } = contextWithContest();
+                expect(await new SubmitNominationOperation()['Authorize'](input, guestFor('E1:V1'), context)).toBe(true);
+                expect(readAs).toEqual(['system-user-id']);
+            });
+            it('refuses a guest whose session is for another election', async () => {
+                const { context } = contextWithContest();
+                expect(await new SubmitNominationOperation()['Authorize'](input, guestFor('E2:V1'), context)).toBe(false);
+            });
+            it('refuses a guest naming a contest that does not exist', async () => {
+                const { context } = contextWithContest();
+                expect(await new SubmitNominationOperation()['Authorize']({ ContestID: 'C9', NomineePersonID: 'P1' }, guestFor('E1:V1'), context)).toBe(false);
+            });
+            it('refuses a guest with a malformed or foreign scope without reading the contest', async () => {
+                const { context, readAs } = contextWithContest();
+                expect(await new SubmitNominationOperation()['Authorize'](input, guestFor('garbage'), context)).toBe(false);
+                expect(await new SubmitNominationOperation()['Authorize'](input, guestFor('E1:V1', 'Other'), context)).toBe(false);
+                expect(readAs).toEqual([]);
+            });
+            it('refuses a guest when there is no server context to read the contest with', async () => {
+                expect(await new SubmitNominationOperation()['Authorize'](input, guestFor('E1:V1'))).toBe(false);
+            });
+            it('passes a signed-in user (the roll check follows when the voter is resolved)', async () => {
+                expect(await new SubmitNominationOperation()['Authorize'](input, createUser())).toBe(true);
+            });
+        });
+    });
+
+    describe('A magic-link session is never an administrator or an inspector', () => {
+        const roles = [{ Role: 'Voting Administrator' }, { Role: 'Election Inspector' }];
+        it('a signed-in holder of the roles is one', () => {
+            const user = createUser({ UserRoles: roles });
+            expect(VotingAuthorization.IsAdministrator(user)).toBe(true);
+            expect(VotingAuthorization.IsInspector(user)).toBe(true);
+        });
+        it('the same user on an anonymous magic link is not', () => {
+            const user = createUser({ UserRoles: roles, IsMagicLinkAnonymous: true });
+            expect(VotingAuthorization.IsAdministrator(user)).toBe(false);
+            expect(VotingAuthorization.IsInspector(user)).toBe(false);
+        });
+        it('the same user on a magic link scoped to one resource is not', () => {
+            for (const scope of [{ ResourceType: 'VotingBallotSession', ResourceID: 'E1:V1' }, { ResourceType: 'Dashboard' }, { ResourceID: 'R1' }]) {
+                const user = createUser({ UserRoles: roles, MagicLinkScope: scope });
+                expect(VotingAuthorization.IsAdministrator(user)).toBe(false);
+                expect(VotingAuthorization.IsInspector(user)).toBe(false);
+            }
+        });
+        it('an administrator operation refuses the scoped session in its own Authorize step', async () => {
+            const user = createUser({ UserRoles: roles, MagicLinkScope: { ResourceType: 'Dashboard', ResourceID: 'R1' } });
+            const input = { ElectionTypeCode: 'motion', Name: 'Test Election', EligibilitySource: { Code: 'entity-query' }, Contests: [] };
+            expect(await new CreateElectionOperation()['Authorize'](input, user)).toBe(false);
         });
     });
 
