@@ -455,7 +455,7 @@ export abstract class BaseVotingWidgetComponent
     @Input() public onSaveUserSettings: (settings: VotingWidgetJsonObject) => Promise<void> | void = () => undefined;
 
     @Input() public UserStateScope: string | null = null;
-    @Output() public UserSettingsChanged = new EventEmitter<VotingWidgetJsonObject>();
+    @Output() public UserSettingsChanged: EventEmitter<VotingWidgetJsonObject> = new EventEmitter<VotingWidgetJsonObject>();
 
     /**
      * Unified P13 host contract bound by `ComponentPartComponent`. Syncs `surface`, `placementId`,
