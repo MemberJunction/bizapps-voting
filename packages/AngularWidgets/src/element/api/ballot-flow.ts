@@ -24,7 +24,7 @@ import type {
   VotingGetResultsOutput,
 } from './ballot-api.types';
 
-export interface BallotFlowConfig {
+export interface BallotFlowConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   apiRoot: string;
   /** The `graphql-url` attribute, when set. */
   graphqlUrl?: string;
@@ -52,7 +52,7 @@ export type MyBallotView =
  * - HasVoted and not CanRevote: the "already voted" state, with the receipt when present.
  * - Otherwise a ballot is needed: Style must be present (a revoting voter sees the ballot again).
  */
-export function classifyMyBallot(output: VotingGetMyBallotOutput): MyBallotView {
+export function classifyMyBallot(output: VotingGetMyBallotOutput): MyBallotView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (output.HasVoted && !output.CanRevote) {
     return { Kind: 'voted', ReceiptCode: output.ReceiptCode ?? undefined, Style: output.Style };
   }
@@ -67,7 +67,7 @@ export function classifyMyBallot(output: VotingGetMyBallotOutput): MyBallotView 
 }
 
 /** Explicit `language` attribute wins, then the distribution's default, then English. */
-export function resolveLanguage(attribute: string | undefined, info: DistributionInfo | undefined): string {
+export function resolveLanguage(attribute: string | undefined, info: DistributionInfo | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return attribute?.trim() || info?.DefaultLanguage?.trim() || 'en';
 }
 

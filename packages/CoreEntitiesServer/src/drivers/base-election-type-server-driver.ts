@@ -7,7 +7,7 @@
 import { type IEntityDataProvider, type IMetadataProvider, type UserInfo } from '@memberjunction/core';
 import { type mjBizAppsVotingElectionEntity, type mjBizAppsVotingElectionTypeEntity, type mjBizAppsVotingEligibleVoterEntity, type mjBizAppsVotingContestEntity, type IElectionTypeConfiguration, type BallotStyle, type BallotSubmission, type ValidationIssue } from '@mj-biz-apps/voting-entities';
 
-export interface DriverValidationResult {
+export interface DriverValidationResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     ok: boolean;
     message?: string;
     field?: string;
@@ -23,14 +23,14 @@ export interface DriverBaseContext {
 
 export type ElectionChangeAction = 'Create' | 'Update' | 'Open' | 'Close' | 'Cancel' | 'Tally' | 'Certify';
 
-export interface ElectionChangeContext extends DriverBaseContext {
+export interface ElectionChangeContext extends DriverBaseContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     Action: ElectionChangeAction;
     oldValues?: Record<string, unknown>;
 }
 
 export type RollChangeAction = 'Freeze' | 'Amend' | 'Challenge';
 
-export interface RollChangeContext extends DriverBaseContext {
+export interface RollChangeContext extends DriverBaseContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     Action: RollChangeAction;
     oldValues?: Record<string, unknown>;
 }

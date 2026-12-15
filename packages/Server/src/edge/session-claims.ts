@@ -12,7 +12,7 @@ import type { MagicLinkJWTClaims } from '@memberjunction/server';
 import { VoterIdentityResolver } from '../shared/voter-identity.js';
 
 /** The subset of MJ's BuildSessionClaims arguments this edge uses. */
-export interface SessionClaimsArgs {
+export interface SessionClaimsArgs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     issuer: string;
     audience: string;
     inviteId: string;

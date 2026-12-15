@@ -289,7 +289,7 @@ const SECRECY_TEXT: Record<string, string> = {
 export class VotingExplorerBallotComponent implements OnChanges {
     private readonly cdr = inject(ChangeDetectorRef);
     /** The election the signed-in user is voting in. */
-    @Input() electionId: string | null = null;
+    @Input() electionId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Emits the receipt code after a ballot is recorded. */
     @Output() BallotCast = new EventEmitter<string>();
 
