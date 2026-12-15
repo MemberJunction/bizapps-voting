@@ -19,6 +19,12 @@ import { CastEngine } from '../engines/index.js';
 
 @RegisterClass(BaseRemotableOperation, 'Voting.CastBallot')
 export class CastBallotOperation extends VotingCastBallotOperationBase {
+    /**
+     * A guest ballot session may call this operation. MJ 6.3.0-edge.3 and later refuses a scope-limited session unless the
+     * operation opts in; Authorize below holds a guest to the election its session was issued for.
+     */
+    public readonly AllowScopeLimitedPrincipals = true;
+
     protected async InternalExecute(
         input: VotingCastBallotInput,
         provider: IMetadataProvider,

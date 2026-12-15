@@ -1,9 +1,8 @@
 -- =============================================================================
 -- CodeGen refresh for the Voting schema (MemberJunction 6.3)
 -- =============================================================================
--- No hand-written schema change. This migration carries what the current
--- MemberJunction CodeGen adds on top of the shipped Voting migrations, captured
--- from a database built only from those migrations:
+-- No schema change. This migration carries what the current MemberJunction
+-- CodeGen adds on top of the shipped Voting migrations:
 --
 --   1. Entity metadata for the schema's unique keys (27) and indexes (118).
 --   2. Seven virtual name fields for the foreign keys to Cast Ballots,
@@ -14,7 +13,36 @@
 --      regenerated so they carry the new virtual fields and RecordUUID.
 --
 -- The generated code in packages/*/src/generated was produced by the same run.
+--
+-- One statement below is written by hand: it registers the EntityField row for
+-- ElectionAnchor.RecordUUID, the persisted computed column V202612081500 added
+-- without field metadata. The values are the ones CodeGen's introspection gives
+-- a computed column (IsVirtual = 1, IsComputed = 1, AllowUpdateAPI = 0). It runs
+-- first because the index metadata in the generated block names this field by
+-- ID. On a database where the field is already registered, under this ID or any
+-- other, the statement does nothing.
 -- =============================================================================
+
+IF NOT EXISTS (
+    SELECT 1 FROM [${mjSchema}].[EntityField]
+    WHERE [ID] = '407A6E6F-690D-4489-B3A3-7FFF04E979A7'
+       OR ([EntityID] = '2834E279-F9C2-4246-86D9-186554B2564A' AND [Name] = N'RecordUUID')
+)
+BEGIN
+    INSERT INTO [${mjSchema}].[EntityField]
+    ([ID], [EntityID], [Sequence], [Name], [DisplayName], [Description], [Type], [Length], [Precision], [Scale],
+     [AllowsNull], [DefaultValue], [AutoIncrement], [AllowUpdateAPI], [IsVirtual], [IsComputed],
+     [RelatedEntityID], [RelatedEntityFieldName], [IsNameField], [IncludeInUserSearchAPI],
+     [IncludeRelatedEntityNameFieldInBaseView], [DefaultInView], [IsPrimaryKey], [IsUnique],
+     [RelatedEntityDisplayType], [__mj_CreatedAt], [__mj_UpdatedAt])
+    VALUES
+    ('407A6E6F-690D-4489-B3A3-7FFF04E979A7', '2834E279-F9C2-4246-86D9-186554B2564A',
+     (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = '2834E279-F9C2-4246-86D9-186554B2564A'),
+     N'RecordUUID', N'Record UUID',
+     N'Persisted computed UUID parsed from RecordID (a raw UUID or the ''ID|<uuid>'' CompositeKey format; NULL otherwise) for indexed RecordAccessGrant RLS seeks.',
+     N'uniqueidentifier', 16, 0, 0, 1, NULL, 0, 0, 1, 1, NULL, NULL, 0, 0, 0, 0, 0, 0, N'Search', GETUTCDATE(), GETUTCDATE());
+END;
+GO
 
 
 

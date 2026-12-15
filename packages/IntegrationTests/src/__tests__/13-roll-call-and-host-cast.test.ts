@@ -149,7 +149,7 @@ describe.skipIf(!h)('13. Named roll call (V1), Common person link (V2), and host
             hostActorCtx
         );
         expect(blockedOverride.Success).toBe(false);
-        if (!blockedOverride.Success) expect(blockedOverride.Code).toBe('OnlineOverrideNotAllowed');
+        if (blockedOverride.Success === false) expect(blockedOverride.Code).toBe('OnlineOverrideNotAllowed');
         Must(
             await CastEngine.Instance.CastForVoter(
                 {
@@ -192,12 +192,12 @@ describe.skipIf(!h)('13. Named roll call (V1), Common person link (V2), and host
 
         const whileOpen = await ResultsEngine.Instance.GetRollCall(electionID, h.Ctx);
         expect(whileOpen.Success).toBe(false);
-        if (!whileOpen.Success) expect(whileOpen.Code).toBe('ResultsNotVisible');
+        if (whileOpen.Success === false) expect(whileOpen.Code).toBe('ResultsNotVisible');
 
         Must(await ElectionAdministrationEngine.Instance.CloseElection(electionID, h.Ctx), 'CloseElection');
         const whileClosed = await ResultsEngine.Instance.GetRollCall(electionID, h.Ctx);
         expect(whileClosed.Success).toBe(false);
-        if (!whileClosed.Success) expect(whileClosed.Code).toBe('ResultsNotVisible');
+        if (whileClosed.Success === false) expect(whileClosed.Code).toBe('ResultsNotVisible');
 
         Must(await TallyEngine.Instance.Tally(electionID, undefined, h.Ctx), 'Tally');
         const afterTally = Must(await ResultsEngine.Instance.GetRollCall(electionID, h.Ctx), 'GetRollCall after tally');
@@ -215,14 +215,14 @@ describe.skipIf(!h)('13. Named roll call (V1), Common person link (V2), and host
 
             const whileOpen = await ResultsEngine.Instance.GetRollCall(electionID, h.Ctx);
             expect(whileOpen.Success).toBe(false);
-            if (!whileOpen.Success) expect(whileOpen.Code).toBe('NotOpenBallot');
+            if (whileOpen.Success === false) expect(whileOpen.Code).toBe('NotOpenBallot');
 
             Must(await ElectionAdministrationEngine.Instance.CloseElection(electionID, h.Ctx), 'CloseElection');
             Must(await TallyEngine.Instance.Tally(electionID, undefined, h.Ctx), 'Tally');
 
             const afterTally = await ResultsEngine.Instance.GetRollCall(electionID, h.Ctx);
             expect(afterTally.Success).toBe(false);
-            if (!afterTally.Success) expect(afterTally.Code).toBe('NotOpenBallot');
+            if (afterTally.Success === false) expect(afterTally.Code).toBe('NotOpenBallot');
         }
     });
 
