@@ -142,6 +142,11 @@ describe('PrintReport', () => {
     });
 
     afterEach(() => {
+        for (const iframe of Array.from(document.body.querySelectorAll('iframe'))) {
+            iframe.onload = null;
+            iframe.remove();
+        }
+        vi.clearAllTimers();
         vi.restoreAllMocks();
         vi.useRealTimers();
         document.body.innerHTML = '';
@@ -157,7 +162,15 @@ describe('PrintReport', () => {
 
         const iframe = document.body.querySelector('iframe');
         expect(iframe).not.toBeNull();
-        expect(iframe?.style.display).toBe('none');
+        expect(iframe?.style.display).not.toBe('none');
+        expect(iframe?.style.position).toBe('fixed');
+        expect(iframe?.style.right).toBe('0px');
+        expect(iframe?.style.bottom).toBe('0px');
+        expect(iframe?.style.width).toBe('0px');
+        expect(iframe?.style.height).toBe('0px');
+        expect(iframe?.style.border).toMatch(/^0(px)?/);
+        expect(iframe?.style.visibility).toBe('hidden');
+        expect(iframe?.style.pointerEvents).toBe('none');
         expect(iframe?.getAttribute('aria-hidden')).toBe('true');
         expect(iframe?.tabIndex).toBe(-1);
         expect(iframe?.getAttribute('sandbox')).toBeNull();
@@ -205,6 +218,49 @@ describe('PrintReport', () => {
         );
     });
 
+    it('still injects strict no-script CSP when input contains a permissive CSP meta tag', () => {
+        const permissiveHtml =
+            '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'unsafe-inline\'"><title>Bypass</title></head><body><script>alert(1)</script></body></html>';
+        expect(PrintReport(permissiveHtml)).toBe(true);
+
+        const iframe = document.body.querySelector('iframe');
+        expect(iframe?.srcdoc).toContain(
+            `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'"><meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'">`,
+        );
+    });
+
+    it('still injects strict no-script CSP when CSP text appears in a comment or body', () => {
+        const commentBypassHtml =
+            '<!doctype html><html><head><!-- <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src \'unsafe-inline\'"> --><title>Comment</title></head><body>http-equiv="Content-Security-Policy"</body></html>';
+        expect(PrintReport(commentBypassHtml)).toBe(true);
+
+        const iframe = document.body.querySelector('iframe');
+        expect(iframe?.srcdoc).toContain(
+            `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'"><!-- `,
+        );
+    });
+
+    it('preserves leading <!doctype html> when <head> is absent', () => {
+        expect(PrintReport('<!doctype html><html><body><p>No head</p></body></html>')).toBe(true);
+        const firstIframe = document.body.querySelector('iframe');
+        expect(firstIframe?.srcdoc.startsWith('<!doctype html>')).toBe(true);
+        expect(firstIframe?.srcdoc).toBe(
+            `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'"></head><body><p>No head</p></body></html>`,
+        );
+
+        if (firstIframe) {
+            firstIframe.onload = null;
+        }
+        document.body.innerHTML = '';
+
+        expect(PrintReport('<!doctype html><body><p>No html or head</p></body>')).toBe(true);
+        const secondIframe = document.body.querySelector('iframe');
+        expect(secondIframe?.srcdoc.startsWith('<!doctype html>')).toBe(true);
+        expect(secondIframe?.srcdoc).toBe(
+            `<!doctype html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'"></head><body><p>No html or head</p></body>`,
+        );
+    });
+
     it('removes the hidden iframe via fallback timeout if afterprint never fires', () => {
         const html = BuildReportHtml(makeReportData());
         expect(PrintReport(html)).toBe(true);
@@ -232,7 +288,12 @@ describe('PrintReport', () => {
 
     it('removes the hidden iframe via fallback timeout even if onload never fires', () => {
         expect(PrintReport(BuildReportHtml(makeReportData()))).toBe(true);
-        expect(document.body.querySelector('iframe')).not.toBeNull();
+        const iframe = document.body.querySelector('iframe');
+        expect(iframe).not.toBeNull();
+        // Prevent jsdom's queued srcdoc load event from firing so we test the pre-load fallback timer directly.
+        if (iframe) {
+            iframe.onload = null;
+        }
 
         vi.advanceTimersByTime(PRINT_IFRAME_CLEANUP_FALLBACK_MS);
         expect(document.body.querySelector('iframe')).toBeNull();

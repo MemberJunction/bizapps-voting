@@ -116,14 +116,36 @@ export const PRINT_IFRAME_CLEANUP_FALLBACK_MS = 60_000;
 const REPORT_CSP_META =
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'">`;
 
+const HEAD_OPEN_RE = /<head(?:\s[^>]*)?>/i;
+const LEADING_CHARSET_RE = /^\s*(?:<meta\s+charset\s*=\s*["']?utf-8["']?\s*\/?>\s*)?/i;
+const HTML_OPEN_RE = /<html(?:\s[^>]*)?>/i;
+const DOCTYPE_RE = /^\s*<!doctype\b[^>]*>/i;
+
+/**
+ * Ensures the strict no-script CSP `<meta>` tag is present inside `<head>` without displacing any
+ * leading `<!doctype ...>` declaration. Because browsers intersect multiple CSP policies, always
+ * injecting `REPORT_CSP_META` unless it is already the active policy at the start of `<head>`
+ * prevents bypasses via permissive CSP headers, HTML comments, or body text.
+ */
 function EnsureNoScriptCsp(html: string): string {
-    if (/http-equiv\s*=\s*["']?Content-Security-Policy["']?/i.test(html)) {
-        return html;
+    const headMatch = HEAD_OPEN_RE.exec(html);
+    if (headMatch) {
+        const afterHeadIdx = headMatch.index + headMatch[0].length;
+        const afterHead = html.slice(afterHeadIdx);
+        const charsetMatch = LEADING_CHARSET_RE.exec(afterHead);
+        const afterCharset = afterHead.slice(charsetMatch ? charsetMatch[0].length : 0);
+        if (afterCharset.startsWith(REPORT_CSP_META)) {
+            return html;
+        }
+        return `${html.slice(0, afterHeadIdx)}${REPORT_CSP_META}${afterHead}`;
     }
-    if (/<head(?:\s[^>]*)?>/i.test(html)) {
-        return html.replace(/<head(?:\s[^>]*)?>/i, (match) => `${match}${REPORT_CSP_META}`);
+    if (HTML_OPEN_RE.test(html)) {
+        return html.replace(HTML_OPEN_RE, (match) => `${match}<head>${REPORT_CSP_META}</head>`);
     }
-    return `${REPORT_CSP_META}${html}`;
+    if (DOCTYPE_RE.test(html)) {
+        return html.replace(DOCTYPE_RE, (match) => `${match}<head>${REPORT_CSP_META}</head>`);
+    }
+    return `<head>${REPORT_CSP_META}</head>${html}`;
 }
 
 export function BuildReportHtml(data: ReportData): string {
@@ -169,11 +191,21 @@ export function PrintReport(html: string): boolean {
     }
 
     const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
+    // Use an off-screen 0x0 visibility-hidden box instead of `display: none`, which suppresses
+    // the iframe layout box in Firefox and Safari/WebKit and can yield blank printouts.
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+    iframe.style.pointerEvents = 'none';
     iframe.setAttribute('aria-hidden', 'true');
     iframe.tabIndex = -1;
 
     let cleanedUp = false;
+    let printTriggered = false;
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
     let attachedFrameWindow: Window | null = null;
     const hostWindow = typeof window !== 'undefined' ? window : null;
@@ -212,9 +244,11 @@ export function PrintReport(html: string): boolean {
     };
 
     iframe.onload = (): void => {
-        if (cleanedUp) {
+        if (cleanedUp || printTriggered) {
             return;
         }
+        printTriggered = true;
+        iframe.onload = null;
         const frameWindow = iframe.contentWindow;
         if (!frameWindow || typeof frameWindow.print !== 'function') {
             cleanup();

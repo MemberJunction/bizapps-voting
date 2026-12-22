@@ -142,7 +142,7 @@ migration is generated once per release (below).
 
 All client packages (`@mj-biz-apps/voting-ng-widgets`, `@mj-biz-apps/voting-ng`) run in both web browsers and MJ's desktop/Electron shell:
 
-- **Never use `window.open('', '_blank', ...)` + `document.write()` for printing or previews** — Electron blocks or strips script access on blank pop-ups. Print static reports through a hidden same-origin `<iframe style="display:none" aria-hidden="true">` with `srcdoc`, a `script-src 'none'` CSP `<meta>`, `onload` → `contentWindow.focus()` / `contentWindow.print()`, and `afterprint` + fallback-timeout cleanup (see `PrintReport` in `packages/Angular/src/lib/results/results-report.ts`).
+- **Never use `window.open('', '_blank', ...)` + `document.write()` for printing or previews** — Electron blocks or strips script access on blank pop-ups. Print static reports through a hidden same-origin `<iframe aria-hidden="true">` styled as an off-screen 0×0 box (`position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; pointer-events: none` — never `display: none`, which suppresses layout boxes in Firefox/Safari) with `srcdoc`, a `script-src 'none'` CSP `<meta>`, `onload` → `contentWindow.focus()` / `contentWindow.print()`, and `afterprint` + fallback-timeout cleanup (see `PrintReport` in `packages/Angular/src/lib/results/results-report.ts`).
 - **Use `Blob` + `<a download>` for file exports** rather than opening data/blob URLs in new windows.
 - **Keep UI layers (L0–L3) strictly browser- and Electron-safe** — no Node/Electron APIs in Angular packages and no `localStorage`/`sessionStorage` for persistent user preferences (use `UserInfoEngine.Instance`).
 
