@@ -138,6 +138,14 @@ migrations, releasing) is in the README's "Development workflow" table.
 Metadata is the exception: a PR adds JSON only, and the `Metadata_Sync`
 migration is generated once per release (below).
 
+## Desktop / Electron Compatibility
+
+All client packages (`@mj-biz-apps/voting-ng-widgets`, `@mj-biz-apps/voting-ng`) run in both web browsers and MJ's desktop/Electron shell:
+
+- **Never use `window.open('', '_blank', ...)` + `document.write()` for printing or previews** — Electron blocks or strips script access on blank pop-ups. Print static reports through a hidden same-origin `<iframe style="display:none" aria-hidden="true">` with `srcdoc`, a `script-src 'none'` CSP `<meta>`, `onload` → `contentWindow.focus()` / `contentWindow.print()`, and `afterprint` + fallback-timeout cleanup (see `PrintReport` in `packages/Angular/src/lib/results/results-report.ts`).
+- **Use `Blob` + `<a download>` for file exports** rather than opening data/blob URLs in new windows.
+- **Keep UI layers (L0–L3) strictly browser- and Electron-safe** — no Node/Electron APIs in Angular packages and no `localStorage`/`sessionStorage` for persistent user preferences (use `UserInfoEngine.Instance`).
+
 ## Release lines
 
 `next` is built on MJ Edge and never publishes. Production releases come from release lines (`lts/<MJ major.minor>`), listed in `release-lines.json`. Land every change on `next` first, then add a `backport lts/X.Y` label; a PR that adds a migration needs a label for every open line, or its files listed as edge-only in `release-lines.json`. Never open a PR straight into a line or into `main`. Full rules, publishing and the line cut: [guides/RELEASE_LINES.md](guides/RELEASE_LINES.md).

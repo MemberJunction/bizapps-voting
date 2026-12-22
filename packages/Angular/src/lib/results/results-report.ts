@@ -1,7 +1,9 @@
 /**
- * Printable election results report. Built as a standalone HTML document and printed from its own
- * window, so Explorer's chrome never leaks into the printout and the report keeps working in any
- * theme. Colours use CSS system colours only (no hard-coded hex).
+ * Printable election results report. Built as a standalone static HTML document and printed via a
+ * hidden same-origin iframe (`srcdoc` with `script-src 'none'` CSP), so Explorer's chrome never
+ * leaks into the printout, the report keeps working in any theme, and desktop/Electron shells
+ * (which restrict `window.open` pop-ups) print cleanly. Colours use CSS system colours only (no
+ * hard-coded hex).
  */
 import type { VotingContestOutcome } from '@mj-biz-apps/voting-entities';
 import type { ContestResultMeta } from './contest-outcome.component';
@@ -108,6 +110,22 @@ ${certifiers ? `<table><thead><tr><th>Certifier</th><th>Role</th><th>Signed</th>
 </section>`;
 }
 
+/** Fallback delay before removing a hidden print iframe if the host never fires `afterprint`. */
+export const PRINT_IFRAME_CLEANUP_FALLBACK_MS = 60_000;
+
+const REPORT_CSP_META =
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'">`;
+
+function EnsureNoScriptCsp(html: string): string {
+    if (/http-equiv\s*=\s*["']?Content-Security-Policy["']?/i.test(html)) {
+        return html;
+    }
+    if (/<head(?:\s[^>]*)?>/i.test(html)) {
+        return html.replace(/<head(?:\s[^>]*)?>/i, (match) => `${match}${REPORT_CSP_META}`);
+    }
+    return `${REPORT_CSP_META}${html}`;
+}
+
 export function BuildReportHtml(data: ReportData): string {
     const banner = data.IsRunning
         ? `<p class="banner">Running results. Snapshot ${EscapeHtml(FormatDate(data.SnapshotAt))}, ${data.BallotCount ?? 0} ballots in. Voting is still open; these are not final.</p>`
@@ -115,7 +133,7 @@ export function BuildReportHtml(data: ReportData): string {
           ? ''
           : '<p class="banner">These results are not final.</p>';
     return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${EscapeHtml(data.ElectionName)} - Results</title>
+<html lang="en"><head><meta charset="utf-8">${REPORT_CSP_META}<title>${EscapeHtml(data.ElectionName)} - Results</title>
 <style>
 :root { color-scheme: light; }
 body { font-family: system-ui, sans-serif; color: CanvasText; background: Canvas; margin: 2rem; line-height: 1.4; }
@@ -141,25 +159,83 @@ ${data.Certification ? CertificationSection(data.Certification) : '<p class="gen
 }
 
 /**
- * Opens the report in a new window and prints it. Returns false when the browser blocked the
- * window (pop-up blocker), so the caller can tell the user.
+ * Prints the report HTML using a hidden same-origin iframe (`srcdoc` with `script-src 'none'` CSP)
+ * so printing works reliably in both browsers and desktop/Electron shells without opening a pop-up
+ * window. Returns `false` when no DOM document body is available to mount the print frame.
  */
 export function PrintReport(html: string): boolean {
-    const win = window.open('', '_blank', 'width=900,height=1000');
-    if (!win) {
+    if (typeof document === 'undefined' || !document.body) {
         return false;
     }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    // Give the document a tick to lay out before the print dialog opens.
-    setTimeout(() => {
-        try {
-            win.print();
-        } catch {
-            // the user may already have closed the window
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.tabIndex = -1;
+
+    let cleanedUp = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    let attachedFrameWindow: Window | null = null;
+    const hostWindow = typeof window !== 'undefined' ? window : null;
+
+    const scheduleFallbackCleanup = (): void => {
+        if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
         }
-    }, 400);
+        fallbackTimer = setTimeout(cleanup, PRINT_IFRAME_CLEANUP_FALLBACK_MS);
+    };
+
+    const cleanup = (): void => {
+        if (cleanedUp) {
+            return;
+        }
+        cleanedUp = true;
+        if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+        }
+        iframe.onload = null;
+        if (attachedFrameWindow) {
+            try {
+                attachedFrameWindow.removeEventListener('afterprint', cleanup);
+            } catch {
+                // Frame may already be detached.
+            }
+            attachedFrameWindow = null;
+        }
+        if (hostWindow) {
+            hostWindow.removeEventListener('afterprint', cleanup);
+        }
+        if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+        }
+    };
+
+    iframe.onload = (): void => {
+        if (cleanedUp) {
+            return;
+        }
+        const frameWindow = iframe.contentWindow;
+        if (!frameWindow || typeof frameWindow.print !== 'function') {
+            cleanup();
+            return;
+        }
+        attachedFrameWindow = frameWindow;
+        frameWindow.addEventListener('afterprint', cleanup, { once: true });
+        if (hostWindow) {
+            hostWindow.addEventListener('afterprint', cleanup, { once: true });
+        }
+        scheduleFallbackCleanup();
+        try {
+            frameWindow.focus();
+            frameWindow.print();
+        } catch {
+            cleanup();
+        }
+    };
+
+    iframe.srcdoc = EnsureNoScriptCsp(html);
+    document.body.appendChild(iframe);
+    scheduleFallbackCleanup();
     return true;
 }
