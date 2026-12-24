@@ -1,0 +1,505 @@
+[
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "Name": "Elections — Governance Voting Calendar",
+      "Description": "Interactive month calendar spanning election open and close windows color-coded by lifecycle status, with mini-month navigation and instant switch to tabular election details.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"OpensAt\",\"direction\":\"desc\"},{\"field\":\"Name\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Calendar",
+      "GridState": {
+        "sortSettings": [
+          { "field": "OpensAt", "dir": "desc" },
+          { "field": "Name", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "Name", "DisplayName": "Election", "orderIndex": 0, "width": 250, "pinned": "left" },
+          { "Name": "ElectionType", "DisplayName": "Type", "orderIndex": 1, "width": 160 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 2, "width": 115 },
+          { "Name": "SecrecyMode", "DisplayName": "Secrecy", "orderIndex": 3, "width": 115 },
+          { "Name": "AssuranceTier", "DisplayName": "Assurance", "orderIndex": 4, "width": 125 },
+          { "Name": "OpensAt", "DisplayName": "Opens", "orderIndex": 5, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "ClosesAt", "DisplayName": "Closes", "orderIndex": 6, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "TimeZone", "DisplayName": "Time Zone", "orderIndex": 7, "width": 150 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Calendar",
+            "config": {
+              "startFieldName": "OpensAt",
+              "endFieldName": "ClosesAt",
+              "mode": "month",
+              "colorByField": "Status",
+              "titleField": "Name",
+              "showMiniMonth": true,
+              "allowDragReschedule": false,
+              "enableQuickCreate": false,
+              "maxEventsPerDayCell": 4
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "conditionalFormatRules": [
+                { "id": "cal-el-open", "field": "Status", "style": "badge", "op": "eq", "value": "Open", "tone": "success" },
+                { "id": "cal-el-certified", "field": "Status", "style": "badge", "op": "eq", "value": "Certified", "tone": "brand" },
+                { "id": "cal-el-tallied", "field": "Status", "style": "badge", "op": "eq", "value": "Tallied", "tone": "info" },
+                { "id": "cal-el-closed", "field": "Status", "style": "badge", "op": "eq", "value": "Closed", "tone": "warning" },
+                { "id": "cal-el-cancelled", "field": "Status", "style": "badge", "op": "eq", "value": "Cancelled", "tone": "error" }
+              ]
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "6B6551DC-8FCF-4BB4-AF9E-BE9F44535D31"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Elections",
+      "Name": "Elections — Operations & Contests Console",
+      "Description": "Master-Detail election administration console with 3-tier nested expansion from Elections into Contests, Contest Options, Results, Ballot Comments, Ballot Distributions, Certifications, Eligible Roll, and Audit Timeline.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"OpensAt\",\"direction\":\"desc\"},{\"field\":\"Name\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Grid",
+      "GridState": {
+        "sortSettings": [
+          { "field": "OpensAt", "dir": "desc" },
+          { "field": "Name", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "Name", "DisplayName": "Election", "orderIndex": 0, "width": 250, "pinned": "left" },
+          { "Name": "ElectionType", "DisplayName": "Type", "orderIndex": 1, "width": 160 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 2, "width": 115 },
+          { "Name": "SecrecyMode", "DisplayName": "Secrecy", "orderIndex": 3, "width": 115 },
+          { "Name": "AssuranceTier", "DisplayName": "Assurance", "orderIndex": 4, "width": 125 },
+          { "Name": "OpensAt", "DisplayName": "Opens", "orderIndex": 5, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "ClosesAt", "DisplayName": "Closes", "orderIndex": 6, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "RollFrozenAt", "DisplayName": "Roll Frozen", "orderIndex": 7, "width": 160, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "ResultsTiming", "DisplayName": "Results Timing", "orderIndex": 8, "width": 140 },
+          { "Name": "AllowRevote", "DisplayName": "Revote", "orderIndex": 9, "width": 85, "format": { "type": "boolean", "booleanDisplay": "icon" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Name": "count"
+              },
+              "conditionalFormatRules": [
+                { "id": "el-open", "field": "Status", "style": "badge", "op": "eq", "value": "Open", "tone": "success" },
+                { "id": "el-certified", "field": "Status", "style": "badge", "op": "eq", "value": "Certified", "tone": "brand" },
+                { "id": "el-tallied", "field": "Status", "style": "badge", "op": "eq", "value": "Tallied", "tone": "info" },
+                { "id": "el-ready", "field": "Status", "style": "badge", "op": "eq", "value": "Ready", "tone": "info" },
+                { "id": "el-nominations", "field": "Status", "style": "badge", "op": "eq", "value": "Nominations", "tone": "info" },
+                { "id": "el-closed", "field": "Status", "style": "badge", "op": "eq", "value": "Closed", "tone": "warning" },
+                { "id": "el-draft", "field": "Status", "style": "badge", "op": "eq", "value": "Draft", "tone": "neutral" },
+                { "id": "el-cancelled", "field": "Status", "style": "badge", "op": "eq", "value": "Cancelled", "tone": "error" },
+                { "id": "el-secret", "field": "SecrecyMode", "style": "badge", "op": "eq", "value": "Secret", "tone": "brand" },
+                { "id": "el-confidential", "field": "SecrecyMode", "style": "badge", "op": "eq", "value": "Confidential", "tone": "info" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 3,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "el-overview",
+                    "type": "record-overview",
+                    "title": "Election Summary",
+                    "fields": ["Name", "ElectionType", "Status", "SecrecyMode", "AssuranceTier", "OpensAt", "ClosesAt", "RollFrozenAt", "ResultsTiming", "ResultsAudience", "AllowRevote", "PublishPollBook"],
+                    "columns": 3,
+                    "showOpenRecordButton": true,
+                    "mode": "summary"
+                  },
+                  {
+                    "id": "el-contests",
+                    "type": "related-view",
+                    "title": "Contests",
+                    "relatedEntityName": "MJ_BizApps_Voting: Contests",
+                    "foreignKeyField": "ElectionID",
+                    "viewType": "Grid",
+                    "maxRows": 50,
+                    "masterDetail": {
+                      "enabled": true,
+                      "layout": "tabbed",
+                      "maxDepth": 2,
+                      "panels": [
+                        {
+                          "id": "el-contest-options",
+                          "type": "related-view",
+                          "title": "Contest Options",
+                          "relatedEntityName": "MJ_BizApps_Voting: Contest Options",
+                          "foreignKeyField": "ContestID",
+                          "viewType": "Grid",
+                          "maxRows": 50
+                        },
+                        {
+                          "id": "el-contest-results",
+                          "type": "related-view",
+                          "title": "Contest Results",
+                          "relatedEntityName": "MJ_BizApps_Voting: Contest Results",
+                          "foreignKeyField": "ContestID",
+                          "viewType": "Grid",
+                          "maxRows": 25
+                        },
+                        {
+                          "id": "el-contest-comments",
+                          "type": "related-view",
+                          "title": "Ballot Comments",
+                          "relatedEntityName": "MJ_BizApps_Voting: Ballot Comments",
+                          "foreignKeyField": "ContestID",
+                          "viewType": "Grid",
+                          "maxRows": 50
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "el-distributions",
+                    "type": "related-view",
+                    "title": "Ballot Distributions",
+                    "relatedEntityName": "MJ_BizApps_Voting: Ballot Distributions",
+                    "foreignKeyField": "ElectionID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "el-certifications",
+                    "type": "related-view",
+                    "title": "Certifications",
+                    "relatedEntityName": "MJ_BizApps_Voting: Election Certifications",
+                    "foreignKeyField": "ElectionID",
+                    "viewType": "Grid",
+                    "maxRows": 25
+                  },
+                  {
+                    "id": "el-voters",
+                    "type": "related-view",
+                    "title": "Eligible Roll",
+                    "relatedEntityName": "MJ_BizApps_Voting: Eligible Voters",
+                    "foreignKeyField": "ElectionID",
+                    "viewType": "Grid",
+                    "maxRows": 100
+                  },
+                  {
+                    "id": "el-audit-timeline",
+                    "type": "related-view",
+                    "title": "Audit Events",
+                    "relatedEntityName": "MJ_BizApps_Voting: Election Audit Events",
+                    "foreignKeyField": "ElectionID",
+                    "viewType": "Timeline",
+                    "displayConfig": {
+                      "layoutMode": "feed",
+                      "dateFieldName": "OccurredAt",
+                      "colorByField": "EventType",
+                      "orientation": "vertical",
+                      "sortOrder": "desc",
+                      "segmentGrouping": "day"
+                    },
+                    "maxRows": 50
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "D3F1F583-1C22-4CA1-BC29-E103C10AF3F8"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Contest Results",
+      "Name": "Contest Results — Turnout & Outcome Matrix",
+      "Description": "Contest × Outcome Pivot table with per-column data bars comparing votes cast, eligible voters, ballots counted, and abstentions, plus drill-down access to per-option tallies.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"ComputedAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Pivot",
+      "GridState": {
+        "sortSettings": [
+          { "field": "ComputedAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "Contest", "DisplayName": "Contest", "orderIndex": 0, "width": 250, "pinned": "left" },
+          { "Name": "Outcome", "DisplayName": "Outcome", "orderIndex": 1, "width": 120 },
+          { "Name": "VotesCast", "DisplayName": "Votes Cast", "orderIndex": 2, "width": 110, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "EligibleCount", "DisplayName": "Eligible", "orderIndex": 3, "width": 100, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "BallotsCounted", "DisplayName": "Ballots Counted", "orderIndex": 4, "width": 130, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "Abstentions", "DisplayName": "Abstentions", "orderIndex": 5, "width": 110, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "IsFinal", "DisplayName": "Final", "orderIndex": 6, "width": 80, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "ComputedAt", "DisplayName": "Computed At", "orderIndex": 7, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Pivot",
+            "config": {
+              "rowFields": ["Contest"],
+              "columnFields": ["Outcome"],
+              "values": [
+                { "field": "VotesCast", "op": "sum", "label": "Votes Cast", "format": "integer" },
+                { "field": "EligibleCount", "op": "sum", "label": "Eligible Voters", "format": "integer" },
+                { "field": "BallotsCounted", "op": "sum", "label": "Ballots Counted", "format": "integer" },
+                { "field": "Abstentions", "op": "sum", "label": "Abstentions", "format": "integer" }
+              ],
+              "showGrandTotals": true,
+              "showSubtotals": false,
+              "cellVisualization": "databars",
+              "colorScale": "distinct-columns",
+              "colorByColumn": true,
+              "iconSet": "check-warn-x"
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Contest": "count",
+                "VotesCast": "sum",
+                "EligibleCount": "sum",
+                "BallotsCounted": "sum",
+                "Abstentions": "sum"
+              },
+              "conditionalFormatRules": [
+                { "id": "res-passed", "field": "Outcome", "style": "badge", "op": "eq", "value": "Passed", "tone": "success" },
+                { "id": "res-decided", "field": "Outcome", "style": "badge", "op": "eq", "value": "Decided", "tone": "success" },
+                { "id": "res-tied", "field": "Outcome", "style": "badge", "op": "eq", "value": "Tied", "tone": "warning" },
+                { "id": "res-noquorum", "field": "Outcome", "style": "badge", "op": "eq", "value": "NoQuorum", "tone": "warning" },
+                { "id": "res-failed", "field": "Outcome", "style": "badge", "op": "eq", "value": "Failed", "tone": "error" },
+                { "id": "res-void", "field": "Outcome", "style": "badge", "op": "eq", "value": "Void", "tone": "neutral" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 2,
+                "panels": [
+                  {
+                    "id": "res-option-results",
+                    "type": "related-view",
+                    "title": "Option Tallies",
+                    "relatedEntityName": "MJ_BizApps_Voting: Contest Option Results",
+                    "foreignKeyField": "ContestResultID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "0559E96B-2067-4B5C-BDCB-90E60F91BB89"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Ballot Comments",
+      "Name": "Ballot Comments — Standards Review Queue",
+      "Description": "Moderation and technical-comment review grid for ballot submissions with type badges, Master-Detail expansion into Comment Resolutions, and switchable chronological Timeline.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"Contest\",\"direction\":\"asc\"},{\"field\":\"Sequence\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Grid",
+      "GridState": {
+        "sortSettings": [
+          { "field": "Contest", "dir": "asc" },
+          { "field": "Sequence", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "Contest", "DisplayName": "Contest", "orderIndex": 0, "width": 220, "pinned": "left" },
+          { "Name": "Sequence", "DisplayName": "#", "orderIndex": 1, "width": 65, "format": { "type": "number", "decimals": 0, "align": "right" } },
+          { "Name": "CommentType", "DisplayName": "Type", "orderIndex": 2, "width": 115 },
+          { "Name": "DocumentReference", "DisplayName": "Clause / Ref", "orderIndex": 3, "width": 150 },
+          { "Name": "Comment", "DisplayName": "Comment", "orderIndex": 4, "width": 320 },
+          { "Name": "ProposedChange", "DisplayName": "Proposed Change", "orderIndex": 5, "width": 280 },
+          { "Name": "__mj_CreatedAt", "DisplayName": "Submitted", "orderIndex": 6, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Comment": "count"
+              },
+              "conditionalFormatRules": [
+                { "id": "bc-technical", "field": "CommentType", "style": "badge", "op": "eq", "value": "Technical", "tone": "warning" },
+                { "id": "bc-editorial", "field": "CommentType", "style": "badge", "op": "eq", "value": "Editorial", "tone": "info" },
+                { "id": "bc-general", "field": "CommentType", "style": "badge", "op": "eq", "value": "General", "tone": "neutral" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 2,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "bc-overview",
+                    "type": "record-overview",
+                    "title": "Comment Detail",
+                    "fields": ["Contest", "Sequence", "CommentType", "DocumentReference", "Comment", "ProposedChange", "__mj_CreatedAt"],
+                    "columns": 2,
+                    "showOpenRecordButton": true,
+                    "mode": "summary"
+                  },
+                  {
+                    "id": "bc-resolutions",
+                    "type": "related-view",
+                    "title": "Resolutions",
+                    "relatedEntityName": "MJ_BizApps_Voting: Comment Resolutions",
+                    "foreignKeyField": "BallotCommentID",
+                    "viewType": "Grid",
+                    "maxRows": 25
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Timeline",
+            "config": {
+              "layoutMode": "feed",
+              "dateFieldName": "__mj_CreatedAt",
+              "colorByField": "CommentType",
+              "orientation": "vertical",
+              "sortOrder": "desc",
+              "segmentGrouping": "day"
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "49B033F6-BF41-48DB-A1B3-FC4E4D814C34"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Voting: Election Audit Events",
+      "Name": "Election Audit Events — Governance Audit Feed",
+      "Description": "Chronological timeline of election lifecycle milestones — roll freezes, openings, closings, tallies, and inspector certifications — segmented by day with tabular drill-down.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"OccurredAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Timeline",
+      "GridState": {
+        "sortSettings": [
+          { "field": "OccurredAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "OccurredAt", "DisplayName": "Occurred At", "orderIndex": 0, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "Election", "DisplayName": "Election", "orderIndex": 1, "width": 230 },
+          { "Name": "EventType", "DisplayName": "Event Type", "orderIndex": 2, "width": 180 },
+          { "Name": "ActorUser", "DisplayName": "Actor", "orderIndex": 3, "width": 165 },
+          { "Name": "Details", "DisplayName": "Details", "orderIndex": 4, "width": 340 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "timeline",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Timeline",
+            "config": {
+              "layoutMode": "feed",
+              "dateFieldName": "OccurredAt",
+              "colorByField": "EventType",
+              "orientation": "vertical",
+              "sortOrder": "desc",
+              "segmentGrouping": "day"
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "80D2B194-B24F-4564-99BB-1428608380F1"
+    }
+  }
+]
