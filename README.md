@@ -177,6 +177,7 @@ pnpm run screenshots:refresh
 
 | Document | Description |
 |---|---|
+| **[Built-In Views (`docs/BUILT_IN_VIEWS.md`)](docs/BUILT_IN_VIEWS.md)** | Out-of-the-box Data Explorer views (Calendar, Master-Detail Operations, Turnout Pivot, Comment Review Queue, Audit Feed) with stable View IDs and governance controls |
 | **[Showcase Guide (`docs/SHOWCASE_GUIDE.md`)](docs/SHOWCASE_GUIDE.md)** | Full International Cheese Federation (ICF) walkthrough covering elections, secrecy proofs, RLS & AI prompts |
 | **[Screenshot Refresh Playbook (`docs/README_SCREENSHOTS_PLAYBOOK.md`)](docs/README_SCREENSHOTS_PLAYBOOK.md)** | Exact two-command Playwright HiDPI refresh workflow & quality checklist |
 | **[Known Limitations (`docs/voting/known-limitations.md`)](docs/voting/known-limitations.md)** | Current implementation boundaries and roadmap (including Tier C Verifiable / ElectionGuard) |
