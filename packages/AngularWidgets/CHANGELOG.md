@@ -1,5 +1,12 @@
 # @mj-biz-apps/voting-ng-widgets
 
+## 7.1.0
+
+### Patch Changes
+
+- Updated dependencies [6e5a76b]
+  - @mj-biz-apps/voting-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes

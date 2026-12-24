@@ -56,6 +56,14 @@ All code in `bizapps-voting` (Angular, AngularWidgets, CoreEntitiesServer, Serve
   2. Query child records using chunked `IN (...)` filters over those resolved IDs (or `rv.RunViews([...])` across chunks).
 - Always check `res.Success` on every `RunView` / `RunViews` entry and surface or handle `!res.Success` explicitly — never silently treat a failed query as an empty result set unless intentional and documented.
 
+## Desktop / Electron Compatibility
+
+Client packages (`@mj-biz-apps/voting-ng-widgets`, `@mj-biz-apps/voting-ng`) must work identically in browsers and MJ's desktop/Electron shell:
+
+- **No `window.open()` + `document.write()` pop-ups** — Electron restricts blank pop-up windows. Print reports via a hidden same-origin `<iframe aria-hidden="true">` styled as an off-screen 0×0 box (`position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; pointer-events: none` — avoid `display: none`, which breaks printing in Firefox/Safari) using `srcdoc` with `script-src 'none'` CSP, triggering `contentWindow.focus()` + `contentWindow.print()` on `load`, and removing the iframe on `afterprint` with a fallback timeout (see `packages/Angular/src/lib/results/results-report.ts`).
+- **Use `Blob` + `<a download>` for file downloads** instead of `window.open()` on blob/data URLs.
+- **No Node/Electron APIs in Angular packages** and no `localStorage`/`sessionStorage` for persistent preferences (use `UserInfoEngine.Instance`).
+
 ## Build & Test Commands
 
 ```sh

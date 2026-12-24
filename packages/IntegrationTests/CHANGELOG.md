@@ -1,5 +1,15 @@
 # @mj-biz-apps/voting-integration-tests
 
+## 7.1.0
+
+### Patch Changes
+
+- Updated dependencies [6e5a76b]
+  - @mj-biz-apps/voting-entities@7.1.0
+  - @mj-biz-apps/voting-core-entities-server@7.1.0
+  - @mj-biz-apps/voting-engine-base@7.1.0
+  - @mj-biz-apps/voting-server@7.1.0
+
 ## 7.0.0
 
 ### Patch Changes
