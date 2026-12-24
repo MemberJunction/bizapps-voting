@@ -1,5 +1,15 @@
 # @mj-biz-apps/voting-ng
 
+## 7.1.0
+
+### Patch Changes
+
+- 396dd14: Replace the `window.open` + `document.write` report printer in `PrintReport` with a hidden same-origin `<iframe srcdoc>` helper (with `script-src 'none'` CSP and `afterprint` + fallback timeout cleanup) for desktop/Electron compatibility.
+- Updated dependencies [6e5a76b]
+  - @mj-biz-apps/voting-entities@7.1.0
+  - @mj-biz-apps/voting-ng-widgets@7.1.0
+  - @mj-biz-apps/voting-engine-base@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
