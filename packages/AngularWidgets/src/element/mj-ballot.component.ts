@@ -1102,38 +1102,38 @@ const DEFAULT_STRINGS: BallotStrings = {
   encapsulation: ViewEncapsulation.ShadowDom,
 })
 export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
-  @Input() slug = '';
+  @Input() slug = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Explicit ballot language. Empty means the distribution's DefaultLanguage (else 'en'). */
-  @Input() language = '';
-  @Input() stringOverrides: Partial<BallotStrings> = {};
+  @Input() language = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() stringOverrides: Partial<BallotStrings> = {};  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   // State
-  state = signal<BallotState>('init');
-  errorMessage = signal('');
-  loginError = signal('');
-  ballotStyle = signal<BallotStyle | null>(null);
-  receiptCode = signal('');
-  resultsView = signal<ResultsView | null>(null);
-  formValid = signal<boolean | null>(null);
-  validationErrors = signal<Array<{ ContestID?: string; Code: string; Message: string }>>([]);
+  state = signal<BallotState>('init');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  errorMessage = signal('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  loginError = signal('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  ballotStyle = signal<BallotStyle | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  receiptCode = signal('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  resultsView = signal<ResultsView | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  formValid = signal<boolean | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  validationErrors = signal<Array<{ ContestID?: string; Code: string; Message: string }>>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   // Receipt verification
-  verifyCode = '';
-  verifyResult = signal<ReceiptCheck | null>(null);
-  verifyError = signal('');
-  verifying = signal(false);
+  verifyCode = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  verifyResult = signal<ReceiptCheck | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  verifyError = signal('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  verifying = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The voter asked to verify a receipt from the sign-in screen: open the check right after signing in. */
-  verifyIntent = signal(false);
+  verifyIntent = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private verifyReturn: BallotState | null = null;
 
   // Login (second-factor)
-  showSecondFactor = false;
-  showHostAssertion = false;
-  secondFactorSourceKey = '';
-  secondFactorPin = '';
+  showSecondFactor = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  showHostAssertion = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  secondFactorSourceKey = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  secondFactorPin = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Resolved strings (item 14: overridable); evaluated on read so inputs set after construction apply. */
-  get strings(): BallotStrings {
+  get strings(): BallotStrings {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return { ...DEFAULT_STRINGS, ...this.stringOverrides };
   }
 
@@ -1143,7 +1143,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   private resolvedLanguage = 'en';
   private ballotSubmission = signal<BallotSubmission>({ Contests: [] });
   private commentDrafts = new Map<string, CommentDraft>();
-  readonly generalKey = GENERAL_COMMENT_KEY;
+  readonly generalKey = GENERAL_COMMENT_KEY;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private started = false;
 
   constructor(private elementRef: ElementRef<HTMLElement>) {
@@ -1261,12 +1261,12 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /** The sign-in form's submit: Enter in either field works as well as the button. */
-  onLoginSubmit(event: Event): void {
+  onLoginSubmit(event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event.preventDefault();
     void this.submitSecondFactor();
   }
 
-  async submitSecondFactor(): Promise<void> {
+  async submitSecondFactor(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // Item 10: second-factor sign-in
     if (!this.secondFactorSourceKey || !this.secondFactorPin) {
       return;
@@ -1296,7 +1296,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   // so from the sign-in screen the request is remembered and the check opens once the voter has signed in.
 
   /** Opens the receipt check, prefilled with this session's own receipt when there is one. */
-  openVerify(): void {
+  openVerify(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.flow?.SignedIn) {
       this.verifyIntent.set(!this.verifyIntent());
       return;
@@ -1313,7 +1313,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /** Back to where the check was opened from; from the sign-in screen that is the voter's ballot. */
-  closeVerify(): void {
+  closeVerify(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const back = this.verifyReturn;
     this.verifyReturn = null;
     this.verifyResult.set(null);
@@ -1326,12 +1326,12 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     void this.loadBallot();
   }
 
-  onVerifySubmit(event: Event): void {
+  onVerifySubmit(event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event.preventDefault();
     void this.checkReceipt();
   }
 
-  async checkReceipt(): Promise<void> {
+  async checkReceipt(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const code = NormalizeReceiptInput(this.verifyCode);
     this.verifyResult.set(null);
     if (!code) {
@@ -1372,7 +1372,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     this.fail(error instanceof BallotApiError ? error.message : GENERIC_ERROR_MESSAGE);
   }
 
-  onSubmit(event: Event): void {
+  onSubmit(event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event.preventDefault();
     if (this.state() === 'ready' && this.formValid() === true) {
       this.state.set('reviewing');
@@ -1380,12 +1380,12 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  backToEditing(): void {
+  backToEditing(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.state.set('ready');
     this.dispatchCustomEvent('ballot-state-change', { state: 'ready' });
   }
 
-  confirmCast(): void {
+  confirmCast(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // Item 1: explicit confirm before cast
     if (this.state() !== 'reviewing') {
       return;
@@ -1414,20 +1414,20 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Results rendering helpers
-  contestName(outcome: VotingContestOutcome): string {
+  contestName(outcome: VotingContestOutcome): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.ballotStyle()?.Contests.find((c) => c.ContestID === outcome.ContestID)?.Name ?? outcome.ContestID;
   }
 
-  resultOptionLabel(outcome: VotingContestOutcome, option: VotingTallyOptionResult): string {
+  resultOptionLabel(outcome: VotingContestOutcome, option: VotingTallyOptionResult): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const contest = this.ballotStyle()?.Contests.find((c) => c.ContestID === outcome.ContestID);
     return contest?.Options.find((o) => o.OptionID === option.OptionID)?.Label ?? option.OptionID;
   }
 
-  onCancel(): void {
+  onCancel(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.dispatchCustomEvent('ballot-close', {});
   }
 
-  copyReceiptCode(): void {
+  copyReceiptCode(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // Item 8: receipt with copy button
     const code = this.receiptCode();
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -1436,12 +1436,12 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Item 2: ranked move up/down
-  moveSelectionUp(contestId: string, index: number): void {
+  moveSelectionUp(contestId: string, index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (index <= 0) return;
     this.swapSelections(contestId, index, index - 1);
   }
 
-  moveSelectionDown(contestId: string, index: number): void {
+  moveSelectionDown(contestId: string, index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const selections = this.getContestSelections(contestId);
     if (index >= selections.length - 1) return;
     this.swapSelections(contestId, index, index + 1);
@@ -1455,7 +1455,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     this.commitSubmission(submission);
   }
 
-  removeSelection(contestId: string, index: number): void {
+  removeSelection(contestId: string, index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const submission = this.ballotSubmission();
     const contest = submission.Contests.find((c) => c.ContestID === contestId);
     if (!contest) return;
@@ -1463,7 +1463,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     this.commitSubmission(submission);
   }
 
-  addSelection(contestId: string, event: Event): void {
+  addSelection(contestId: string, event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const select = event.target as HTMLSelectElement;
     const optionId = select.value;
     if (!optionId) return;
@@ -1482,7 +1482,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Item 3: approval/plurality honoring MaxSelections
-  onOptionChange(contestId: string, optionId: string, event: Event): void {
+  onOptionChange(contestId: string, optionId: string, event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const input = event.target as HTMLInputElement;
     const submission = this.ballotSubmission();
     const contest = submission.Contests.find((c) => c.ContestID === contestId);
@@ -1512,7 +1512,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Item 4: abstain when AllowAbstain
-  toggleAbstain(contestId: string, event: Event): void {
+  toggleAbstain(contestId: string, event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const input = event.target as HTMLInputElement;
     const submission = this.ballotSubmission();
     const contest = submission.Contests.find((c) => c.ContestID === contestId);
@@ -1527,12 +1527,12 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     this.commitSubmission(submission);
   }
 
-  isAbstaining(contestId: string): boolean {
+  isAbstaining(contestId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.ballotSubmission().Contests.find((c) => c.ContestID === contestId)?.Abstain || false;
   }
 
   // Item 5: write-in text on IsWriteIn options
-  getWriteInText(contestId: string, optionId: string): string {
+  getWriteInText(contestId: string, optionId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const submission = this.ballotSubmission();
     const contest = submission.Contests.find((c) => c.ContestID === contestId);
     if (!contest) return '';
@@ -1540,7 +1540,7 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
     return sel?.WriteInText || '';
   }
 
-  setWriteInText(contestId: string, optionId: string, event: Event): void {
+  setWriteInText(contestId: string, optionId: string, event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const input = event.target as HTMLInputElement;
     const submission = this.ballotSubmission();
     const contest = submission.Contests.find((c) => c.ContestID === contestId);
@@ -1552,24 +1552,24 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Item 6: StandardsItem comments
-  requiredCommentOptions(contest: BallotStyleContest): string[] {
+  requiredCommentOptions(contest: BallotStyleContest): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return RequiredCommentOptionIDs(contest, this.getContestSelections(contest.ContestID));
   }
 
-  commentId(contestId: string, key: string, field: string): string {
+  commentId(contestId: string, key: string, field: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return `comment-${contestId}-${key || 'general'}-${field}`;
   }
 
-  getDraft(contestId: string, key: string): CommentDraft {
+  getDraft(contestId: string, key: string): CommentDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.commentDrafts.get(CommentDraftKey(contestId, key)) ?? EmptyCommentDraft();
   }
 
-  setDraftType(contestId: string, key: string, event: Event): void {
+  setDraftType(contestId: string, key: string, event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const value = (event.target as HTMLSelectElement).value as CommentType;
     this.updateDraft(contestId, key, { CommentType: value });
   }
 
-  setDraftField(contestId: string, key: string, field: 'DocumentReference' | 'Comment' | 'ProposedChange', event: Event): void {
+  setDraftField(contestId: string, key: string, field: 'DocumentReference' | 'Comment' | 'ProposedChange', event: Event): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.updateDraft(contestId, key, { [field]: (event.target as HTMLInputElement | HTMLTextAreaElement).value });
   }
 
@@ -1616,25 +1616,25 @@ export class MjBallotComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Helpers
-  getContestSelections(contestId: string): OptionSelection[] {
+  getContestSelections(contestId: string): OptionSelection[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const contest = this.ballotSubmission().Contests.find((c) => c.ContestID === contestId);
     return contest?.Selections || [];
   }
 
-  getAvailableOptions(contest: BallotStyleContest): BallotStyleOption[] {
+  getAvailableOptions(contest: BallotStyleContest): BallotStyleOption[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const selectedIds = new Set(this.getContestSelections(contest.ContestID).map((s) => s.OptionID));
     return contest.Options.filter((o: BallotStyleOption) => !selectedIds.has(o.OptionID));
   }
 
-  getOptionLabel(contest: BallotStyleContest, optionId: string): string {
+  getOptionLabel(contest: BallotStyleContest, optionId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return contest.Options.find((o: BallotStyleOption) => o.OptionID === optionId)?.Label || '';
   }
 
-  isOptionSelected(contestId: string, optionId: string): boolean {
+  isOptionSelected(contestId: string, optionId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.getContestSelections(contestId).some((s) => s.OptionID === optionId);
   }
 
-  canSelectOption(contest: BallotStyleContest, optionId: string): boolean {
+  canSelectOption(contest: BallotStyleContest, optionId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // A single-choice contest never disables its options: choosing another one replaces the pick.
     if (contest.MaxSelections === 1) return true;
     const selected = this.getContestSelections(contest.ContestID).length;

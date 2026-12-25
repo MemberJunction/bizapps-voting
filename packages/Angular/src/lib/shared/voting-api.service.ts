@@ -90,99 +90,99 @@ export interface OperationResult<T> {
 @Injectable({ providedIn: 'root' })
 export class VotingApiService {
     public CreateElection(input: VotingCreateElectionInput): Promise<OperationResult<VotingCreateElectionOutput>> {
-        return this.Run(new VotingCreateElectionOperation(), input, 'The election could not be created.');
+        return this.run(new VotingCreateElectionOperation(), input, 'The election could not be created.');
     }
 
     public UpdateElection(input: VotingUpdateElectionInput): Promise<OperationResult<VotingUpdateElectionOutput>> {
-        return this.Run(new VotingUpdateElectionOperation(), input, 'The election could not be updated.');
+        return this.run(new VotingUpdateElectionOperation(), input, 'The election could not be updated.');
     }
 
     public OpenElection(input: VotingOpenElectionInput): Promise<OperationResult<VotingOpenElectionOutput>> {
-        return this.Run(new VotingOpenElectionOperation(), input, 'The election could not be opened.');
+        return this.run(new VotingOpenElectionOperation(), input, 'The election could not be opened.');
     }
 
     public CloseElection(input: VotingCloseElectionInput): Promise<OperationResult<VotingCloseElectionOutput>> {
-        return this.Run(new VotingCloseElectionOperation(), input, 'The election could not be closed.');
+        return this.run(new VotingCloseElectionOperation(), input, 'The election could not be closed.');
     }
 
     public CancelElection(input: VotingCancelElectionInput): Promise<OperationResult<VotingCancelElectionOutput>> {
-        return this.Run(new VotingCancelElectionOperation(), input, 'The election could not be cancelled.');
+        return this.run(new VotingCancelElectionOperation(), input, 'The election could not be cancelled.');
     }
 
     public Tally(input: VotingTallyInput): Promise<OperationResult<VotingTallyOutput>> {
-        return this.Run(new VotingTallyOperation(), input, 'The election could not be tallied.');
+        return this.run(new VotingTallyOperation(), input, 'The election could not be tallied.');
     }
 
     public Certify(input: VotingCertifyInput): Promise<OperationResult<VotingCertifyOutput>> {
-        return this.Run(new VotingCertifyOperation(), input, 'The election could not be certified.');
+        return this.run(new VotingCertifyOperation(), input, 'The election could not be certified.');
     }
 
     public FreezeRoll(input: VotingFreezeRollInput): Promise<OperationResult<VotingFreezeRollOutput>> {
-        return this.Run(new VotingFreezeRollOperation(), input, 'The roll could not be frozen.');
+        return this.run(new VotingFreezeRollOperation(), input, 'The roll could not be frozen.');
     }
 
     public AmendRoll(input: VotingAmendRollInput): Promise<OperationResult<VotingAmendRollOutput>> {
-        return this.Run(new VotingAmendRollOperation(), input, 'The roll could not be amended.');
+        return this.run(new VotingAmendRollOperation(), input, 'The roll could not be amended.');
     }
 
     public ChallengeVoter(input: VotingChallengeVoterInput): Promise<OperationResult<VotingChallengeVoterOutput>> {
-        return this.Run(new VotingChallengeVoterOperation(), input, 'The challenge could not be recorded.');
+        return this.run(new VotingChallengeVoterOperation(), input, 'The challenge could not be recorded.');
     }
 
     public IssueCredentials(input: VotingIssueCredentialsInput): Promise<OperationResult<VotingIssueCredentialsOutput>> {
-        return this.Run(new VotingIssueCredentialsOperation(), input, 'Credentials could not be issued.');
+        return this.run(new VotingIssueCredentialsOperation(), input, 'Credentials could not be issued.');
     }
 
     public GetTurnout(input: VotingGetTurnoutInput): Promise<OperationResult<VotingGetTurnoutOutput>> {
-        return this.Run(new VotingGetTurnoutOperation(), input, 'Turnout could not be retrieved.');
+        return this.run(new VotingGetTurnoutOperation(), input, 'Turnout could not be retrieved.');
     }
 
     public CloseNominations(input: VotingCloseNominationsInput): Promise<OperationResult<VotingCloseNominationsOutput>> {
-        return this.Run(new VotingCloseNominationsOperation(), input, 'Nominations could not be closed.');
+        return this.run(new VotingCloseNominationsOperation(), input, 'Nominations could not be closed.');
     }
 
     public DecideNomination(input: VotingDecideNominationInput): Promise<OperationResult<VotingDecideNominationOutput>> {
-        return this.Run(new VotingDecideNominationOperation(), input, 'The nomination could not be decided.');
+        return this.run(new VotingDecideNominationOperation(), input, 'The nomination could not be decided.');
     }
 
     public DecideProxy(input: VotingDecideProxyInput): Promise<OperationResult<VotingDecideProxyOutput>> {
-        return this.Run(new VotingDecideProxyOperation(), input, 'The proxy designation could not be decided.');
+        return this.run(new VotingDecideProxyOperation(), input, 'The proxy designation could not be decided.');
     }
 
     public IssueControlNumbers(input: VotingIssueControlNumbersInput): Promise<OperationResult<VotingIssueControlNumbersOutput>> {
-        return this.Run(new VotingIssueControlNumbersOperation(), input, 'Control numbers could not be issued.');
+        return this.run(new VotingIssueControlNumbersOperation(), input, 'Control numbers could not be issued.');
     }
 
     public IssueSecondFactorPins(input: VotingIssueSecondFactorPinsInput): Promise<OperationResult<VotingIssueSecondFactorPinsOutput>> {
-        return this.Run(new VotingIssueSecondFactorPinsOperation(), input, 'PINs could not be issued.');
+        return this.run(new VotingIssueSecondFactorPinsOperation(), input, 'PINs could not be issued.');
     }
 
     public OpenNominations(input: VotingOpenNominationsInput): Promise<OperationResult<VotingOpenNominationsOutput>> {
-        return this.Run(new VotingOpenNominationsOperation(), input, 'Nominations could not be opened.');
+        return this.run(new VotingOpenNominationsOperation(), input, 'Nominations could not be opened.');
     }
 
     public CreateTrusteeKeys(input: VotingCreateTrusteeKeysInput): Promise<OperationResult<VotingCreateTrusteeKeysOutput>> {
-        return this.Run(new VotingCreateTrusteeKeysOperation(), input, 'Trustee keys could not be created.');
+        return this.run(new VotingCreateTrusteeKeysOperation(), input, 'Trustee keys could not be created.');
     }
 
     public SubmitKeyShare(input: VotingSubmitKeyShareInput): Promise<OperationResult<VotingSubmitKeyShareOutput>> {
-        return this.Run(new VotingSubmitKeyShareOperation(), input, 'The key share could not be submitted.');
+        return this.run(new VotingSubmitKeyShareOperation(), input, 'The key share could not be submitted.');
     }
 
     public EnterPaperBallot(input: VotingEnterPaperBallotInput): Promise<OperationResult<VotingEnterPaperBallotOutput>> {
-        return this.Run(new VotingEnterPaperBallotOperation(), input, 'The ballot could not be recorded.');
+        return this.run(new VotingEnterPaperBallotOperation(), input, 'The ballot could not be recorded.');
     }
 
     public ResolveComment(input: VotingResolveCommentInput): Promise<OperationResult<VotingResolveCommentOutput>> {
-        return this.Run(new VotingResolveCommentOperation(), input, 'The comment could not be resolved.');
+        return this.run(new VotingResolveCommentOperation(), input, 'The comment could not be resolved.');
     }
 
     /** Whether the signed-in user is on the election's roll and has voted. Declines with a message when not on the roll. */
     public GetMyParticipation(input: VotingGetMyParticipationInput): Promise<OperationResult<VotingGetMyParticipationOutput>> {
-        return this.Run(new VotingGetMyParticipationOperation(), input, 'Your participation could not be checked.');
+        return this.run(new VotingGetMyParticipationOperation(), input, 'Your participation could not be checked.');
     }
 
-    private async Run<TInput, TOutput extends { Success: boolean; Message?: string }>(
+    private async run<TInput, TOutput extends { Success: boolean; Message?: string }>(
         operation: BaseRemotableOperation<TInput, TOutput>,
         input: TInput,
         fallbackMessage: string

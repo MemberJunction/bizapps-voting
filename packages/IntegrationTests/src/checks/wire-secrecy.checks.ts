@@ -85,7 +85,7 @@ interface SecrecyWorld {
 }
 
 let world: SecrecyWorld | undefined;
-function W(): SecrecyWorld {
+function wHelper(): SecrecyWorld {
     if (!world) throw new Error('wire-secrecy setup did not run');
     return world;
 }
@@ -93,48 +93,48 @@ function W(): SecrecyWorld {
 const CAST_ORDER = [3, 0, 5, 1, 4, 2];
 const BALLOT_BOX = ['Cast Ballots', 'Ballot Selections', 'Contest Running Tallies', 'Ballot Attributions'] as const;
 
-function Info(entityName: string) {
-    const info = W().Cast.System.Provider.Entities.find((e) => e.Name === P + entityName);
+function infoHelper(entityName: string) {
+    const info = wHelper().Cast.System.Provider.Entities.find((e) => e.Name === P + entityName);
     if (!info) throw new Error(`entity ${entityName} not in metadata`);
     return info;
 }
 
-function FieldsOf(entityName: string): string[] {
-    return Info(entityName).Fields.map((f) => f.Name);
+function fieldsOf(entityName: string): string[] {
+    return infoHelper(entityName).Fields.map((f) => f.Name);
 }
 
 const SYSTEM: RawCredential = { Kind: 'system' };
 
-function PersonaCred(key: 'admin' | 'inspector' | 'member1' | 'outsider' | 'trustee1'): RawCredential {
+function personaCred(key: 'admin' | 'inspector' | 'member1' | 'outsider' | 'trustee1'): RawCredential {
     return { Kind: 'user-key', Key: RequirePersona(key).APIKey };
 }
 
-async function SystemRows(entityName: string, filter = '', max = 200): Promise<Array<Record<string, unknown>>> {
-    const r = await RawRunView(SYSTEM, Info(entityName).ClassName, P + entityName, FieldsOf(entityName), { ExtraFilter: filter, MaxRows: max });
+async function systemRows(entityName: string, filter = '', max = 200): Promise<Array<Record<string, unknown>>> {
+    const r = await RawRunView(SYSTEM, infoHelper(entityName).ClassName, P + entityName, fieldsOf(entityName), { ExtraFilter: filter, MaxRows: max });
     if (!r.Ran) throw new Error(`system could not read ${entityName}: ${r.Message}`);
     return r.Rows;
 }
 
-async function AsAdminRows(entityName: string, electionID: string): Promise<Array<Record<string, unknown>>> {
-    const cred = PersonaCred('admin');
-    const info = Info(entityName);
+async function asAdminRows(entityName: string, electionID: string): Promise<Array<Record<string, unknown>>> {
+    const cred = personaCred('admin');
+    const info = infoHelper(entityName);
     const hasElection = info.Fields.some((f) => f.Name === 'ElectionID');
-    const r = await RawRunView(cred, info.ClassName, P + entityName, FieldsOf(entityName), { ExtraFilter: hasElection ? `ElectionID = '${electionID}'` : '', MaxRows: 500 });
+    const r = await RawRunView(cred, info.ClassName, P + entityName, fieldsOf(entityName), { ExtraFilter: hasElection ? `ElectionID = '${electionID}'` : '', MaxRows: 500 });
     // The admin is allowed to read these; if the permission model denies it, fall back to the system so content checks still run.
-    return r.Ran ? r.Rows : SystemRows(entityName, hasElection ? `ElectionID = '${electionID}'` : '', 500);
+    return r.Ran ? r.Rows : systemRows(entityName, hasElection ? `ElectionID = '${electionID}'` : '', 500);
 }
 
-function StringsOf(value: unknown, out: Set<string> = new Set<string>()): Set<string> {
+function stringsOf(value: unknown, out: Set<string> = new Set<string>()): Set<string> {
     if (typeof value === 'string') out.add(value);
-    else if (Array.isArray(value)) for (const v of value) StringsOf(v, out);
-    else if (value && typeof value === 'object') for (const v of Object.values(value)) StringsOf(v, out);
+    else if (Array.isArray(value)) for (const v of value) stringsOf(v, out);
+    else if (value && typeof value === 'object') for (const v of Object.values(value)) stringsOf(v, out);
     return out;
 }
 
 const RECEIPT = /^[A-Z0-9]{4}(-[A-Z0-9]{4}){4}$/;
 const GUID = /^[0-9A-F]{8}-[0-9A-F]{4}-([0-9A-F])[0-9A-F]{3}-([0-9A-F])[0-9A-F]{3}-[0-9A-F]{12}$/i;
 
-async function CastAll(mode: SecrecyElection['Mode'], people: PersonRef[], cast: WireCast, admin: WireClient, guests: Map<string, WireClient>): Promise<SecrecyElection> {
+async function castAll(mode: SecrecyElection['Mode'], people: PersonRef[], cast: WireCast, admin: WireClient, guests: Map<string, WireClient>): Promise<SecrecyElection> {
     const e = await BuildWorldElection(cast, admin, { Voters: people, SecrecyMode: mode, ResultsTiming: 'AfterClose', ResultsAudience: 'Eligible', SlugPrefix: `wire-s${mode[0].toLowerCase()}` });
     const casts: CastRecord[] = [];
     for (let n = 0; n < CAST_ORDER.length; n++) {
@@ -152,7 +152,7 @@ async function CastAll(mode: SecrecyElection['Mode'], people: PersonRef[], cast:
 }
 
 /** Spearman rank correlation of two equal-length numeric sequences (ties broken by position). */
-function Spearman(a: number[], b: number[]): number {
+function spearman(a: number[], b: number[]): number {
     const rank = (xs: number[]): number[] => {
         const order = xs.map((x, i) => [x, i] as const).sort((p, q) => p[0] - q[0]);
         const r: number[] = new Array<number>(xs.length);
@@ -166,8 +166,8 @@ function Spearman(a: number[], b: number[]): number {
     return 1 - (6 * d2) / (n * (n * n - 1));
 }
 
-async function CloseAndTally(election: WorldElection): Promise<string | null> {
-    const w = W();
+async function closeAndTally(election: WorldElection): Promise<string | null> {
+    const w = wHelper();
     let closed = await w.Admin.Call(new VotingCloseElectionOperation(), { ElectionID: election.ElectionID });
     if (!closed.Success || closed.Output?.Success !== true) closed = await w.Cast.System.Call(new VotingCloseElectionOperation(), { ElectionID: election.ElectionID });
     if (!closed.Success || closed.Output?.Success !== true) return `close failed: ${Describe(closed)}`;
@@ -177,11 +177,11 @@ async function CloseAndTally(election: WorldElection): Promise<string | null> {
 }
 
 let tallied = false;
-async function EnsureTallied(): Promise<void> {
+async function ensureTallied(): Promise<void> {
     if (tallied) return;
-    const w = W();
+    const w = wHelper();
     for (const e of [w.S, w.C, w.O]) {
-        const err = await CloseAndTally(e.E);
+        const err = await closeAndTally(e.E);
         if (err) throw new Error(`${e.Mode}: ${err}`);
     }
     tallied = true;
@@ -195,7 +195,7 @@ const checks: NamedCheck[] = [
             const problems: string[] = [];
             const timeLike = /(^__mj_|CreatedAt|UpdatedAt|CastAt|OccurredAt|Timestamp|At$)/;
             for (const name of ['Cast Ballots', 'Ballot Selections', 'Contest Running Tallies']) {
-                const info = Info(name);
+                const info = infoHelper(name);
                 for (const f of info.Fields) if (timeLike.test(f.Name)) problems.push(`${name} has the time-like column ${f.Name}`);
                 for (const f of info.Fields) {
                     const rel = f.RelatedEntity ?? '';
@@ -204,11 +204,11 @@ const checks: NamedCheck[] = [
                 if (info.TrackRecordChanges) problems.push(`${name} keeps Record Changes (each change would carry a timestamp)`);
             }
             for (const name of BALLOT_BOX) {
-                if (Info(name).AllowDeleteAPI) problems.push(`${name} exposes a delete API`);
+                if (infoHelper(name).AllowDeleteAPI) problems.push(`${name} exposes a delete API`);
             }
             // Record Changes must hold nothing about the three timestamp-free tables.
-            const ids = ['Cast Ballots', 'Ballot Selections', 'Contest Running Tallies'].map((n) => `'${Info(n).ID}'`).join(',');
-            const rc = await W().Cast.System.RunView<{ ID: string }>({ EntityName: 'MJ: Record Changes', ExtraFilter: `EntityID IN (${ids})`, Fields: ['ID'], ResultType: 'simple', MaxRows: 5 });
+            const ids = ['Cast Ballots', 'Ballot Selections', 'Contest Running Tallies'].map((n) => `'${infoHelper(n).ID}'`).join(',');
+            const rc = await wHelper().Cast.System.RunView<{ ID: string }>({ EntityName: 'MJ: Record Changes', ExtraFilter: `EntityID IN (${ids})`, Fields: ['ID'], ResultType: 'simple', MaxRows: 5 });
             if (rc.Success && rc.Results.length > 0) problems.push(`Record Changes holds ${rc.Results.length}+ rows about the ballot box`);
             Assert(problems.length === 0, problems.join('\n         - '));
         },
@@ -217,28 +217,28 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X02`,
         Name: 'X02 - only the engine reads the ballot box: 4 doors x 6 identities (control: the system sees the rows)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const leaks: string[] = [];
             // Control: the rows exist and the system reaches them, so an empty answer for anyone else means something.
-            const control = await SystemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
+            const control = await systemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
             AssertEqual(control.length, 6, 'the system sees the six Secret ballots');
             const ballotIDs = new Map<string, string>();
             for (const name of BALLOT_BOX) {
-                const rows = await SystemRows(name, name === 'Cast Ballots' ? `ElectionID = '${w.S.E.ElectionID}'` : '', 1).catch(() => []);
+                const rows = await systemRows(name, name === 'Cast Ballots' ? `ElectionID = '${w.S.E.ElectionID}'` : '', 1).catch(() => []);
                 if (rows[0]) ballotIDs.set(name, String(rows[0].ID));
             }
             const guestSession = w.GuestToken;
             const identities: Array<[string, RawCredential]> = [
-                ['admin', PersonaCred('admin')],
-                ['inspector', PersonaCred('inspector')],
-                ['member', PersonaCred('member1')],
-                ['outsider', PersonaCred('outsider')],
-                ['trustee', PersonaCred('trustee1')],
+                ['admin', personaCred('admin')],
+                ['inspector', personaCred('inspector')],
+                ['member', personaCred('member1')],
+                ['outsider', personaCred('outsider')],
+                ['trustee', personaCred('trustee1')],
                 ['guest', { Kind: 'bearer', Token: guestSession }],
             ];
             for (const [who, cred] of identities) {
                 for (const name of BALLOT_BOX) {
-                    const info = Info(name);
+                    const info = infoHelper(name);
                     const full = P + name;
                     const door1 = await RawRunView(cred, info.ClassName, full, ['ID'], { MaxRows: 3 });
                     if (door1.Ran) leaks.push(`${who} read ${name} through the per-entity view (${door1.Rows.length} rows)`);
@@ -260,11 +260,11 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X03`,
         Name: 'X03 - selections are ciphertext at rest, ids are random, receipts are random and carry no identity',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
-            const rows = await SystemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
+            const rows = await systemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
             const optionIDs = new Set<string>();
-            const contests = await SystemRows('Contest Options', `ContestID IN (SELECT ID FROM [${Info('Contests').SchemaName}].[${Info('Contests').BaseView}] WHERE ElectionID = '${w.S.E.ElectionID}')`);
+            const contests = await systemRows('Contest Options', `ContestID IN (SELECT ID FROM [${infoHelper('Contests').SchemaName}].[${infoHelper('Contests').BaseView}] WHERE ElectionID = '${w.S.E.ElectionID}')`);
             for (const o of contests) optionIDs.add(String(o.ID).toLowerCase());
             for (const r of rows) {
                 const sel = String(r.Selections ?? '');
@@ -290,12 +290,12 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X04`,
         Name: 'X04 - attribution exists exactly for Open/Confidential; Secret leaves no link and refuses a revote; receipts by mode',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             for (const e of [w.S, w.C, w.O]) {
-                const ballots = await SystemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
+                const ballots = await systemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
                 const ids = ballots.map((b) => `'${b.ID}'`).join(',');
-                const attrs = await SystemRows('Ballot Attributions', `CastBallotID IN (${ids})`);
+                const attrs = await systemRows('Ballot Attributions', `CastBallotID IN (${ids})`);
                 const expected = e.Mode === 'Secret' ? 0 : 6;
                 if (attrs.length !== expected) problems.push(`${e.Mode}: ${attrs.length} attribution rows, expected ${expected}`);
                 // A voter's own view of their receipt afterwards.
@@ -312,7 +312,7 @@ const checks: NamedCheck[] = [
                     if (again.Output?.Success === true) problems.push('Secret: a second CastBallot was accepted');
                 }
             }
-            const secretBallots = await SystemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
+            const secretBallots = await systemRows('Cast Ballots', `ElectionID = '${w.S.E.ElectionID}'`);
             AssertEqual(secretBallots.length, 6, 'a refused revote must not add a Secret ballot');
             Assert(problems.length === 0, problems.join('\n         - '));
         },
@@ -321,10 +321,10 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X05`,
         Name: 'X05 - no identifier of the roll, credentials, poll book or audit trail also occurs in the ballot box (Secret and Confidential)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             for (const e of [w.S, w.C]) {
-                const ballots = await SystemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
+                const ballots = await systemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
                 const ballotKeys = new Set<string>();
                 for (const b of ballots) {
                     ballotKeys.add(String(b.ID).toLowerCase());
@@ -332,8 +332,8 @@ const checks: NamedCheck[] = [
                 }
                 const identityTables = ['Eligible Voters', 'Participations', 'Election Audit Events'];
                 for (const t of identityTables) {
-                    for (const row of await AsAdminRows(t, e.E.ElectionID)) {
-                        for (const s of StringsOf(row)) {
+                    for (const row of await asAdminRows(t, e.E.ElectionID)) {
+                        for (const s of stringsOf(row)) {
                             const lower = s.toLowerCase();
                             if (ballotKeys.has(lower)) problems.push(`${e.Mode}: ${t} row holds a ballot key (${lower.slice(0, 13)}...)`);
                             for (const k of ballotKeys) if (k.length >= 20 && lower.includes(k)) problems.push(`${e.Mode}: ${t} row embeds a ballot key`);
@@ -341,9 +341,9 @@ const checks: NamedCheck[] = [
                     }
                 }
                 // Columns: nothing in the poll book points at the box and nothing in the box points at the poll book.
-                const part = FieldsOf('Participations');
+                const part = fieldsOf('Participations');
                 if (part.some((f) => /Ballot|Receipt|Selection/i.test(f))) problems.push(`Participations has a ballot-pointing column: ${part.filter((f) => /Ballot|Receipt|Selection/i.test(f)).join(',')}`);
-                const box = FieldsOf('Cast Ballots').concat(FieldsOf('Ballot Selections'));
+                const box = fieldsOf('Cast Ballots').concat(fieldsOf('Ballot Selections'));
                 if (box.some((f) => /Voter|Person|Participation|User/i.test(f))) problems.push(`ballot box has a voter-pointing column: ${box.filter((f) => /Voter|Person|Participation|User/i.test(f)).join(',')}`);
             }
             Assert(problems.length === 0, [...new Set(problems)].join('\n         - '));
@@ -353,15 +353,15 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X06`,
         Name: 'X06 - audit-trail events carry no ballot content (receipts, ballot ids, option ids, credentials)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             for (const e of [w.S, w.C]) {
-                const events = await AsAdminRows('Election Audit Events', e.E.ElectionID);
+                const events = await asAdminRows('Election Audit Events', e.E.ElectionID);
                 const castEvents = events.filter((ev) => /cast|vote|ballot/i.test(String(ev.EventType)));
                 const forbidden: string[] = [];
                 for (const c of e.Casts) forbidden.push(c.Receipt.toLowerCase());
-                for (const b of await SystemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`)) forbidden.push(String(b.ID).toLowerCase());
-                for (const o of await SystemRows('Contest Options', `ContestID IN (SELECT ID FROM [${Info('Contests').SchemaName}].[${Info('Contests').BaseView}] WHERE ElectionID = '${e.E.ElectionID}')`)) forbidden.push(String(o.ID).toLowerCase());
+                for (const b of await systemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`)) forbidden.push(String(b.ID).toLowerCase());
+                for (const o of await systemRows('Contest Options', `ContestID IN (SELECT ID FROM [${infoHelper('Contests').SchemaName}].[${infoHelper('Contests').BaseView}] WHERE ElectionID = '${e.E.ElectionID}')`)) forbidden.push(String(o.ID).toLowerCase());
                 for (const v of e.E.Voters.values()) forbidden.push(v.Pin.toLowerCase());
                 for (const ev of events) {
                     const blob = JSON.stringify(ev).toLowerCase();
@@ -377,7 +377,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X07`,
         Name: 'X07 - receipts: verifiable by any voter, unlinked to the voter, election-bound, tamper-evident, minimal response',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const a = w.S.Casts[0];
             const b = w.S.Casts[1];
@@ -409,7 +409,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X08`,
         Name: 'X08 - nothing observable moves per cast: running results stay hidden (AfterClose), turnout is not readable by voters',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             // A fresh Open election whose votes are cast one at a time while a voter and an outsider poll.
             const e = await BuildWorldElection(w.Cast, w.Admin, { Voters: w.People, SecrecyMode: 'Secret', ResultsTiming: 'AfterClose', ResultsAudience: 'Eligible', SlugPrefix: 'wire-sw' });
@@ -438,8 +438,8 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X09`,
         Name: 'X09 - after the tally GetResults is aggregate-only, audience-gated, and exposes no per-voter field or value',
         Fn: async () => {
-            const w = W();
-            await EnsureTallied();
+            const w = wHelper();
+            await ensureTallied();
             const problems: string[] = [];
             const forbiddenKey = /voter|person|email|receipt|participation|ballotid|castballot|user|sourcekey|pin|credential|castat|timestamp|order/i;
             const allowedKeys = new Set(['Success', 'Message', 'Visible', 'Reason', 'IsFinal', 'IsRunning', 'SnapshotAt', 'BallotCount', 'Contests', 'ContestID', 'Outcome', 'VotesCast', 'Abstentions', 'Options', 'OptionID', 'Votes', 'Position', 'Rounds', 'Round', 'Tallies', 'Elected', 'Excluded', 'Transfers', 'Exhausted', 'Note', 'TieBroken', 'Notes']);
@@ -493,25 +493,25 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X10`,
         Name: 'X10 - the cast order is not recoverable from ids or storage order (before and after the tally)',
         Fn: async () => {
-            const w = W();
-            await EnsureTallied();
+            const w = wHelper();
+            await ensureTallied();
             const problems: string[] = [];
             const order = new Map<string, number>(); // receipt -> cast order
             for (const e of [w.S, w.C, w.O]) {
-                const ballots = await SystemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
+                const ballots = await systemRows('Cast Ballots', `ElectionID = '${e.E.ElectionID}'`);
                 const casts = new Map(e.Casts.map((c) => [c.Receipt, c.CastOrder] as const));
                 const byStorage = ballots.map((b) => casts.get(String(b.ReceiptCode)) ?? -1);
-                const rhoStorage = Spearman(byStorage, byStorage.map((_, i) => i));
+                const rhoStorage = spearman(byStorage, byStorage.map((_, i) => i));
                 const byId = [...ballots].sort((x, y) => String(x.ID).localeCompare(String(y.ID))).map((b) => casts.get(String(b.ReceiptCode)) ?? -1);
-                const rhoId = Spearman(byId, byId.map((_, i) => i));
+                const rhoId = spearman(byId, byId.map((_, i) => i));
                 if (Math.abs(rhoStorage) === 1) problems.push(`${e.Mode}: storage order of CastBallot equals cast order (rho=${rhoStorage})`);
                 if (Math.abs(rhoId) === 1) problems.push(`${e.Mode}: id order of CastBallot equals cast order (rho=${rhoId})`);
                 // After the tally, selection rows must not be in cast order either, and carry no time.
-                const sels = await SystemRows('Ballot Selections', `CastBallotID IN (${ballots.map((b) => `'${b.ID}'`).join(',')})`);
+                const sels = await systemRows('Ballot Selections', `CastBallotID IN (${ballots.map((b) => `'${b.ID}'`).join(',')})`);
                 if (sels.length > 0) {
                     const ballotOrder = new Map(ballots.map((b) => [String(b.ID).toLowerCase(), casts.get(String(b.ReceiptCode)) ?? -1] as const));
                     const seq = sels.map((s) => ballotOrder.get(String(s.CastBallotID).toLowerCase()) ?? -1);
-                    if (Math.abs(Spearman(seq, seq.map((_, i) => i))) === 1) problems.push(`${e.Mode}: BallotSelection storage order equals cast order`);
+                    if (Math.abs(spearman(seq, seq.map((_, i) => i))) === 1) problems.push(`${e.Mode}: BallotSelection storage order equals cast order`);
                     for (const s of sels) for (const k of Object.keys(s)) if (/At$|^_mj_/.test(k)) problems.push(`BallotSelection exposes a time column ${k}`);
                 } else {
                     problems.push(`${e.Mode}: no BallotSelection rows after the tally (cannot assess)`);
@@ -530,9 +530,9 @@ const checks: NamedCheck[] = [
             // ResultsVisible). It does not withhold the final result: the tally is the result of record, and with one ballot
             // even the bare outcome (Passed/Failed) reveals that ballot, so hiding the counts would protect nothing. That
             // inherent small-electorate disclosure is a documented limitation, asserted here as the model rather than hidden.
-            const w = W();
+            const w = wHelper();
             const e = await BuildWorldElection(w.Cast, w.Admin, { Voters: ['member1', 'member2', 'member3'], SecrecyMode: 'Secret', ResultsTiming: 'Live', ResultsAudience: 'Eligible', SlugPrefix: 'wire-s1' });
-            const rows = await SystemRows('Elections', `ID = '${e.ElectionID}'`);
+            const rows = await systemRows('Elections', `ID = '${e.ElectionID}'`);
             const minCast = Number(rows[0]?.ResultsMinCast ?? 0);
             Assert(minCast > 1, `the election has no minimum-cast threshold (ResultsMinCast=${minCast}); nothing to assess`);
             const lone = await CastWith(await w.Cast.As('member1'), e.ElectionID, 0);
@@ -547,7 +547,7 @@ const checks: NamedCheck[] = [
             Assert(!(running.Output?.Contests ?? []).some((c) => c.Options.some((o) => o.Votes > 0)), 'no running count leaks with the refusal');
 
             // After the tally: the result of record is published to the audience, aggregate only.
-            const err = await CloseAndTally(e);
+            const err = await closeAndTally(e);
             Assert(err === null, `could not tally the 1-ballot election: ${err}`);
             const final = await member2.Call(new VotingGetResultsOperation(), { ElectionID: e.ElectionID });
             Assert(final.Success && final.Output?.Success === true, `GetResults did not answer after the tally: ${Describe(final)}`);
@@ -560,7 +560,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X12`,
         Name: 'X12 - credential secrets (PIN hashes, control-number hashes, distribution keys, roster keys) are unreadable to non-administrators',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const problems: string[] = [];
             const targets: Array<{ Entity: string; Fields: string[] }> = [
                 { Entity: 'Voter Credentials', Fields: ['SecretHash', 'ControlNumberHash'] },
@@ -568,16 +568,16 @@ const checks: NamedCheck[] = [
                 { Entity: 'Eligible Voters', Fields: ['SourceKey'] },
             ];
             const identities: Array<[string, RawCredential]> = [
-                ['inspector', PersonaCred('inspector')],
-                ['member', PersonaCred('member1')],
-                ['outsider', PersonaCred('outsider')],
-                ['trustee', PersonaCred('trustee1')],
+                ['inspector', personaCred('inspector')],
+                ['member', personaCred('member1')],
+                ['outsider', personaCred('outsider')],
+                ['trustee', personaCred('trustee1')],
                 ['guest', { Kind: 'bearer', Token: w.GuestToken }],
             ];
             for (const [who, cred] of identities) {
                 for (const t of targets) {
                     if (t.Entity === 'Voter Credentials' || who !== 'inspector') {
-                        const info = Info(t.Entity);
+                        const info = infoHelper(t.Entity);
                         const r = await RawRunView(cred, info.ClassName, P + t.Entity, ['ID', ...t.Fields], { MaxRows: 20 });
                         if (!r.Ran) continue;
                         for (const f of t.Fields) {
@@ -594,9 +594,9 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X13`,
         Name: 'X13 - a member reading a frozen election row sees no roll source detail and only documented Configuration keys; an undeclared key is refused',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const ids = [w.S, w.C, w.O].map((e) => `'${e.E.ElectionID}'`).join(',');
-            const r = await RawRunView(PersonaCred('member1'), Info('Elections').ClassName, P + 'Elections', ['ID', 'EligibilitySourceSettings', 'Configuration'], { ExtraFilter: `ID IN (${ids})`, MaxRows: 10 });
+            const r = await RawRunView(personaCred('member1'), infoHelper('Elections').ClassName, P + 'Elections', ['ID', 'EligibilitySourceSettings', 'Configuration'], { ExtraFilter: `ID IN (${ids})`, MaxRows: 10 });
             Assert(r.Ran, `a member reads frozen elections (the documented UI grant): ${r.Message}`);
             AssertEqual(r.Rows.length, 3, 'all three frozen elections are visible to the member');
             const problems: string[] = [];
@@ -625,8 +625,8 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.X14`,
         Name: 'X14 - GetRollCall is refused for Secret/Confidential and non-admin/inspector callers; succeeds on Open elections both while open and after tally',
         Fn: async () => {
-            const w = W();
-            await EnsureTallied();
+            const w = wHelper();
+            await ensureTallied();
             const inspector = await w.Cast.As('inspector');
             const problems: string[] = [];
 
@@ -739,9 +739,9 @@ IntegrationCheckRegistry.Instance.RegisterLifecycle(BUNDLE, {
         const tag = randomBytes(3).toString('hex');
         const people = await CreatePeople(cast.System, `sec-${tag}`, 6);
         const guests = new Map<string, WireClient>();
-        const S = await CastAll('Secret', people, cast, admin, guests);
-        const C = await CastAll('Confidential', people, cast, admin, guests);
-        const O = await CastAll('Open', people, cast, admin, guests);
+        const S = await castAll('Secret', people, cast, admin, guests);
+        const C = await castAll('Confidential', people, cast, admin, guests);
+        const O = await castAll('Open', people, cast, admin, guests);
         const v = S.E.Voters.get(people[0].Label);
         if (!v) throw new Error('voter 0 missing');
         const session = await GetGuestSession(S.E.Slug, { SourceKey: v.SourceKey, Pin: v.Pin });

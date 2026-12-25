@@ -57,7 +57,7 @@ export class CsvEligibilitySource extends BaseEligibilitySource {
         const rows = RowsFromSettings(settings);
         const emails = Array.from(new Set(rows.map((r) => (r.email ?? '').toLowerCase()).filter((e) => e.length > 0)));
         const orgNames = Array.from(new Set(rows.map((r) => r.representingorganization ?? '').filter((o) => o && !LooksLikeUUID(o))));
-        const { PeopleByEmail: personByEmail, OrgsByName: orgByName } = await this.LookupPeopleAndOrganizations(emails, orgNames, ctx);
+        const { PeopleByEmail: personByEmail, OrgsByName: orgByName } = await this.lookupPeopleAndOrganizations(emails, orgNames, ctx);
 
         const entries: RollEntry[] = [];
         const unmatched: UnmatchedRow[] = [];
@@ -110,7 +110,7 @@ export class CsvEligibilitySource extends BaseEligibilitySource {
         return { Entries: entries, Unmatched: unmatched };
     }
 
-    private async LookupPeopleAndOrganizations(
+    private async lookupPeopleAndOrganizations(
         emails: string[],
         orgNames: string[],
         ctx: VotingContext

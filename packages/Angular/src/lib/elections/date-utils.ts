@@ -2,7 +2,7 @@
  * Conversions between ISO timestamps and the `datetime-local` input format.
  */
 
-function Pad(n: number): string {
+function pad(n: number): string {
     return String(n).padStart(2, '0');
 }
 
@@ -15,7 +15,7 @@ export function ToDateTimeLocal(iso: string | null | undefined): string {
     if (Number.isNaN(d.getTime())) {
         return '';
     }
-    return `${d.getFullYear()}-${Pad(d.getMonth() + 1)}-${Pad(d.getDate())}T${Pad(d.getHours())}:${Pad(d.getMinutes())}`;
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 /** `datetime-local` value -> ISO timestamp; undefined when blank or invalid. */

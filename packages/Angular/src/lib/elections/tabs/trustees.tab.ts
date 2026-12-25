@@ -363,16 +363,16 @@ export class TrusteesTabComponent extends BaseElectionAdminTab implements OnChan
     }
 
     public async CopyShares(): Promise<void> {
-        await this.WriteClipboard(this.Shares ? TrusteeSharesCsv(this.Shares) : '');
+        await this.writeClipboard(this.Shares ? TrusteeSharesCsv(this.Shares) : '');
         this.cdr.detectChanges();
     }
 
     public async CopyOne(s: TrusteeShareRow): Promise<void> {
-        await this.WriteClipboard(`Share index ${s.ShareIndex}\n${s.Share}`);
+        await this.writeClipboard(`Share index ${s.ShareIndex}\n${s.Share}`);
         this.cdr.detectChanges();
     }
 
-    private async WriteClipboard(text: string): Promise<void> {
+    private async writeClipboard(text: string): Promise<void> {
         try {
             await navigator.clipboard.writeText(text);
             this.CopyNote = 'Copied to the clipboard.';

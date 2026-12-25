@@ -45,7 +45,7 @@ export function GfDiv(a: number, b: number): number {
 }
 
 /** Evaluates the polynomial with the given coefficients (constant term first) at x using Horner's rule. */
-function EvaluatePolynomial(coefficients: Uint8Array, x: number): number {
+function evaluatePolynomial(coefficients: Uint8Array, x: number): number {
     let result = 0;
     for (let i = coefficients.length - 1; i >= 0; i--) {
         result = GfMul(result, x) ^ coefficients[i];
@@ -107,7 +107,7 @@ export function SplitSecret(secret: Uint8Array, n: number, k: number): string[] 
         coefficients[0] = secret[pos];
         coefficients.set(randomBytes(k - 1), 1);
         for (let i = 0; i < n; i++) {
-            shareBytes[i][pos] = EvaluatePolynomial(coefficients, i + 1);
+            shareBytes[i][pos] = evaluatePolynomial(coefficients, i + 1);
         }
         coefficients.fill(0);
     }

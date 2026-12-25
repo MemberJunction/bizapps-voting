@@ -32,7 +32,7 @@ export interface ElectionUIContext {
  * Describes an admin tab that may be added to the election's admin interface.
  * The driver may replace an existing tab (same key) or add new ones.
  */
-export interface ElectionAdminTabDescriptor {
+export interface ElectionAdminTabDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Unique identifier for this tab */
   key: string;
   /** Display label */
@@ -51,7 +51,7 @@ export interface ElectionAdminTabDescriptor {
  * Describes a setup wizard step for creating or configuring an election.
  * The driver may replace an existing step (same key) or add new ones.
  */
-export interface ElectionSetupStepDescriptor {
+export interface ElectionSetupStepDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Unique identifier for this step */
   key: string;
   /** Display label */
@@ -68,7 +68,7 @@ export interface ElectionSetupStepDescriptor {
  * Describes a form for viewing/editing election-type-specific details
  * (usually a subtype entity's columns).
  */
-export interface ElectionDetailsFormDescriptor {
+export interface ElectionDetailsFormDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The subtype entity name, if this election type has a subtype */
   entityName: string;
   /** Field names to hide from the auto-generated form (optional fields only) */
@@ -81,7 +81,7 @@ export interface ElectionDetailsFormDescriptor {
  * Describes a view for displaying election results (e.g. winner list, tally breakdown).
  * The driver may replace an existing results view (same key) or add new ones.
  */
-export interface ElectionResultsViewDescriptor {
+export interface ElectionResultsViewDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Unique identifier for this view */
   key: string;
   /** Display label */
@@ -192,7 +192,7 @@ function normalizeKey(key: string): string {
  * Merge two descriptor arrays where the 'own' set may replace items from 'defaults'
  * if they share the same key. Sorted by sequence.
  */
-export function overlayDescriptors<TDescriptor extends { key: string; sequence?: number }>(
+export function overlayDescriptors<TDescriptor extends { key: string; sequence?: number }>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   defaults: readonly TDescriptor[],
   own: readonly TDescriptor[]
 ): TDescriptor[] {
@@ -224,7 +224,7 @@ function logContributionOnce(message: string): void {
  * Metadata that a contributing app attaches to a component registered with @RegisterClassEx.
  * Used by assembleElectionContributions to filter and merge contributions by election type.
  */
-export interface ElectionContributionMetadata {
+export interface ElectionContributionMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Election type codes this contribution applies to ('*' means all types) */
   electionTypes: string[];
   /** Unique contribution key (e.g. 'my-app:voting-summary') */
@@ -247,7 +247,7 @@ export interface ElectionContributionMetadata {
  * @param descriptorFactory Function to convert a ClassRegistration and metadata to a descriptor
  * @returns The merged and sorted list
  */
-export function assembleElectionContributions<TDescriptor extends { key: string; sequence?: number }>(
+export function assembleElectionContributions<TDescriptor extends { key: string; sequence?: number }>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   baseClass: object,
   electionTypeCode: string,
   defaults: TDescriptor[],

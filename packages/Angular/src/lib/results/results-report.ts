@@ -52,7 +52,7 @@ export function EscapeHtml(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
-function FormatDate(d: Date | string | null): string {
+function formatDate(d: Date | string | null): string {
     if (!d) {
         return 'n/a';
     }
@@ -60,7 +60,7 @@ function FormatDate(d: Date | string | null): string {
     return Number.isNaN(date.getTime()) ? String(d) : date.toLocaleString();
 }
 
-function ContestSection(c: ReportContest): string {
+function contestSection(c: ReportContest): string {
     const label = (id: string): string => EscapeHtml(c.Meta.OptionLabels[id.toLowerCase()] ?? id);
     const options = [...c.Outcome.Options].sort((a, b) => a.Position - b.Position);
     const rows = options
@@ -92,15 +92,15 @@ ${notes ? `<ul>${notes}</ul>` : ''}
 </section>`;
 }
 
-function CertificationSection(cert: CertificationView): string {
+function certificationSection(cert: CertificationView): string {
     const certifiers = cert.Certifiers.map(
-        (p) => `<tr><td>${EscapeHtml(p.PersonName)}</td><td>${EscapeHtml(p.Role)}</td><td>${EscapeHtml(FormatDate(p.SignedAt))}</td></tr>`
+        (p) => `<tr><td>${EscapeHtml(p.PersonName)}</td><td>${EscapeHtml(p.Role)}</td><td>${EscapeHtml(formatDate(p.SignedAt))}</td></tr>`
     ).join('');
     return `<section class="cert">
 <h2>Certification</h2>
 <dl>
 <dt>Status</dt><dd>${EscapeHtml(cert.Status)}</dd>
-<dt>Certified at</dt><dd>${EscapeHtml(FormatDate(cert.CertifiedAt))}</dd>
+<dt>Certified at</dt><dd>${EscapeHtml(formatDate(cert.CertifiedAt))}</dd>
 <dt>Voter roll hash</dt><dd><code>${EscapeHtml(cert.RollHash || 'n/a')}</code></dd>
 <dt>Ballot set hash</dt><dd><code>${EscapeHtml(cert.BallotSetHash || 'n/a')}</code></dd>
 <dt>Results timing disclosure</dt><dd>${EscapeHtml(cert.ResultsTimingDisclosure || 'n/a')}</dd>
@@ -150,7 +150,7 @@ function EnsureNoScriptCsp(html: string): string {
 
 export function BuildReportHtml(data: ReportData): string {
     const banner = data.IsRunning
-        ? `<p class="banner">Running results. Snapshot ${EscapeHtml(FormatDate(data.SnapshotAt))}, ${data.BallotCount ?? 0} ballots in. Voting is still open; these are not final.</p>`
+        ? `<p class="banner">Running results. Snapshot ${EscapeHtml(formatDate(data.SnapshotAt))}, ${data.BallotCount ?? 0} ballots in. Voting is still open; these are not final.</p>`
         : data.IsFinal
           ? ''
           : '<p class="banner">These results are not final.</p>';
@@ -175,8 +175,8 @@ dt { font-weight: 700; } dd { margin: 0; word-break: break-all; }
 <p class="generated">Election status: ${EscapeHtml(data.ElectionStatus)}. Results timing: ${EscapeHtml(data.ResultsTimingText)}. Report generated ${EscapeHtml(new Date().toLocaleString())}.</p>
 ${banner}
 <h2>Results</h2>
-${data.Contests.map(ContestSection).join('\n')}
-${data.Certification ? CertificationSection(data.Certification) : '<p class="generated">This election has not been certified.</p>'}
+${data.Contests.map(contestSection).join('\n')}
+${data.Certification ? certificationSection(data.Certification) : '<p class="generated">This election has not been certified.</p>'}
 </body></html>`;
 }
 
