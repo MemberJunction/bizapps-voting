@@ -191,7 +191,7 @@ const REFRESH_MS = 60000;
                             @if (PrintBlocked) {
                                 <div class="banner banner-warn" role="alert">
                                     <i class="fa-solid fa-triangle-exclamation"></i>
-                                    <span>The browser blocked the report window. Allow pop-ups for this site and try again.</span>
+                                    <span>Unable to open the print view in this environment. Try again or print this page directly.</span>
                                 </div>
                             }
                         </div>

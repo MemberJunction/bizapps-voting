@@ -82,7 +82,7 @@ importers:
   packages/Actions:
     dependencies:
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       zod:
         specifier: ^3.25.76
@@ -122,13 +122,13 @@ importers:
         specifier: ^21.2.22
         version: 21.2.22(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(@angular/platform-browser@21.2.22(@angular/animations@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(@angular/common@21.2.22(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@mj-biz-apps/voting-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       '@mj-biz-apps/voting-ng-widgets':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../AngularWidgets
     devDependencies:
       '@angular/compiler':
@@ -189,7 +189,7 @@ importers:
   packages/AngularWidgets:
     dependencies:
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@angular/common':
@@ -238,7 +238,7 @@ importers:
   packages/CoreEntitiesServer:
     dependencies:
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@memberjunction/core':
@@ -263,7 +263,7 @@ importers:
   packages/EngineBase:
     dependencies:
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@memberjunction/core':
@@ -328,16 +328,16 @@ importers:
         specifier: '>=7.0.2 <8.0.0'
         version: 7.0.2(@memberjunction/core@6.3.0-edge.4)(@memberjunction/global@6.3.0-edge.4)
       '@mj-biz-apps/voting-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/voting-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       '@mj-biz-apps/voting-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Server
       dotenv:
         specifier: ^17.2.4
@@ -365,16 +365,16 @@ importers:
   packages/Server:
     dependencies:
       '@mj-biz-apps/voting-actions':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Actions
       '@mj-biz-apps/voting-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/voting-engine-base':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../EngineBase
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       body-parser:
         specifier: ^2.2.0
@@ -468,13 +468,13 @@ importers:
         specifier: '>=7.0.2 <8.0.0'
         version: 7.0.2(28f17a814b28949e48f85af339d1756c)
       '@mj-biz-apps/voting-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/voting-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       '@mj-biz-apps/voting-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Server
       dotenv:
         specifier: ^17.2.4

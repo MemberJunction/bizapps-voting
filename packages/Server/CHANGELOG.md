@@ -1,5 +1,16 @@
 # @mj-biz-apps/voting-server
 
+## 7.1.0
+
+### Patch Changes
+
+- Updated dependencies [6e5a76b]
+- Updated dependencies [bccd8bc]
+  - @mj-biz-apps/voting-entities@7.1.0
+  - @mj-biz-apps/voting-actions@7.1.0
+  - @mj-biz-apps/voting-core-entities-server@7.1.0
+  - @mj-biz-apps/voting-engine-base@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
