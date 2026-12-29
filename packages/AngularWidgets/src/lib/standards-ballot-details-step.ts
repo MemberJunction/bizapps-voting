@@ -73,7 +73,7 @@ export class StandardsBallotDetailsStepComponent extends BaseElectionSetupStep i
   public ErrorMessage = '';
 
   public ngOnChanges(changes: SimpleChanges): void {
-    if (changes['ElectionID']) void this.Load();
+    if (changes['ElectionID']) void this.load();
   }
 
   public ValueOf(event: Event): string {
@@ -86,7 +86,7 @@ export class StandardsBallotDetailsStepComponent extends BaseElectionSetupStep i
       ...this.Values,
       [field]: field === 'RecirculationRound' ? Math.max(0, Math.trunc(Number(raw) || 0)) : raw,
     };
-    this.Revalidate();
+    this.revalidate();
     this.Changed.emit();
     this.DetailsChange.emit(this.Values);
   }
@@ -108,10 +108,10 @@ export class StandardsBallotDetailsStepComponent extends BaseElectionSetupStep i
     return saved;
   }
 
-  private async Load(): Promise<void> {
+  private async load(): Promise<void> {
     this.ErrorMessage = '';
     try {
-      this.PriorBallots = await this.LoadPriorBallots();
+      this.PriorBallots = await this.loadPriorBallots();
       if (this.ElectionID) {
         const row = await this.ProviderToUse.GetEntityObject<mjBizAppsVotingStandardsBallotElectionEntity>(STANDARDS_BALLOT_EXTENSION_ENTITY);
         if (await row.Load(this.ElectionID)) {
@@ -127,12 +127,12 @@ export class StandardsBallotDetailsStepComponent extends BaseElectionSetupStep i
     } catch (e) {
       this.ErrorMessage = e instanceof Error ? e.message : 'The document details could not be loaded.';
     }
-    this.Revalidate();
+    this.revalidate();
     this.cdr.markForCheck();
   }
 
   /** Certified standards ballots, the only ones a recirculation may follow. */
-  private async LoadPriorBallots(): Promise<PriorBallotOption[]> {
+  private async loadPriorBallots(): Promise<PriorBallotOption[]> {
     const result = await new RunView(this.RunViewToUse).RunView<{ ID: string; Name: string; DocumentTitle: string; RecirculationRound: number }>({
       EntityName: STANDARDS_BALLOT_EXTENSION_ENTITY,
       ExtraFilter: `Status = 'Certified'`,
@@ -146,7 +146,7 @@ export class StandardsBallotDetailsStepComponent extends BaseElectionSetupStep i
       .map((r) => ({ ID: r.ID, DocumentTitle: r.DocumentTitle, Label: `${r.DocumentTitle} (round ${r.RecirculationRound}) - ${r.Name}` }));
   }
 
-  private Revalidate(): void {
+  private revalidate(): void {
     this.Issues = StandardsDetailsIssues(this.Values, this.PriorBallots);
     this.Valid.emit(this.Issues.length === 0);
   }

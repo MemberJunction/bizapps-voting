@@ -44,22 +44,22 @@ export class ContributionHostComponent implements OnInit, OnChanges, OnDestroy {
     private subscriptions: Array<{ unsubscribe(): void }> = [];
 
     ngOnInit(): void {
-        this.Render();
+        this.render();
     }
 
     ngOnChanges(_changes: SimpleChanges): void {
         if (this.outlet) {
-            this.Render();
+            this.render();
         }
     }
 
     ngOnDestroy(): void {
-        this.Teardown();
+        this.teardown();
     }
 
-    private Render(): void {
+    private render(): void {
         if (this.ComponentType !== this.renderedType) {
-            this.Teardown();
+            this.teardown();
             if (this.ComponentType) {
                 this.ref = this.outlet.createComponent(this.ComponentType);
                 this.renderedType = this.ComponentType;
@@ -80,7 +80,7 @@ export class ContributionHostComponent implements OnInit, OnChanges, OnDestroy {
         }
     }
 
-    private Teardown(): void {
+    private teardown(): void {
         this.subscriptions.forEach((s) => s.unsubscribe());
         this.subscriptions = [];
         this.ref?.destroy();

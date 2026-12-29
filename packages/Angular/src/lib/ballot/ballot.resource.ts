@@ -173,7 +173,7 @@ export class VotingBallotResourceComponent extends BaseResourceComponent impleme
             if (!res.Success) {
                 throw new Error(res.ErrorMessage || 'Open elections could not be loaded.');
             }
-            this.OpenElections = await this.OnlyMine(res.Results);
+            this.OpenElections = await this.onlyMine(res.Results);
         } catch (error) {
             LogError('[VotingBallot] Failed to load open elections', undefined, error);
             this.LoadError = error instanceof Error ? error.message : 'Open elections could not be loaded.';
@@ -188,7 +188,7 @@ export class VotingBallotResourceComponent extends BaseResourceComponent impleme
      * so the open list alone would offer ballots the user cannot cast. Participation is checked per election (the voter
      * operation authorizes against the roll); an election whose check fails for another reason stays listed.
      */
-    private async OnlyMine(elections: OpenElection[]): Promise<MyOpenElection[]> {
+    private async onlyMine(elections: OpenElection[]): Promise<MyOpenElection[]> {
         const out: Array<MyOpenElection | null> = new Array<MyOpenElection | null>(elections.length).fill(null);
         let next = 0;
         const worker = async (): Promise<void> => {

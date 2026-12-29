@@ -285,16 +285,16 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
 
     override async ngOnInit(): Promise<void> {
         super.ngOnInit();
-        this.IsAdministrator = this.ComputeIsAdministrator();
+        this.IsAdministrator = this.computeIsAdministrator();
         if (!this.IsAdministrator) {
             this.IsLoading = false;
             this.NotifyLoadComplete();
             return;
         }
-        await this.LoadAll();
+        await this.loadAll();
         const initial = this.GetQueryParams()['electionId'];
         if (initial) {
-            await this.SelectElection(initial, false);
+            await this.selectElection(initial, false);
         }
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
@@ -303,11 +303,11 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
     protected override OnQueryParamsChanged(params: Record<string, string>, _source: 'popstate' | 'deeplink'): void {
         const id = params['electionId'] || null;
         if (this.IsAdministrator && id !== this.SelectedElectionID) {
-            void this.SelectElection(id, false);
+            void this.selectElection(id, false);
         }
     }
 
-    private ComputeIsAdministrator(): boolean {
+    private computeIsAdministrator(): boolean {
         try {
             const user = this.ProviderToUse.CurrentUser;
             return HasVotingAdministratorRole((user?.UserRoles ?? []).map((r) => r.Role)) || user?.Type === 'Owner';
@@ -337,15 +337,15 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
     }
 
     public async Reload(): Promise<void> {
-        await this.LoadAll();
+        await this.loadAll();
         if (this.SelectedElectionID) {
-            await this.LoadDistributions();
+            await this.loadDistributions();
         }
         this.cdr.detectChanges();
     }
 
     public async OnElectionChosen(id: string | null): Promise<void> {
-        await this.SelectElection(id, true);
+        await this.selectElection(id, true);
         this.cdr.detectChanges();
     }
 
@@ -410,14 +410,14 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
         this.EditorOpen = false;
         this.EditingEntity = null;
         if (wasEdit) {
-            void this.LoadDistributions();
+            void this.loadDistributions();
         }
     }
 
     public async OnSaved(saved: mjBizAppsVotingBallotDistributionEntity): Promise<void> {
         this.EditorOpen = false;
         this.EditingEntity = null;
-        await this.LoadDistributions();
+        await this.loadDistributions();
         this.SnippetFor = this.Distributions.find((d) => UUIDsEqual(d.ID, saved.ID)) ?? this.SnippetFor;
         this.cdr.detectChanges();
     }
@@ -430,11 +430,11 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
             const ok = await d.Save();
             if (!ok) {
                 this.ActionError = d.LatestResult?.CompleteMessage || d.LatestResult?.Message || 'The distribution could not be retired.';
-                await this.LoadDistributions();
+                await this.loadDistributions();
                 return;
             }
             this.RetiringID = null;
-            await this.LoadDistributions();
+            await this.loadDistributions();
         } catch (error) {
             LogError('[VotingSettings] Failed to retire distribution', undefined, error);
             this.ActionError = error instanceof Error ? error.message : 'The distribution could not be retired.';
@@ -456,7 +456,7 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
         });
     }
 
-    private async LoadAll(): Promise<void> {
+    private async loadAll(): Promise<void> {
         this.IsLoading = true;
         this.LoadError = null;
         try {
@@ -485,7 +485,7 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
         }
     }
 
-    private async SelectElection(id: string | null, pushToUrl: boolean): Promise<void> {
+    private async selectElection(id: string | null, pushToUrl: boolean): Promise<void> {
         this.SelectedElectionID = id;
         this.Distributions = [];
         this.SnippetFor = null;
@@ -497,12 +497,12 @@ export class VotingSettingsResourceComponent extends BaseResourceComponent imple
             this.UpdateQueryParams({ electionId: id });
         }
         if (id) {
-            await this.LoadDistributions();
+            await this.loadDistributions();
         }
         this.cdr.detectChanges();
     }
 
-    private async LoadDistributions(): Promise<void> {
+    private async loadDistributions(): Promise<void> {
         const id = this.SelectedElectionID;
         if (!id) {
             return;

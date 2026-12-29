@@ -196,7 +196,7 @@ export interface ValidationContext {
 
 // -- policy ------------------------------------------------------------------------------------------------------
 
-function ParseDays(text: string): number[] | null {
+function parseDays(text: string): number[] | null {
     const parts = text.split(/[\s,;]+/).filter(Boolean);
     const days = parts.map(Number);
     return days.every((d) => Number.isInteger(d) && d >= 0) ? days : null;
@@ -212,7 +212,7 @@ export function BuildPolicyOverrides(draft: WizardDraft, typeConfig: IElectionTy
         if (key === 'Quorum') {
             value = draft.QuorumKind && draft.QuorumValue !== null ? { Kind: draft.QuorumKind, Value: draft.QuorumValue } : undefined;
         } else if (key === 'Reminders') {
-            const days = draft.RemindersText.trim() ? ParseDays(draft.RemindersText) : null;
+            const days = draft.RemindersText.trim() ? parseDays(draft.RemindersText) : null;
             value = days ? { DaysBeforeClose: days } : undefined;
         } else if (key === 'Languages') {
             const langs = draft.LanguagesText.split(/[\s,;]+/).filter(Boolean);
@@ -241,7 +241,7 @@ export function BuildPolicyOverrides(draft: WizardDraft, typeConfig: IElectionTy
 export function ValidatePolicy(draft: WizardDraft, typeConfig: IElectionTypeConfiguration | null): string[] {
     const errors: string[] = [];
     const overridable = typeConfig?.OverridableKeys ?? [];
-    if (overridable.includes('Reminders') && draft.RemindersText.trim() && ParseDays(draft.RemindersText) === null) {
+    if (overridable.includes('Reminders') && draft.RemindersText.trim() && parseDays(draft.RemindersText) === null) {
         errors.push('Reminders must be whole numbers of days before close, separated by commas.');
     }
     if (overridable.includes('Quorum') && draft.QuorumKind) {
@@ -411,15 +411,15 @@ export function ValidateAll(draft: WizardDraft, ctx: ValidationContext): string[
 
 // -- conversion --------------------------------------------------------------------------------------------------
 
-function BlankToUndefined(text: string): string | undefined {
+function blankToUndefined(text: string): string | undefined {
     const t = text.trim();
     return t ? t : undefined;
 }
 
-function ToContestSpec(c: ContestDraft): VotingContestSpec {
+function toContestSpec(c: ContestDraft): VotingContestSpec {
     return {
         Name: c.Name.trim(),
-        Description: BlankToUndefined(c.Description),
+        Description: blankToUndefined(c.Description),
         Kind: c.Kind,
         Seats: c.Seats,
         TallyMethodCode: c.TallyMethodCode,
@@ -430,10 +430,10 @@ function ToContestSpec(c: ContestDraft): VotingContestSpec {
         AllowWriteIn: c.AllowWriteIn,
         MinSelections: c.MinSelections,
         MaxSelections: c.MaxSelections ?? undefined,
-        VotingClassFilter: BlankToUndefined(c.VotingClassFilter),
+        VotingClassFilter: blankToUndefined(c.VotingClassFilter),
         Options: c.Options.map((o) => ({
             Label: o.Label.trim(),
-            Description: BlankToUndefined(o.Description),
+            Description: blankToUndefined(o.Description),
             IsWriteIn: o.IsWriteIn || undefined,
         })),
     };
@@ -445,12 +445,12 @@ export function BuildEligibilitySettings(draft: WizardDraft): Record<string, unk
         const q = draft.EntityQuery;
         return {
             EntityName: q.EntityName.trim(),
-            ExtraFilter: BlankToUndefined(q.ExtraFilter) ?? null,
+            ExtraFilter: blankToUndefined(q.ExtraFilter) ?? null,
             PersonIDField: q.PersonIDField.trim(),
-            VotingClassField: BlankToUndefined(q.VotingClassField) ?? null,
-            WeightField: BlankToUndefined(q.WeightField) ?? null,
-            SourceKeyField: BlankToUndefined(q.SourceKeyField) ?? null,
-            RepresentingOrganizationIDField: BlankToUndefined(q.RepresentingOrganizationIDField) ?? null,
+            VotingClassField: blankToUndefined(q.VotingClassField) ?? null,
+            WeightField: blankToUndefined(q.WeightField) ?? null,
+            SourceKeyField: blankToUndefined(q.SourceKeyField) ?? null,
+            RepresentingOrganizationIDField: blankToUndefined(q.RepresentingOrganizationIDField) ?? null,
         };
     }
     if (draft.SourceCode === 'csv') {
@@ -473,21 +473,21 @@ export function BuildCreateInput(draft: WizardDraft, typeConfig: IElectionTypeCo
     const anchors: VotingAnchor[] = draft.Anchors.map((a) => ({
         EntityName: a.EntityName.trim(),
         RecordID: a.RecordID.trim(),
-        Role: BlankToUndefined(a.Role),
+        Role: blankToUndefined(a.Role),
         IsPrimary: a.IsPrimary || undefined,
     }));
     return {
         ElectionTypeCode: draft.TypeCode,
         Name: draft.Name.trim(),
-        Description: BlankToUndefined(draft.Description),
+        Description: blankToUndefined(draft.Description),
         Anchors: anchors.length > 0 ? anchors : undefined,
         EligibilitySource: { Code: draft.SourceCode, Settings: BuildEligibilitySettings(draft) },
-        Contests: draft.Contests.map(ToContestSpec),
+        Contests: draft.Contests.map(toContestSpec),
         ...top,
         RecordDate: draft.RecordDate ? new Date(`${draft.RecordDate}T00:00`).toISOString() : undefined,
         OpensAt: draft.OpensAt ? new Date(draft.OpensAt).toISOString() : undefined,
         ClosesAt: draft.ClosesAt ? new Date(draft.ClosesAt).toISOString() : undefined,
-        TimeZone: BlankToUndefined(draft.TimeZone),
+        TimeZone: blankToUndefined(draft.TimeZone),
         Configuration: Object.keys(configuration).length > 0 ? configuration : undefined,
     };
 }

@@ -6,7 +6,7 @@
  * 'rebuild' tears down and rebuilds the application (for connection config changes).
  */
 
-export interface BallotApiConfig {
+export interface BallotApiConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   apiRoot: string;
   /** Explicit `graphql-url` attribute; when absent the flow uses the info endpoint's GraphQLUrl, then `{origin}/` (MJ's default graphqlRootPath). Never derived from apiRoot. */
   graphqlUrl?: string;
@@ -37,14 +37,14 @@ export type AttributeEffect = (typeof ATTRIBUTE_EFFECTS)[ElementAttribute];
 export const ELEMENT_ATTRIBUTES = Object.keys(ATTRIBUTE_EFFECTS) as readonly ElementAttribute[];
 
 /** What to do about a change to `name`. */
-export function effectOf(name: string): AttributeEffect | undefined {
+export function effectOf(name: string): AttributeEffect | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Object.prototype.hasOwnProperty.call(ATTRIBUTE_EFFECTS, name)
     ? ATTRIBUTE_EFFECTS[name as ElementAttribute]
     : undefined;
 }
 
 /** Every `input` attribute as `[input name, value]` for the component. */
-export function inputsFromAttributes(read: (name: string) => string | null): Array<[ElementAttribute, string]> {
+export function inputsFromAttributes(read: (name: string) => string | null): Array<[ElementAttribute, string]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return ELEMENT_ATTRIBUTES.filter((name) => ATTRIBUTE_EFFECTS[name] === 'input').map((name) => [
     name,
     read(name) ?? '',
@@ -52,7 +52,7 @@ export function inputsFromAttributes(read: (name: string) => string | null): Arr
 }
 
 /** Build the connection config from the element's attributes. */
-export function configFromAttributes(read: (name: string) => string | null): BallotApiConfig {
+export function configFromAttributes(read: (name: string) => string | null): BallotApiConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const apiRoot = read('api-root') || `${typeof location !== 'undefined' ? location.origin : ''}/vote`;
   return {
     apiRoot,

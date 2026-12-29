@@ -199,12 +199,12 @@ export class TurnoutTabComponent extends BaseElectionAdminTab implements OnChang
             void this.Load();
         }
         if (changes['ElectionID'] || changes['ElectionStatus']) {
-            this.SyncPolling();
+            this.syncPolling();
         }
     }
 
     ngOnDestroy(): void {
-        this.StopPolling();
+        this.stopPolling();
     }
 
     public get TurnoutPercentDisplay(): string {
@@ -256,8 +256,8 @@ export class TurnoutTabComponent extends BaseElectionAdminTab implements OnChang
             }
             this.ErrorMessage = null;
             this.Turnout = r.Output;
-            this.ByChannel = this.ToRows(r.Output.ByChannel);
-            this.ByMethod = this.ToRows(r.Output.ByMethod);
+            this.ByChannel = this.toRows(r.Output.ByChannel);
+            this.ByMethod = this.toRows(r.Output.ByMethod);
             this.LastUpdated = new Date();
         } finally {
             this.IsLoading = false;
@@ -265,7 +265,7 @@ export class TurnoutTabComponent extends BaseElectionAdminTab implements OnChang
         }
     }
 
-    private ToRows(map: Record<string, number> | undefined): BreakdownRow[] {
+    private toRows(map: Record<string, number> | undefined): BreakdownRow[] {
         const entries = Object.entries(map ?? {});
         const max = entries.reduce((m, [, n]) => Math.max(m, n), 0);
         return entries
@@ -273,15 +273,15 @@ export class TurnoutTabComponent extends BaseElectionAdminTab implements OnChang
             .sort((a, b) => b.Count - a.Count);
     }
 
-    private SyncPolling(): void {
-        this.StopPolling();
+    private syncPolling(): void {
+        this.stopPolling();
         if (this.ElectionStatus === 'Open') {
             this.IsPolling = true;
             this.timer = setInterval(() => void this.Load(), REFRESH_MS);
         }
     }
 
-    private StopPolling(): void {
+    private stopPolling(): void {
         if (this.timer !== null) {
             clearInterval(this.timer);
             this.timer = null;

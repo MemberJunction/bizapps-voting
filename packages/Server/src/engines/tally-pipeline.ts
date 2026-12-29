@@ -272,12 +272,12 @@ export function SelectionRowsForBallot(submission: BallotSubmission, validContes
     const rows: BallotSelectionRow[] = [];
     for (const c of submission.Contests) {
         if (!validContestIDs.has(c.ContestID.toLowerCase())) continue;
-        rows.push(...RowsForContest(c));
+        rows.push(...rowsForContest(c));
     }
     return rows;
 }
 
-function RowsForContest(c: ContestSubmission): BallotSelectionRow[] {
+function rowsForContest(c: ContestSubmission): BallotSelectionRow[] {
     if (c.Abstain) return [{ ContestID: c.ContestID, ContestOptionID: null, Rank: null, WriteInText: null, IsAbstain: true }];
     return c.Selections.map((s) => ({
         ContestID: c.ContestID,

@@ -238,7 +238,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
         if (changes['ElectionID'] || changes['ElectionStatus']) {
             this.Reset();
             if (changes['ElectionID']) {
-                void this.LoadDefinition();
+                void this.loadDefinition();
             }
         }
     }
@@ -280,7 +280,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
         });
     }
 
-    private async LoadDefinition(): Promise<void> {
+    private async loadDefinition(): Promise<void> {
         if (!this.ElectionID) return;
         const electionId = this.ElectionID;
         this.IsLoading = true;
@@ -351,7 +351,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
                 ID: p.ID,
                 Label: `${grantors.get(p.GrantorEligibleVoterID.toLowerCase()) ?? 'Unknown voter'} gives proxy to ${p.ProxyPerson}`,
             }));
-            this.RebuildStyle();
+            this.rebuildStyle();
         } catch (error) {
             LogError('[VotingElections] Failed to load paper ballot definition', undefined, error);
             this.LoadError = error instanceof Error ? error.message : 'The ballot definition could not be loaded.';
@@ -361,7 +361,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
         }
     }
 
-    private RebuildStyle(): void {
+    private rebuildStyle(): void {
         if (!this.election) return;
         this.Style = BuildPaperStyle(this.election, this.contests, this.options, this.VotingClass);
         this.States = NewBallotState(this.Style);
@@ -376,7 +376,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
 
     public OnClassChanged(value: string): void {
         this.VotingClass = value;
-        this.RebuildStyle();
+        this.rebuildStyle();
     }
 
     public StateFor(contest: VotingBallotStyleContest): ContestState {
@@ -393,17 +393,17 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
     }
 
     public OnContestChanged(): void {
-        if (this.ShowErrors) this.Revalidate();
+        if (this.ShowErrors) this.revalidate();
     }
 
-    private Revalidate(): void {
+    private revalidate(): void {
         if (!this.Style) return;
         this.IssuesByContest = ValidateBallot(this.Style, BuildSubmission(this.Style, this.States));
     }
 
     public GoToReview(): void {
         if (!this.HeaderComplete) return;
-        this.Revalidate();
+        this.revalidate();
         this.ShowErrors = true;
         if (this.TotalIssueCount > 0) return;
         this.ActionError = null;
@@ -442,7 +442,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
     /** Starts the next ballot; the definition is reloaded because a used proxy designation is no longer available. */
     public NextBallot(): void {
         this.Reset();
-        void this.LoadDefinition();
+        void this.loadDefinition();
     }
 
     /** Back to a blank entry form. The control number is never kept between ballots. */
@@ -456,7 +456,7 @@ export class PaperTabComponent extends BaseElectionAdminTab implements OnChanges
         this.ConfirmRecord = false;
         this.ShowErrors = false;
         if (this.election) {
-            this.RebuildStyle();
+            this.rebuildStyle();
         }
     }
 }

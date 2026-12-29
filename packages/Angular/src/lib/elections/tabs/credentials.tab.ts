@@ -319,7 +319,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         if (changes['ElectionID']) {
             this.DismissSecrets();
             this.Page = 1;
-            void this.Init();
+            void this.init();
         }
     }
 
@@ -336,12 +336,12 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         return Math.max(1, Math.ceil(this.Total / PAGE_SIZE));
     }
 
-    private async Init(): Promise<void> {
-        await Promise.all([this.LoadMethods(), this.LoadBaseUrlAndLog()]);
+    private async init(): Promise<void> {
+        await Promise.all([this.loadMethods(), this.loadBaseUrlAndLog()]);
         this.cdr.detectChanges();
     }
 
-    private async LoadMethods(): Promise<void> {
+    private async loadMethods(): Promise<void> {
         try {
             await VotingEngineBase.Instance.Config(false, undefined, this.ProviderToUse);
             this.Methods = VotingEngineBase.Instance.ActiveVoterCredentialMethods
@@ -354,10 +354,10 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         this.cdr.detectChanges();
     }
 
-    private BuildLogParams(): RunViewParams {
+    private buildLogParams(): RunViewParams {
         return {
             EntityName: 'MJ_BizApps_Voting: Voter Credentials',
-            ExtraFilter: `EligibleVoterID IN (SELECT ID FROM ${this.VoterViewName()} WHERE ElectionID='${this.ElectionID}')`,
+            ExtraFilter: `EligibleVoterID IN (SELECT ID FROM ${this.voterViewName()} WHERE ElectionID='${this.ElectionID}')`,
             OrderBy: 'IssuedAt DESC',
             ResultType: 'simple',
             // Deliberately excludes ControlNumberHash and SecretHash.
@@ -368,7 +368,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
     }
 
     /** Batches Ballot Distributions and the first page of Voter Credentials into a single RunViews call. */
-    private async LoadBaseUrlAndLog(): Promise<void> {
+    private async loadBaseUrlAndLog(): Promise<void> {
         if (!this.ElectionID) {
             return;
         }
@@ -385,7 +385,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
                     ResultType: 'simple',
                     Fields: ['Slug', 'Status'],
                 },
-                this.BuildLogParams(),
+                this.buildLogParams(),
             ]);
 
             const distRows = distRes.Success ? (distRes.Results as DistributionSlug[]) : [];
@@ -397,11 +397,11 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
                 throw new Error(credRes.ErrorMessage || 'The issuance log could not be loaded.');
             }
             const rows = credRes.Results as CredentialRow[];
-            const names = await this.LoadVoterNames(rows.map((r) => r.EligibleVoterID));
+            const names = await this.loadVoterNames(rows.map((r) => r.EligibleVoterID));
             this.Log = rows.map((r) => ({
                 ...r,
                 VoterName: names.get(r.EligibleVoterID.toLowerCase()) ?? 'Unknown voter',
-                State: this.StateOf(r),
+                State: this.stateOf(r),
             }));
             this.Total = credRes.TotalRowCount ?? rows.length;
         } catch (error) {
@@ -429,15 +429,15 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         this.LogError = null;
         try {
             const rv = RunView.FromMetadataProvider(this.ProviderToUse);
-            const res = await rv.RunView<CredentialRow>(this.BuildLogParams());
+            const res = await rv.RunView<CredentialRow>(this.buildLogParams());
             if (!res.Success) {
                 throw new Error(res.ErrorMessage || 'The issuance log could not be loaded.');
             }
-            const names = await this.LoadVoterNames(res.Results.map((r) => r.EligibleVoterID));
+            const names = await this.loadVoterNames(res.Results.map((r) => r.EligibleVoterID));
             this.Log = res.Results.map((r) => ({
                 ...r,
                 VoterName: names.get(r.EligibleVoterID.toLowerCase()) ?? 'Unknown voter',
-                State: this.StateOf(r),
+                State: this.stateOf(r),
             }));
             this.Total = res.TotalRowCount ?? res.Results.length;
         } catch (error) {
@@ -450,7 +450,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
     }
 
     /** The eligible-voter base view, read from entity metadata so the schema name is never hard-coded. */
-    private VoterViewName(): string {
+    private voterViewName(): string {
         const entity = this.ProviderToUse.EntityByName(VOTER_ENTITY);
         if (!entity) {
             throw new Error(`Entity metadata for '${VOTER_ENTITY}' is not loaded.`);
@@ -458,7 +458,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         return `[${entity.SchemaName}].[${entity.BaseView}]`;
     }
 
-    private async LoadVoterNames(voterIds: string[]): Promise<Map<string, string>> {
+    private async loadVoterNames(voterIds: string[]): Promise<Map<string, string>> {
         const names = new Map<string, string>();
         const unique = Array.from(new Set(voterIds));
         if (unique.length === 0) {
@@ -479,7 +479,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         return names;
     }
 
-    private StateOf(r: CredentialRow): LogRow['State'] {
+    private stateOf(r: CredentialRow): LogRow['State'] {
         const now = Date.now();
         if (r.RevokedAt) return 'Revoked';
         if (r.RedeemedAt) return 'Redeemed';
@@ -531,7 +531,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
                 return;
             }
             const issued = result.Output.Issued ?? [];
-            const names = await this.LoadVoterNames(issued.map((i) => i.EligibleVoterID));
+            const names = await this.loadVoterNames(issued.map((i) => i.EligibleVoterID));
             const rows: IssuedSecretRow[] = issued.map((i) => ({
                 Voter: names.get(i.EligibleVoterID.toLowerCase()) ?? 'Unknown voter',
                 SourceKey: 'SourceKey' in i ? (i.SourceKey ?? '') : '',
@@ -548,14 +548,14 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
         }
     }
 
-    private SecretsCsv(): string {
+    private secretsCsv(): string {
         if (!this.Secrets) return '';
         return this.Secrets.Kind === 'control' ? ControlNumbersCsv(this.Secrets.Rows) : PinsCsv(this.Secrets.Rows);
     }
 
     public async CopySecrets(): Promise<void> {
         try {
-            await navigator.clipboard.writeText(this.SecretsCsv());
+            await navigator.clipboard.writeText(this.secretsCsv());
             this.CopyNote = 'Copied to the clipboard.';
         } catch {
             this.CopyNote = 'Copying was blocked by the browser. Use Download CSV instead.';
@@ -566,7 +566,7 @@ export class CredentialsTabComponent extends BaseElectionAdminTab implements OnC
     /** Hands the CSV to the browser as a file. The text is built here and never leaves the page. */
     public DownloadSecrets(): void {
         if (!this.Secrets) return;
-        const url = URL.createObjectURL(new Blob([this.SecretsCsv()], { type: 'text/csv;charset=utf-8' }));
+        const url = URL.createObjectURL(new Blob([this.secretsCsv()], { type: 'text/csv;charset=utf-8' }));
         const link = document.createElement('a');
         link.href = url;
         link.download = this.Secrets.Kind === 'control' ? 'control-numbers.csv' : 'second-factor-pins.csv';

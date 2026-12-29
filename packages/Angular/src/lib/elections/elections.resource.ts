@@ -348,16 +348,16 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
 
     override async ngOnInit(): Promise<void> {
         super.ngOnInit();
-        this.IsAdministrator = this.ComputeIsAdministrator();
-        this.IsObserver = this.IsAdministrator || this.ComputeIsObserver();
-        await this.LoadElections();
-        await this.ApplyParams(this.GetQueryParams(), true);
+        this.IsAdministrator = this.computeIsAdministrator();
+        this.IsObserver = this.IsAdministrator || this.computeIsObserver();
+        await this.loadElections();
+        await this.applyParams(this.GetQueryParams(), true);
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
     }
 
     protected override OnQueryParamsChanged(params: Record<string, string>, _source: 'popstate' | 'deeplink'): void {
-        void this.ApplyParams(params);
+        void this.applyParams(params);
     }
 
     // -- derived state -------------------------------------------------------------------------------------------
@@ -420,14 +420,14 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
     // -- loading -------------------------------------------------------------------------------------------------
 
     public async Reload(): Promise<void> {
-        await this.LoadElections();
+        await this.loadElections();
         if (this.SelectedId) {
             await this.LoadSelected(true);
         }
         this.cdr.detectChanges();
     }
 
-    private async LoadElections(): Promise<void> {
+    private async loadElections(): Promise<void> {
         this.IsLoading = true;
         this.LoadError = null;
         try {
@@ -464,7 +464,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
             if (fromList) {
                 this.DetailError = null;
                 this.Selected = fromList;
-                this.Tabs = this.BuildTabs(fromList);
+                this.Tabs = this.buildTabs(fromList);
                 if (!this.Tabs.some((t) => t.Descriptor.key === this.ActiveTab)) {
                     this.ActiveTab = this.Tabs[0]?.Descriptor.key ?? 'overview';
                 }
@@ -493,7 +493,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
                 return; // selection changed while loading
             }
             this.Selected = election;
-            this.Tabs = this.BuildTabs(election);
+            this.Tabs = this.buildTabs(election);
             if (!this.Tabs.some((t) => t.Descriptor.key === this.ActiveTab)) {
                 this.ActiveTab = this.Tabs[0]?.Descriptor.key ?? 'overview';
             }
@@ -506,7 +506,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
         }
     }
 
-    private BuildTabs(election: ElectionListItem): TabView[] {
+    private buildTabs(election: ElectionListItem): TabView[] {
         const type = VotingEngineBase.Instance.GetElectionTypeByID(election.ElectionTypeID);
         const ctx: ElectionUIContext = {
             ElectionID: election.ID,
@@ -527,7 +527,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
 
     // -- navigation + query params --------------------------------------------------------------------------------
 
-    private async ApplyParams(params: Record<string, string>, useLoadedList = false): Promise<void> {
+    private async applyParams(params: Record<string, string>, useLoadedList = false): Promise<void> {
         const wizard = params['wizard'] === '1';
         const id = params['electionId'] || null;
         const tab = params['tab'] || null;
@@ -551,12 +551,12 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
     public Select(id: string): void {
         this.ActiveTab = 'overview';
         this.UpdateQueryParams({ electionId: id, tab: null, wizard: null });
-        void this.ApplyParams({ electionId: id });
+        void this.applyParams({ electionId: id });
     }
 
     public ClearSelection(): void {
         this.UpdateQueryParams({ electionId: null, tab: null, wizard: null });
-        void this.ApplyParams({});
+        void this.applyParams({});
     }
 
     public SelectTab(key: string): void {
@@ -581,24 +581,24 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
 
     public OpenWizard(): void {
         this.UpdateQueryParams({ wizard: '1', electionId: null, tab: null });
-        void this.ApplyParams({ wizard: '1' });
+        void this.applyParams({ wizard: '1' });
     }
 
     public CloseWizard(): void {
         this.UpdateQueryParams({ wizard: null });
-        void this.ApplyParams({});
+        void this.applyParams({});
     }
 
     public async OnCreated(electionId: string): Promise<void> {
-        await this.LoadElections();
+        await this.loadElections();
         this.UpdateQueryParams({ wizard: null, electionId, tab: null });
         this.ActiveTab = 'overview';
-        await this.ApplyParams({ electionId }, true);
+        await this.applyParams({ electionId }, true);
         this.cdr.detectChanges();
     }
 
     public async OnTabChanged(): Promise<void> {
-        await this.LoadElections();
+        await this.loadElections();
         await this.LoadSelected(true);
         this.cdr.detectChanges();
     }
@@ -610,7 +610,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
     }
 
     /** Voting administrators (and the platform owner) run elections; inspectors only observe. */
-    private ComputeIsAdministrator(): boolean {
+    private computeIsAdministrator(): boolean {
         try {
             const user = this.ProviderToUse.CurrentUser;
             return HasVotingAdministratorRole((user?.UserRoles ?? []).map((r) => r.Role)) || user?.Type === 'Owner';
@@ -619,7 +619,7 @@ export class VotingElectionsResource extends BaseResourceComponent implements On
         }
     }
 
-    private ComputeIsObserver(): boolean {
+    private computeIsObserver(): boolean {
         try {
             return HasVotingPrivilege((this.ProviderToUse.CurrentUser?.UserRoles ?? []).map((r) => r.Role));
         } catch {

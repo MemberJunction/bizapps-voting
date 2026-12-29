@@ -127,7 +127,7 @@ export class VotingTrusteeShareResourceComponent extends BaseResourceComponent i
     override async ngOnInit(): Promise<void> {
         super.ngOnInit();
         this.ElectionId = this.GetQueryParams()['electionId'] || null;
-        await this.LoadElections();
+        await this.loadElections();
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
     }
@@ -136,7 +136,7 @@ export class VotingTrusteeShareResourceComponent extends BaseResourceComponent i
         return !!this.ElectionId && Number.isInteger(Number(this.ShareIndex)) && Number(this.ShareIndex) >= 1 && this.Share.trim().length > 0;
     }
 
-    private async LoadElections(): Promise<void> {
+    private async loadElections(): Promise<void> {
         try {
             const rv = RunView.FromMetadataProvider(this.ProviderToUse);
             const res = await rv.RunView<ElectionPick>({

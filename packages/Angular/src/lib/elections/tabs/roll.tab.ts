@@ -402,7 +402,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
                     ResultType: 'simple',
                     Fields: ['RollFrozenAt', 'RollHash'],
                 },
-                this.BuildVoterPageParams(),
+                this.buildVoterPageParams(),
                 {
                     EntityName: 'MJ_BizApps_Voting: Proxy Designations',
                     ExtraFilter: `ElectionID='${this.ElectionID}'`,
@@ -426,7 +426,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
                 this.Proxies = [];
             } else {
                 const proxyRows = proxiesRes.Results as ProxyRow[];
-                const names = await this.LoadGrantorNames(
+                const names = await this.loadGrantorNames(
                     proxyRows.map((r) => r.GrantorEligibleVoterID),
                     this.Voters
                 );
@@ -444,7 +444,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
         }
     }
 
-    private BuildVoterPageParams(): RunViewParams {
+    private buildVoterPageParams(): RunViewParams {
         const filters = [`ElectionID='${this.ElectionID}'`];
         if (this.StatusFilter) {
             filters.push(`Status='${EscapeSQLString(this.StatusFilter)}'`);
@@ -463,7 +463,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
         };
     }
 
-    private async LoadGrantorNames(ids: string[], knownVoters: readonly VoterRow[] = []): Promise<Map<string, string>> {
+    private async loadGrantorNames(ids: string[], knownVoters: readonly VoterRow[] = []): Promise<Map<string, string>> {
         const names = new Map<string, string>();
         for (const v of knownVoters) {
             names.set(v.ID.toLowerCase(), v.Person);
@@ -488,7 +488,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
     }
 
     public async DecideProxy(p: ProxyView, decision: 'Accepted' | 'Rejected'): Promise<void> {
-        await this.Run(async () => {
+        await this.run(async () => {
             const r = await this.api.DecideProxy({ ProxyDesignationID: p.ID, Decision: decision });
             if (r.Success) {
                 this.ActionMessage = `The proxy designation by ${p.Grantor} was ${decision === 'Accepted' ? 'accepted' : 'rejected'}.`;
@@ -529,7 +529,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
         this.LoadError = null;
         try {
             const rv = RunView.FromMetadataProvider(this.ProviderToUse);
-            const res = await rv.RunView<VoterRow>(this.BuildVoterPageParams());
+            const res = await rv.RunView<VoterRow>(this.buildVoterPageParams());
             if (!res.Success) {
                 throw new Error(res.ErrorMessage || 'The roll could not be loaded.');
             }
@@ -545,7 +545,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
     }
 
     public async Freeze(): Promise<void> {
-        await this.Run(async () => {
+        await this.run(async () => {
             const r = await this.api.FreezeRoll({ ElectionID: this.ElectionID });
             if (r.Success) {
                 this.ConfirmFreeze = false;
@@ -599,7 +599,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
         if (!person) {
             return;
         }
-        await this.Run(async () => {
+        await this.run(async () => {
             const r = await this.api.AmendRoll({
                 ElectionID: this.ElectionID,
                 Add: [{ PersonID: person.ID, VotingClass: this.AddClass.trim() || undefined, Weight: this.AddWeight }],
@@ -626,7 +626,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
         if (!action || !this.Reason.trim()) {
             return;
         }
-        await this.Run(async () => {
+        await this.run(async () => {
             const reason = this.Reason.trim();
             if (action.Kind === 'remove') {
                 const r = await this.api.AmendRoll({ ElectionID: this.ElectionID, Remove: [{ EligibleVoterID: v.ID, Reason: reason }] });
@@ -649,7 +649,7 @@ export class RollTabComponent extends BaseElectionAdminTab implements OnChanges 
     }
 
     /** Runs a mutation, surfaces its failure, and on success refreshes the roll and tells the host. */
-    private async Run(work: () => Promise<{ Success: boolean; Message?: string }>): Promise<void> {
+    private async run(work: () => Promise<{ Success: boolean; Message?: string }>): Promise<void> {
         this.IsBusy = true;
         this.ActionError = null;
         this.ActionMessage = null;

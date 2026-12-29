@@ -66,7 +66,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * while providing catalog fields (`id`, `title`, `description`, `category`, `icon`,
  * `kind`, `classRegistrationKey`, `supportedSurfaces`, `defaultSpan`, and `sourceApp`).
  */
-export interface VotingWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {
+export interface VotingWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly id: string;
     readonly title: string;
     readonly description: string;
@@ -84,7 +84,7 @@ export interface VotingWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {
 }
 
 /** Validates and single-quotes a UUID literal for safe `RunView` `ExtraFilter` inclusion. */
-export function quoteUuidLiteral(id: string): string {
+export function quoteUuidLiteral(id: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trimmed = id.trim();
     if (!UUID_PATTERN.test(trimmed)) {
         throw new Error(`Invalid UUID parameter: '${id}'`);
@@ -93,17 +93,17 @@ export function quoteUuidLiteral(id: string): string {
 }
 
 /** Returns true when `id` is a valid UUID string. */
-export function isValidUuid(id: string | null | undefined): id is string {
+export function isValidUuid(id: string | null | undefined): id is string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return typeof id === 'string' && UUID_PATTERN.test(id.trim());
 }
 
 /** Single-quotes and escapes a string literal for `RunView` `ExtraFilter` clauses. */
-export function quoteSqlString(value: string): string {
+export function quoteSqlString(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return `'${value.replace(/'/g, "''")}'`;
 }
 
 /** Splits an array into fixed-size chunks for bounded `IN (...)` batch queries. */
-export function chunkIds(ids: readonly string[], chunkSize: number = VOTING_IN_FILTER_CHUNK_SIZE): string[][] {
+export function chunkIds(ids: readonly string[], chunkSize: number = VOTING_IN_FILTER_CHUNK_SIZE): string[][] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const unique: string[] = [];
     const seen = new Set<string>();
     for (const id of ids) {
@@ -123,7 +123,7 @@ export function chunkIds(ids: readonly string[], chunkSize: number = VOTING_IN_F
 }
 
 /** Builds a safe `<field> IN (...)` filter using UUID quoting when valid, falling back to string quoting. */
-export function buildIdInFilter(fieldName: string, ids: readonly string[]): string {
+export function buildIdInFilter(fieldName: string, ids: readonly string[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const literals = ids.map((id) => {
         const trimmed = id.trim();
         return UUID_PATTERN.test(trimmed) ? quoteUuidLiteral(trimmed) : quoteSqlString(trimmed);
@@ -132,7 +132,7 @@ export function buildIdInFilter(fieldName: string, ids: readonly string[]): stri
 }
 
 /** Maps an election status to a semantic MJ Primitive tone. */
-export function resolveElectionStatusTone(status: ElectionStatusValue | string | null | undefined): VotingPrimitiveTone {
+export function resolveElectionStatusTone(status: ElectionStatusValue | string | null | undefined): VotingPrimitiveTone {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     switch (status) {
         case 'Open':
         case 'Certified':
@@ -152,7 +152,7 @@ export function resolveElectionStatusTone(status: ElectionStatusValue | string |
 }
 
 /** Maps an election status to a built-in `<mj-icon>` vector glyph name. */
-export function resolveElectionStatusIcon(
+export function resolveElectionStatusIcon(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     status: ElectionStatusValue | string | null | undefined,
 ): VotingPrimitiveIconName {
     switch (status) {
@@ -174,7 +174,7 @@ export function resolveElectionStatusIcon(
 }
 
 /** Strips common Markdown syntax so card and row previews render clean plain text. */
-export function stripMarkdownPreview(raw: string | null | undefined): string {
+export function stripMarkdownPreview(raw: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!raw) return '';
     return raw
         .replace(/```[\s\S]*?```/g, ' ')
@@ -188,7 +188,7 @@ export function stripMarkdownPreview(raw: string | null | undefined): string {
 }
 
 /** Formats an ISO or Date timestamp as a compact UTC short date label (e.g., `Nov 30`). */
-export function formatShortDate(raw: Date | string | null | undefined): string {
+export function formatShortDate(raw: Date | string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!raw) return '';
     const d = raw instanceof Date ? raw : new Date(raw);
     if (Number.isNaN(d.getTime())) return '';
@@ -200,7 +200,7 @@ export function formatShortDate(raw: Date | string | null | undefined): string {
 }
 
 /** Formats a concise relative closing or opening schedule string. */
-export function formatScheduleLabel(
+export function formatScheduleLabel(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     status: ElectionStatusValue | string,
     opensAt: Date | string | null | undefined,
     closesAt: Date | string | null | undefined,

@@ -86,7 +86,7 @@ export async function LoadElectionOfContestResult(entity: BaseEntity, contestRes
 }
 
 /** An election's type, its parsed configuration and its driver; or the reason none of that can be had (the write is then refused). */
-export type ElectionTypeResolution =
+export type ElectionTypeResolution =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { kind: 'resolved'; type: mjBizAppsVotingElectionTypeEntity; typeConfig: IElectionTypeConfiguration | undefined; driver: BaseElectionTypeServerDriver }
     | { kind: 'refused'; message: string };
 

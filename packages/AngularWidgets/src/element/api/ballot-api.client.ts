@@ -54,7 +54,7 @@ function safeMessage(text: string | undefined): string {
   return cleaned || GENERIC_ERROR_MESSAGE;
 }
 
-export interface BallotApiClientOptions {
+export interface BallotApiClientOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   apiRoot: string;
   graphqlUrl: string;
   token: string;
@@ -126,7 +126,7 @@ async function edgeFetch<T>(url: string, init: RequestInit): Promise<T> {
 }
 
 /** GET {apiRoot}/{slug}/info */
-export function fetchDistributionInfo(apiRoot: string, slug: string): Promise<DistributionInfo> {
+export function fetchDistributionInfo(apiRoot: string, slug: string): Promise<DistributionInfo> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return edgeFetch<DistributionInfo>(`${trimTrailingSlash(apiRoot)}/${encodeURIComponent(slug)}/info`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
@@ -134,7 +134,7 @@ export function fetchDistributionInfo(apiRoot: string, slug: string): Promise<Di
 }
 
 /** POST {apiRoot}/session — exchanges a voter credential for a short-lived ballot token. */
-export function createBallotSession(apiRoot: string, request: SessionInitRequest): Promise<SessionInitResponse> {
+export function createBallotSession(apiRoot: string, request: SessionInitRequest): Promise<SessionInitResponse> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return edgeFetch<SessionInitResponse>(`${trimTrailingSlash(apiRoot)}/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -147,29 +147,29 @@ export class BallotApiClient {
   constructor(private options: BallotApiClientOptions) {}
 
   /** The voter's ballot style plus whether they have already voted. Returns the full output; callers read `Style`, `HasVoted`, `CanRevote`, `ReceiptCode`. */
-  getMyBallot(electionId: string, language?: string): Promise<VotingGetMyBallotOutput> {
+  getMyBallot(electionId: string, language?: string): Promise<VotingGetMyBallotOutput> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.execute<VotingGetMyBallotInput, VotingGetMyBallotOutput>('Voting.GetMyBallot', {
       ElectionID: electionId,
       ...(language ? { Language: language } : {}),
     });
   }
 
-  castBallot(input: VotingCastBallotInput): Promise<VotingCastBallotOutput> {
+  castBallot(input: VotingCastBallotInput): Promise<VotingCastBallotOutput> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.execute<VotingCastBallotInput, VotingCastBallotOutput>('Voting.CastBallot', input);
   }
 
-  getResults(electionId: string): Promise<VotingGetResultsOutput> {
+  getResults(electionId: string): Promise<VotingGetResultsOutput> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.execute<VotingGetResultsInput, VotingGetResultsOutput>('Voting.GetResults', { ElectionID: electionId });
   }
 
-  getMyParticipation(electionId: string): Promise<VotingGetMyParticipationOutput> {
+  getMyParticipation(electionId: string): Promise<VotingGetMyParticipationOutput> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.execute<VotingGetMyParticipationInput, VotingGetMyParticipationOutput>('Voting.GetMyParticipation', {
       ElectionID: electionId,
     });
   }
 
   /** Whether a receipt code belongs to a ballot recorded (Found) and counted (Counted) in the election. Nothing else. */
-  verifyReceipt(electionId: string, receiptCode: string): Promise<VotingVerifyReceiptOutput> {
+  verifyReceipt(electionId: string, receiptCode: string): Promise<VotingVerifyReceiptOutput> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.execute<VotingVerifyReceiptInput, VotingVerifyReceiptOutput>('Voting.VerifyReceipt', {
       ElectionID: electionId,
       ReceiptCode: receiptCode,

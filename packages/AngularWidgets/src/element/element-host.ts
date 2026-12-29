@@ -12,7 +12,7 @@
  * Destroys an Angular component and application, but the `hostElement: this` contract
  * means the teardown detaches the element. This function puts it back.
  */
-export function keepInPlace(element: HTMLElement, teardown: () => void): void {
+export function keepInPlace(element: HTMLElement, teardown: () => void): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parent = element.parentElement;
   const nextSibling = element.nextSibling;
 

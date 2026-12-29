@@ -96,7 +96,7 @@ export interface VotingTurnoutElectionItem {
 }
 
 /** Input accepted by {@link ComputeTurnoutSummary}. */
-export interface TurnoutSummaryComputationInput {
+export interface TurnoutSummaryComputationInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly elections: readonly TurnoutElectionRow[];
     readonly eligibleVoters?: readonly TurnoutEligibleVoterRow[];
     readonly participations?: readonly TurnoutParticipationRow[];
@@ -646,7 +646,7 @@ export class VotingTurnoutSummaryWidgetComponent extends BaseVotingWidgetCompone
         this.openEntityRecord(VOTING_ENTITY_ELECTIONS, electionId);
     }
 
-    public async loadContent(): Promise<void> {
+    public async loadContent(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const provider = this.resolveProvider();
         if (!provider) {
             this.Summary = ComputeTurnoutSummary({ elections: [], hasLoadedOnce: true });

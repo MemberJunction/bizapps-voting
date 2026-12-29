@@ -243,32 +243,32 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
     public PrintBlocked = false;
 
     private certification: CertificationView | null = null;
-    private StandardsElectionIDs = new Set<string>();
+    private standardsElectionIDs = new Set<string>();
     private refreshTimer: ReturnType<typeof setInterval> | null = null;
     private loadToken = 0;
 
     override async ngOnInit(): Promise<void> {
         super.ngOnInit();
-        this.CanCertify = this.ComputeCanCertify();
-        this.CanResolveComments = this.ComputeCanResolveComments();
+        this.CanCertify = this.computeCanCertify();
+        this.CanResolveComments = this.computeCanResolveComments();
         await this.LoadElections();
         const initial = this.GetQueryParams()['electionId'];
         if (initial) {
-            await this.SelectElection(initial, false);
+            await this.selectElection(initial, false);
         }
         this.NotifyLoadComplete();
         this.cdr.detectChanges();
     }
 
     override ngOnDestroy(): void {
-        this.StopRefresh();
+        this.stopRefresh();
         super.ngOnDestroy();
     }
 
     protected override OnQueryParamsChanged(params: Record<string, string>, _source: 'popstate' | 'deeplink'): void {
         const id = params['electionId'] || null;
         if (id !== this.SelectedElectionID) {
-            void this.SelectElection(id, false);
+            void this.selectElection(id, false);
         }
     }
 
@@ -283,11 +283,11 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
 
     /** Comments are listed for Open-mode ballots that carry standards items. */
     public get ShowComments(): boolean {
-        return this.SelectedElection?.SecrecyMode === 'Open' && this.HasStandardsItems;
+        return this.SelectedElection?.SecrecyMode === 'Open' && this.hasStandardsItems;
     }
 
-    private get HasStandardsItems(): boolean {
-        return this.StandardsElectionIDs.has(this.SelectedElectionID?.toLowerCase() ?? '');
+    private get hasStandardsItems(): boolean {
+        return this.standardsElectionIDs.has(this.SelectedElectionID?.toLowerCase() ?? '');
     }
 
     public get CanPrint(): boolean {
@@ -298,7 +298,7 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
     public async LoadElections(quiet = false): Promise<void> {
         this.IsLoadingElections = !quiet;
         this.ElectionsError = null;
-        this.StandardsElectionIDs = new Set<string>();
+        this.standardsElectionIDs = new Set<string>();
         try {
             const rv = RunView.FromMetadataProvider(this.ProviderToUse);
             const [electionsRes, standardsRes] = await rv.RunViews([
@@ -321,7 +321,7 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
             this.Elections = electionsRes.Results as ElectionPick[];
             if (standardsRes.Success) {
                 const rows = standardsRes.Results as Array<{ ElectionID: string }>;
-                this.StandardsElectionIDs = new Set(rows.map((c) => c.ElectionID.toLowerCase()));
+                this.standardsElectionIDs = new Set(rows.map((c) => c.ElectionID.toLowerCase()));
             }
         } catch (error) {
             LogError('[VotingResults] Failed to load elections', undefined, error);
@@ -333,7 +333,7 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
     }
 
     public async OnElectionChosen(id: string | null): Promise<void> {
-        await this.SelectElection(id, true);
+        await this.selectElection(id, true);
         this.cdr.detectChanges();
     }
 
@@ -373,8 +373,8 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
                 Meta: meta.get(outcome.ContestID.toLowerCase()) ?? FallbackContestMeta(outcome.ContestID),
                 Outcome: outcome,
             }));
-            this.ContestViews = this.OrderByContestSequence(views, meta);
-            this.SyncRefresh();
+            this.ContestViews = this.orderByContestSequence(views, meta);
+            this.syncRefresh();
         } catch (error) {
             LogError('[VotingResults] Failed to load results', undefined, error);
             if (token === this.loadToken) {
@@ -419,14 +419,14 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
         this.PrintBlocked = !PrintReport(html);
     }
 
-    private async SelectElection(id: string | null, pushToUrl: boolean): Promise<void> {
+    private async selectElection(id: string | null, pushToUrl: boolean): Promise<void> {
         this.SelectedElectionID = id;
         this.Results = null;
         this.ContestViews = [];
         this.ResultsError = null;
         this.certification = null;
         this.PrintBlocked = false;
-        this.StopRefresh();
+        this.stopRefresh();
         if (pushToUrl) {
             this.UpdateQueryParams({ electionId: id });
         }
@@ -436,12 +436,12 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
         this.cdr.detectChanges();
     }
 
-    private OrderByContestSequence(views: ReportContest[], meta: Map<string, ContestMetaWithSequence>): ReportContest[] {
+    private orderByContestSequence(views: ReportContest[], meta: Map<string, ContestMetaWithSequence>): ReportContest[] {
         const seq = (v: ReportContest): number => meta.get(v.Meta.ContestID.toLowerCase())?.Sequence ?? Number.MAX_SAFE_INTEGER;
         return [...views].sort((a, b) => seq(a) - seq(b));
     }
 
-    private ComputeCanResolveComments(): boolean {
+    private computeCanResolveComments(): boolean {
         try {
             const roles = this.ProviderToUse.CurrentUser?.UserRoles ?? [];
             return HasVotingAdministratorRole(roles.map((r) => r.Role));
@@ -450,7 +450,7 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
         }
     }
 
-    private ComputeCanCertify(): boolean {
+    private computeCanCertify(): boolean {
         try {
             const roles = this.ProviderToUse.CurrentUser?.UserRoles ?? [];
             return HasVotingPrivilege(roles.map((r) => r.Role));
@@ -460,14 +460,14 @@ export class VotingResultsResourceComponent extends BaseResourceComponent implem
     }
 
     /** Poll for newer snapshots only while the election is showing running results. */
-    private SyncRefresh(): void {
-        this.StopRefresh();
+    private syncRefresh(): void {
+        this.stopRefresh();
         if (this.Results?.IsRunning) {
             this.refreshTimer = setInterval(() => void this.LoadResults(), REFRESH_MS);
         }
     }
 
-    private StopRefresh(): void {
+    private stopRefresh(): void {
         if (this.refreshTimer !== null) {
             clearInterval(this.refreshTimer);
             this.refreshTimer = null;

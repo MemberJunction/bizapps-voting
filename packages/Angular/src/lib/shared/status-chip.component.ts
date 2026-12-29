@@ -9,7 +9,7 @@ import type { PrimitiveTone } from '@memberjunction/ui-primitives-core/core';
 import type { ElectionStatus } from '@mj-biz-apps/voting-entities';
 
 /** Visual presentation mapping for an {@link ElectionStatus}. */
-export interface StatusConfig {
+export interface StatusConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     icon: string;
     label: string;
     tone: PrimitiveTone;
@@ -89,7 +89,7 @@ export class StatusChipComponent {
     @Input() Status?: ElectionStatus;
 
     /** Resolved tone, icon, and label configuration for the current {@link Status}. */
-    public get config(): StatusConfig | undefined {
+    public get config(): StatusConfig | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.Status ? STATUS_CONFIG[this.Status] : undefined;
     }
 }

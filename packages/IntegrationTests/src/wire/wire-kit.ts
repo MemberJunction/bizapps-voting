@@ -150,7 +150,7 @@ export function MotionSpec(name: string, extra: Partial<VotingContestSpec> = {})
 }
 
 /** Roll rows -> the CSV source settings. */
-function CsvRows(voters: WireVoterSpec[]): Array<Record<string, string | number>> {
+function csvRows(voters: WireVoterSpec[]): Array<Record<string, string | number>> {
     return voters.map((v) => {
         const row: Record<string, string | number> = { Email: v.Email, SourceKey: v.SourceKey, Weight: v.Weight ?? 1 };
         if (v.VotingClass) row.VotingClass = v.VotingClass;
@@ -323,7 +323,7 @@ export async function CreateDraftElection(cast: WireCast, admin: WireClient, spe
         await admin.Call(new VotingCreateElectionOperation(), {
             ElectionTypeCode: spec.TypeCode,
             Name: spec.Name,
-            EligibilitySource: { Code: 'csv', Settings: { Rows: CsvRows(spec.Voters) } },
+            EligibilitySource: { Code: 'csv', Settings: { Rows: csvRows(spec.Voters) } },
             Contests: spec.Contests,
             ...spec.Extra,
         })

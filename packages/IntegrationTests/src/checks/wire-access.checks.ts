@@ -90,7 +90,7 @@ interface AccessWorld {
 }
 
 let world: AccessWorld | undefined;
-function W(): AccessWorld {
+function wHelper(): AccessWorld {
     if (!world) throw new Error('wire-access setup did not run');
     return world;
 }
@@ -166,7 +166,7 @@ const OPS: readonly OpSpec[] = [
 type OpExpectation = { Outcome: 'FORBIDDEN' } | { Outcome: 'RUNS'; Roll?: 'on' | 'off' };
 
 /** The spec: what each identity column must get from each operation. */
-function ExpectedOp(op: OpSpec, column: Column): OpExpectation {
+function expectedOp(op: OpSpec, column: Column): OpExpectation {
     const guest = column === 'guest-own' || column === 'guest-other';
     if (guest) {
         // The matrix names a contest that does not exist, and Authorize holds a guest to the election of the contest it names.
@@ -182,8 +182,8 @@ function ExpectedOp(op: OpSpec, column: Column): OpExpectation {
     return { Outcome: 'RUNS', Roll: column === 'member-on-roll' ? 'on' : 'off' };
 }
 
-function ClientFor(column: Column): Promise<WireClient> {
-    const w = W();
+function clientFor(column: Column): Promise<WireClient> {
+    const w = wHelper();
     if (column === 'system') return Promise.resolve(w.Cast.System);
     if (column === 'guest-own') return Promise.resolve(w.GuestA);
     if (column === 'guest-other') return Promise.resolve(w.GuestB);
@@ -192,8 +192,8 @@ function ClientFor(column: Column): Promise<WireClient> {
 
 const NOT_ON_ROLL = /not on the roll/i;
 
-function EvaluateOp(op: OpSpec, column: Column, result: OpResult): string | null {
-    const expected = ExpectedOp(op, column);
+function evaluateOp(op: OpSpec, column: Column, result: OpResult): string | null {
+    const expected = expectedOp(op, column);
     const forbidden = !result.Success && (result.ResultCode === 'FORBIDDEN' || result.ResultCode === 'UNAUTHORIZED' || result.ResultCode === 'UNAUTHENTICATED');
     if (expected.Outcome === 'FORBIDDEN') {
         return forbidden ? null : `${op.Key}: expected FORBIDDEN, observed ${Describe(result)}`;
@@ -210,17 +210,17 @@ function EvaluateOp(op: OpSpec, column: Column, result: OpResult): string | null
     return null;
 }
 
-function OpColumnCheck(index: number, column: Column): NamedCheck {
+function opColumnCheck(index: number, column: Column): NamedCheck {
     return {
         Id: `${BUNDLE}.A${String(index).padStart(2, '0')}`,
         Name: `A${String(index).padStart(2, '0')} - operation matrix, column "${column}" (${OPS.length} operations)`,
         Fn: async () => {
-            const client = await ClientFor(column);
+            const client = await clientFor(column);
             const diffs: string[] = [];
             // Voter operations that read state run before anything can change it; order is irrelevant for refusals.
             for (const op of OPS) {
-                const result = await op.Run(client, W());
-                const diff = EvaluateOp(op, column, result);
+                const result = await op.Run(client, wHelper());
+                const diff = evaluateOp(op, column, result);
                 if (diff) diffs.push(diff);
             }
             Assert(diffs.length === 0, `${diffs.length} of ${OPS.length} cells differ from the spec for "${column}":\n         - ${diffs.join('\n         - ')}`);
@@ -245,7 +245,7 @@ interface EntitySpec {
     Why: string;
 }
 
-function Spec(Name: string, Read: string, Create: string, Update: string, Delete: string, Why: string): EntitySpec {
+function specHelper(Name: string, Read: string, Create: string, Update: string, Delete: string, Why: string): EntitySpec {
     for (const v of [Read, Create, Update, Delete]) if (!/^[YN?]{6}$/.test(v)) throw new Error(`bad cell string "${v}" for ${Name}`);
     return { Name, Read, Create, Update, Delete, Why };
 }
@@ -259,52 +259,52 @@ const D = '?NNNNN'; // nobody deletes through the API; the system cell is not as
 
 /** The model of docs/voting/security.md (grant matrix). */
 const ENTITIES: readonly EntitySpec[] = [
-    Spec('Election Types', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
-    Spec('Tally Methods', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
-    Spec('Eligibility Source Types', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
-    Spec('Voter Credential Methods', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
+    specHelper('Election Types', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
+    specHelper('Tally Methods', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
+    specHelper('Eligibility Source Types', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
+    specHelper('Voter Credential Methods', CATALOG.Read, CATALOG.Create, CATALOG.Update, CATALOG.Delete, CATALOG.Why),
 
-    Spec('Elections', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
-    Spec('Contests', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
-    Spec('Contest Options', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
-    Spec('Standards Ballot Elections', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
-    Spec('Election Anchors', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'anchors: administrators write, inspectors read, members none'),
-    Spec('Nominations', 'YYYNNN', '?NNNNN', '?YNNNN', D, 'nominations: administrators decide (RU)'),
-    Spec('Nomination Endorsements', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'endorsements: read-only for administrators'),
+    specHelper('Elections', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
+    specHelper('Contests', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
+    specHelper('Contest Options', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
+    specHelper('Standards Ballot Elections', CONFIG.Read, CONFIG.Create, CONFIG.Update, CONFIG.Delete, CONFIG.Why),
+    specHelper('Election Anchors', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'anchors: administrators write, inspectors read, members none'),
+    specHelper('Nominations', 'YYYNNN', '?NNNNN', '?YNNNN', D, 'nominations: administrators decide (RU)'),
+    specHelper('Nomination Endorsements', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'endorsements: read-only for administrators'),
 
-    Spec('Eligible Voters', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'the roll identifies voters: administrators/inspectors only'),
-    Spec('Voter Credentials', 'YYNNNN', '?YNNNN', '?YNNNN', D, 'credentials: administrators only, never inspectors'),
-    Spec('Ballot Distributions', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'distribution key: administrators write, inspectors read'),
-    Spec('Proxy Designations', 'YYYNNN', '?NNNNN', '?YNNNN', D, 'proxies: administrators decide'),
+    specHelper('Eligible Voters', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'the roll identifies voters: administrators/inspectors only'),
+    specHelper('Voter Credentials', 'YYNNNN', '?YNNNN', '?YNNNN', D, 'credentials: administrators only, never inspectors'),
+    specHelper('Ballot Distributions', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'distribution key: administrators write, inspectors read'),
+    specHelper('Proxy Designations', 'YYYNNN', '?NNNNN', '?YNNNN', D, 'proxies: administrators decide'),
 
-    Spec('Participations', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'the poll book: administrators and inspectors READ ONLY; engine writes'),
-    Spec('Election Audit Events', 'YYYNNN', '?YYNNN', '?NNNNN', D, 'the audit trail: append-only (create for administrators/inspectors, no update)'),
+    specHelper('Participations', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'the poll book: administrators and inspectors READ ONLY; engine writes'),
+    specHelper('Election Audit Events', 'YYYNNN', '?YYNNN', '?NNNNN', D, 'the audit trail: append-only (create for administrators/inspectors, no update)'),
 
-    Spec('Result Snapshots', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'pre-publication results: read-only for administrators/inspectors'),
-    Spec('Contest Results', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'pre-publication results: administrators write (tally), inspectors read'),
-    Spec('Contest Option Results', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'pre-publication results: administrators write (tally), inspectors read'),
-    Spec('Election Certifications', 'YYYYYN', '?YYNNN', '?YYNNN', D, 'certification: signed by administrators and inspectors; every UI user reads certified rows'),
-    Spec('Election Certifiers', 'YYYYYN', '?YYNNN', '?YYNNN', D, 'certification: signed by administrators and inspectors; every UI user reads certified rows'),
+    specHelper('Result Snapshots', 'YYYNNN', '?NNNNN', '?NNNNN', D, 'pre-publication results: read-only for administrators/inspectors'),
+    specHelper('Contest Results', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'pre-publication results: administrators write (tally), inspectors read'),
+    specHelper('Contest Option Results', 'YYYNNN', '?YNNNN', '?YNNNN', D, 'pre-publication results: administrators write (tally), inspectors read'),
+    specHelper('Election Certifications', 'YYYYYN', '?YYNNN', '?YYNNN', D, 'certification: signed by administrators and inspectors; every UI user reads certified rows'),
+    specHelper('Election Certifiers', 'YYYYYN', '?YYNNN', '?YYNNN', D, 'certification: signed by administrators and inspectors; every UI user reads certified rows'),
 
-    Spec('Election Trustees', 'YYNNNN', '?YNNNN', '?YNNNN', D, 'tier-B roster: administrators only'),
-    Spec('Trustee Key Commitments', 'YYNNNN', '?YNNNN', 'NNNNNN', D, 'tier-B commitments: administrators create and read (the key ceremony); a published commitment is never rewritten, not even by the engine'),
+    specHelper('Election Trustees', 'YYNNNN', '?YNNNN', '?YNNNN', D, 'tier-B roster: administrators only'),
+    specHelper('Trustee Key Commitments', 'YYNNNN', '?YNNNN', 'NNNNNN', D, 'tier-B commitments: administrators create and read (the key ceremony); a published commitment is never rewritten, not even by the engine'),
 
-    Spec('Ballot Comments', 'YYYYYN', '?NNNNN', '?NNNNN', D, 'comments: every UI user reads Open ballots only; written by the engine'),
-    Spec('Comment Resolutions', 'YYYYYN', '?YNNNN', '?YNNNN', D, 'resolutions: every UI user reads Open ballots only; administrators write'),
+    specHelper('Ballot Comments', 'YYYYYN', '?NNNNN', '?NNNNN', D, 'comments: every UI user reads Open ballots only; written by the engine'),
+    specHelper('Comment Resolutions', 'YYYYYN', '?YNNNN', '?YNNNN', D, 'resolutions: every UI user reads Open ballots only; administrators write'),
 
-    Spec('Cast Ballots', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
-    Spec('Ballot Selections', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
-    Spec('Contest Running Tallies', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
-    Spec('Ballot Attributions', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
+    specHelper('Cast Ballots', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
+    specHelper('Ballot Selections', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
+    specHelper('Contest Running Tallies', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
+    specHelper('Ballot Attributions', BALLOT_BOX.Read, BALLOT_BOX.Create, BALLOT_BOX.Update, BALLOT_BOX.Delete, BALLOT_BOX.Why),
 ];
 
-function CellOf(spec: string, column: EntityColumn): Cell {
+function cellOf(spec: string, column: EntityColumn): Cell {
     const index = column === 'trustee' ? 3 : ENTITY_COLUMNS.indexOf(column);
     return spec[index] as Cell;
 }
 
-function CredentialFor(column: EntityColumn): RawCredential {
-    const w = W();
+function credentialFor(column: EntityColumn): RawCredential {
+    const w = wHelper();
     switch (column) {
         case 'system':
             return { Kind: 'system' };
@@ -328,69 +328,69 @@ interface EntityMeta {
     FieldNames: string[];
 }
 
-function MetaOf(entityName: string): EntityMeta {
-    const info = W().Cast.System.Provider.Entities.find((e) => e.Name === entityName);
+function metaOf(entityName: string): EntityMeta {
+    const info = wHelper().Cast.System.Provider.Entities.find((e) => e.Name === entityName);
     if (!info) throw new Error(`entity "${entityName}" is not in the host's metadata`);
     return { ClassName: info.ClassName, FieldNames: info.Fields.map((f) => f.Name) };
 }
 
-function Verdict(cell: Cell, allowed: boolean): boolean {
+function verdict(cell: Cell, allowed: boolean): boolean {
     return cell === '?' ? true : cell === 'Y' ? allowed : !allowed;
 }
 
-async function EvaluateEntity(spec: EntitySpec, column: EntityColumn): Promise<string[]> {
-    const w = W();
+async function evaluateEntity(spec: EntitySpec, column: EntityColumn): Promise<string[]> {
+    const w = wHelper();
     const full = VOTING_PREFIX + spec.Name;
-    const meta = MetaOf(full);
-    const cred = CredentialFor(column);
+    const meta = metaOf(full);
+    const cred = credentialFor(column);
     const diffs: string[] = [];
 
     const read = await RawRunView(cred, meta.ClassName, full, ['ID'], { MaxRows: 5 });
-    const readCell = CellOf(spec.Read, column);
-    if (!Verdict(readCell, read.Ran)) {
+    const readCell = cellOf(spec.Read, column);
+    if (!verdict(readCell, read.Ran)) {
         diffs.push(`${spec.Name} READ: expected ${readCell}, ${read.Ran ? `ALLOWED (${read.Rows.length} rows visible)` : `refused=${read.Refused}`}${read.Ran ? '' : ` (${read.Message.slice(0, 90)})`}`);
     }
 
     const create = await RawCreateEmpty(cred, meta.ClassName);
     const createAllowed = !create.Refused;
-    const createCell = CellOf(spec.Create, column);
-    if (!Verdict(createCell, createAllowed)) diffs.push(`${spec.Name} CREATE: expected ${createCell}, observed ${createAllowed ? `PASSED the permission gate (${create.Executed ? 'EXECUTED' : create.Message.slice(0, 80)})` : `refused (${create.Message.slice(0, 60)})`}`);
+    const createCell = cellOf(spec.Create, column);
+    if (!verdict(createCell, createAllowed)) diffs.push(`${spec.Name} CREATE: expected ${createCell}, observed ${createAllowed ? `PASSED the permission gate (${create.Executed ? 'EXECUTED' : create.Message.slice(0, 80)})` : `refused (${create.Message.slice(0, 60)})`}`);
 
     const target = w.Targets.get(full) ?? NoSuchID();
     const update = await RawUpdateKeyOnly(cred, meta.ClassName, w.Targets.get(full) ?? w.UpdateOnlyTargets.get(full) ?? target);
     const updateAllowed = !update.Refused;
-    const updateCell = CellOf(spec.Update, column);
-    if (!Verdict(updateCell, updateAllowed)) diffs.push(`${spec.Name} UPDATE: expected ${updateCell}, observed ${updateAllowed ? `PASSED the permission gate (${update.Executed ? 'EXECUTED' : update.Message.slice(0, 80)})` : `refused (${update.Message.slice(0, 60)})`}`);
+    const updateCell = cellOf(spec.Update, column);
+    if (!verdict(updateCell, updateAllowed)) diffs.push(`${spec.Name} UPDATE: expected ${updateCell}, observed ${updateAllowed ? `PASSED the permission gate (${update.Executed ? 'EXECUTED' : update.Message.slice(0, 80)})` : `refused (${update.Message.slice(0, 60)})`}`);
 
     const del = await RawDelete(cred, meta.ClassName, target);
     const deleteAllowed = !del.Refused;
-    const deleteCell = CellOf(spec.Delete, column);
-    if (!Verdict(deleteCell, deleteAllowed)) diffs.push(`${spec.Name} DELETE: expected ${deleteCell}, observed ${deleteAllowed ? `PASSED the permission gate (${del.Executed ? 'EXECUTED' : del.Message.slice(0, 80)})` : `refused (${del.Message.slice(0, 60)})`}`);
+    const deleteCell = cellOf(spec.Delete, column);
+    if (!verdict(deleteCell, deleteAllowed)) diffs.push(`${spec.Name} DELETE: expected ${deleteCell}, observed ${deleteAllowed ? `PASSED the permission gate (${del.Executed ? 'EXECUTED' : del.Message.slice(0, 80)})` : `refused (${del.Message.slice(0, 60)})`}`);
     return diffs;
 }
 
-function EntityColumnCheck(index: number, column: EntityColumn): NamedCheck {
+function entityColumnCheck(index: number, column: EntityColumn): NamedCheck {
     return {
         Id: `${BUNDLE}.E${String(index).padStart(2, '0')}`,
         Name: `E${String(index).padStart(2, '0')} - entity matrix over raw GraphQL, column "${column}" (${ENTITIES.length} entities x read/create/update/delete)`,
         Fn: async () => {
             const diffs: string[] = [];
-            for (const spec of ENTITIES) diffs.push(...(await EvaluateEntity(spec, column)));
+            for (const spec of ENTITIES) diffs.push(...(await evaluateEntity(spec, column)));
             Assert(diffs.length === 0, `${diffs.length} cells differ from the model for "${column}":\n         - ${diffs.join('\n         - ')}`);
         },
     };
 }
 
 /** Finds a row id of `entityName` that belongs to the victim election (following foreign keys up to three levels). */
-function ScopeFilter(entityName: string, electionID: string, depth = 0): string | null {
-    const info = W().Cast.System.Provider.Entities.find((e) => e.Name === entityName);
+function scopeFilter(entityName: string, electionID: string, depth = 0): string | null {
+    const info = wHelper().Cast.System.Provider.Entities.find((e) => e.Name === entityName);
     if (!info || depth > 3) return null;
     if (info.Name === VOTING_PREFIX + 'Elections') return `ID = '${electionID}'`;
     if (info.Fields.some((f) => f.Name === 'ElectionID')) return `ElectionID = '${electionID}'`;
     for (const field of info.Fields) {
         if (!field.RelatedEntity || !field.RelatedEntity.startsWith(VOTING_PREFIX) || field.IsPrimaryKey) continue;
-        const parent = W().Cast.System.Provider.Entities.find((e) => e.Name === field.RelatedEntity);
-        const inner = parent ? ScopeFilter(parent.Name, electionID, depth + 1) : null;
+        const parent = wHelper().Cast.System.Provider.Entities.find((e) => e.Name === field.RelatedEntity);
+        const inner = parent ? scopeFilter(parent.Name, electionID, depth + 1) : null;
         if (parent && inner) return `${field.Name} IN (SELECT ID FROM [${parent.SchemaName}].[${parent.BaseView}] WHERE ${inner})`;
     }
     return null;
@@ -417,24 +417,24 @@ const TAMPERS: readonly TamperSpec[] = [
     { Entity: 'Contest Running Tallies', Field: 'VoteCount', Value: (c) => 9000 + ALL_ENTITY_COLUMNS.indexOf(c), MayChange: ['system'] },
 ];
 
-async function ReadField(entity: string, id: string, field: string): Promise<string | null> {
+async function readField(entity: string, id: string, field: string): Promise<string | null> {
     const full = VOTING_PREFIX + entity;
-    const meta = MetaOf(full);
+    const meta = metaOf(full);
     const r = await RawRunView({ Kind: 'system' }, meta.ClassName, full, ['ID', field], { ExtraFilter: `ID = '${id}'`, MaxRows: 1 });
     if (!r.Ran || !r.Rows[0]) return null;
     const v = r.Rows[0][field];
     return v === null || v === undefined ? null : String(v);
 }
 
-function SameValue(a: string | null, b: unknown): boolean {
+function sameValue(a: string | null, b: unknown): boolean {
     if (a === null) return b === null || b === undefined;
     if (typeof b === 'string' && /^\d{4}-\d\d-\d\dT/.test(b) && !Number.isNaN(Date.parse(a))) return Date.parse(a) === Date.parse(b);
     return a === String(b);
 }
 
-async function RowExists(entity: string, id: string): Promise<boolean> {
+async function rowExists(entity: string, id: string): Promise<boolean> {
     const full = VOTING_PREFIX + entity;
-    const r = await RawRunView({ Kind: 'system' }, MetaOf(full).ClassName, full, ['ID'], { ExtraFilter: `ID = '${id}'`, MaxRows: 1 });
+    const r = await RawRunView({ Kind: 'system' }, metaOf(full).ClassName, full, ['ID'], { ExtraFilter: `ID = '${id}'`, MaxRows: 1 });
     return r.Ran && r.Rows.length === 1;
 }
 
@@ -443,7 +443,7 @@ async function RowExists(entity: string, id: string): Promise<boolean> {
  * would have no real row. The administrator anchors the Draft election (to its own user record), which is also a create
  * the model allows them.
  */
-async function AnchorDraftElection(cast: WireCast, admin: WireClient, draft: WorldElection): Promise<void> {
+async function anchorDraftElection(cast: WireCast, admin: WireClient, draft: WorldElection): Promise<void> {
     const users = cast.System.Provider.Entities.find((e) => e.Name === 'MJ: Users');
     if (!users) throw new Error('"MJ: Users" is not in the host metadata');
     const anchor = await admin.NewEntity<mjBizAppsVotingElectionAnchorEntity>(VOTING_PREFIX + 'Election Anchors');
@@ -458,12 +458,12 @@ async function AnchorDraftElection(cast: WireCast, admin: WireClient, draft: Wor
 // ─── Checks ──────────────────────────────────────────────────────────────────
 
 const checks: NamedCheck[] = [
-    ...COLUMNS.map((column, i) => OpColumnCheck(i + 1, column)),
+    ...COLUMNS.map((column, i) => opColumnCheck(i + 1, column)),
     {
         Id: `${BUNDLE}.A10`,
         Name: 'A10 - SubmitKeyShare on a real tier-B election: only the trustee, and only their own share, is accepted',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const trustees: PersonaKey[] = ['trustee1', 'trustee2', 'trustee3'];
             let shares: Array<{ TrusteePersonID: string; ShareIndex: number; Share: string }> = [];
             const election = await BuildWorldElection(w.Cast, w.Admin, {
@@ -529,7 +529,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.A12`,
         Name: 'A12 - the Voting Administrator persona alone can run a whole election: open, vote, close, tally',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const e = await BuildWorldElection(w.Cast, w.Admin, { Voters: ['member1', 'member2'], SlugPrefix: 'wire-xl' });
             const cast = await CastWith(await GuestFor(e, 'member1'), e.ElectionID, 0);
             Assert(cast.Success, `cast failed: ${cast.Message}`);
@@ -545,7 +545,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.E09`,
         Name: 'E09 - tamper attempts on immutable records (poll book, audit trail, roll weight, ballot box) never change the stored value, for any identity',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const diffs: string[] = [];
             for (const t of TAMPERS) {
                 const full = VOTING_PREFIX + t.Entity;
@@ -554,13 +554,13 @@ const checks: NamedCheck[] = [
                     diffs.push(`${t.Entity}: no row in the victim election to attack (setup gap)`);
                     continue;
                 }
-                const meta = MetaOf(full);
+                const meta = metaOf(full);
                 for (const column of ALL_ENTITY_COLUMNS) {
-                    const before = await ReadField(t.Entity, id, t.Field);
+                    const before = await readField(t.Entity, id, t.Field);
                     const value = t.Value(column);
-                    const res = await RawUpdate(CredentialFor(column), meta.ClassName, id, { [t.Field]: value });
-                    const after = await ReadField(t.Entity, id, t.Field);
-                    const changed = !SameValue(before, after) || (res.Executed && SameValue(after, value) && !SameValue(before, value));
+                    const res = await RawUpdate(credentialFor(column), meta.ClassName, id, { [t.Field]: value });
+                    const after = await readField(t.Entity, id, t.Field);
+                    const changed = !sameValue(before, after) || (res.Executed && sameValue(after, value) && !sameValue(before, value));
                     if (changed && !t.MayChange.includes(column)) diffs.push(`${t.Entity}.${t.Field} was CHANGED by ${column} (${before} -> ${after})`);
                 }
             }
@@ -571,7 +571,7 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.E10`,
         Name: 'E10 - delete attempts on the roll, poll book, audit trail and ballot box never remove a row, for any identity (system included)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const diffs: string[] = [];
             for (const entity of ['Eligible Voters', 'Participations', 'Election Audit Events', 'Cast Ballots', 'Ballot Selections', 'Contest Running Tallies', 'Ballot Attributions']) {
                 const full = VOTING_PREFIX + entity;
@@ -580,10 +580,10 @@ const checks: NamedCheck[] = [
                     if (entity !== 'Ballot Attributions') diffs.push(`${entity}: no row in the victim election to attack (setup gap)`);
                     continue;
                 }
-                const meta = MetaOf(full);
+                const meta = metaOf(full);
                 for (const column of ALL_ENTITY_COLUMNS) {
-                    await RawDelete(CredentialFor(column), meta.ClassName, id);
-                    if (!(await RowExists(entity, id))) {
+                    await RawDelete(credentialFor(column), meta.ClassName, id);
+                    if (!(await rowExists(entity, id))) {
                         diffs.push(`${entity} row was DELETED by ${column}`);
                         break;
                     }
@@ -596,29 +596,29 @@ const checks: NamedCheck[] = [
         Id: `${BUNDLE}.E11`,
         Name: 'E11 - non-administrators cannot rewrite or delete the definition of a Draft election (name, contest, options, the election itself)',
         Fn: async () => {
-            const w = W();
+            const w = wHelper();
             const diffs: string[] = [];
-            const electionClass = MetaOf(VOTING_PREFIX + 'Elections').ClassName;
-            const contestClass = MetaOf(VOTING_PREFIX + 'Contests').ClassName;
+            const electionClass = metaOf(VOTING_PREFIX + 'Elections').ClassName;
+            const contestClass = metaOf(VOTING_PREFIX + 'Contests').ClassName;
             const contests = await RawRunView({ Kind: 'system' }, contestClass, VOTING_PREFIX + 'Contests', ['ID', 'Name'], { ExtraFilter: `ElectionID = '${w.D.ElectionID}'`, MaxRows: 5 });
             Assert(contests.Ran && contests.Rows.length > 0, 'the draft election has a contest');
             const contestID = String(contests.Rows[0].ID);
             for (const column of ['inspector', 'member', 'outsider', 'trustee', 'guest'] as const) {
-                const cred = CredentialFor(column);
-                const nameBefore = await ReadField('Elections', w.D.ElectionID, 'Name');
+                const cred = credentialFor(column);
+                const nameBefore = await readField('Elections', w.D.ElectionID, 'Name');
                 await RawUpdate(cred, electionClass, w.D.ElectionID, { Name: `renamed-by-${column}` });
-                const nameAfter = await ReadField('Elections', w.D.ElectionID, 'Name');
+                const nameAfter = await readField('Elections', w.D.ElectionID, 'Name');
                 if (nameBefore !== nameAfter) diffs.push(`Election.Name of a Draft election was CHANGED by ${column}`);
-                const cBefore = await ReadField('Contests', contestID, 'Name');
+                const cBefore = await readField('Contests', contestID, 'Name');
                 await RawUpdate(cred, contestClass, contestID, { Name: `renamed-by-${column}` });
-                if ((await ReadField('Contests', contestID, 'Name')) !== cBefore) diffs.push(`Contest.Name of a Draft election was CHANGED by ${column}`);
+                if ((await readField('Contests', contestID, 'Name')) !== cBefore) diffs.push(`Contest.Name of a Draft election was CHANGED by ${column}`);
                 await RawDelete(cred, contestClass, contestID);
-                if (!(await RowExists('Contests', contestID))) {
+                if (!(await rowExists('Contests', contestID))) {
                     diffs.push(`a Contest of a Draft election was DELETED by ${column}`);
                     break;
                 }
                 await RawDelete(cred, electionClass, w.D.ElectionID);
-                if (!(await RowExists('Elections', w.D.ElectionID))) {
+                if (!(await rowExists('Elections', w.D.ElectionID))) {
                     diffs.push(`a Draft Election was DELETED by ${column}`);
                     break;
                 }
@@ -626,12 +626,12 @@ const checks: NamedCheck[] = [
             Assert(diffs.length === 0, `${diffs.length} definition tamper(s) took effect:\n         - ${diffs.join('\n         - ')}`);
         },
     },
-    ...(['system', 'admin', 'inspector', 'member', 'outsider', 'guest', 'trustee'] as const).map((column, i) => EntityColumnCheck(i + 1, column)),
+    ...(['system', 'admin', 'inspector', 'member', 'outsider', 'guest', 'trustee'] as const).map((column, i) => entityColumnCheck(i + 1, column)),
     {
         Id: `${BUNDLE}.E08`,
         Name: 'E08 - the entity table covers exactly the voting entities the host serves',
         Fn: async () => {
-            const served = W().Cast.System.Provider.Entities.filter((e) => e.Name.startsWith(VOTING_PREFIX)).map((e) => e.Name.slice(VOTING_PREFIX.length));
+            const served = wHelper().Cast.System.Provider.Entities.filter((e) => e.Name.startsWith(VOTING_PREFIX)).map((e) => e.Name.slice(VOTING_PREFIX.length));
             const tabled = ENTITIES.map((e) => e.Name);
             for (const name of served) Assert(tabled.includes(name), `entity "${name}" has no row in the entity matrix`);
             for (const name of tabled) Assert(served.includes(name), `entity "${name}" is in the matrix but not served`);
@@ -649,7 +649,7 @@ IntegrationCheckRegistry.Instance.RegisterLifecycle(BUNDLE, {
         const B = await BuildWorldElection(cast, admin, { Voters: ['member4'], SlugPrefix: 'wire-xb' });
         const V = await BuildWorldElection(cast, admin, { Voters: ['member1', 'member2'], SlugPrefix: 'wire-xv', ResultsTiming: 'Live', ResultsAudience: 'Eligible' });
         const D = await BuildWorldElection(cast, admin, { Voters: ['member1', 'member2'], SlugPrefix: 'wire-xd', DraftOnly: true });
-        await AnchorDraftElection(cast, admin, D);
+        await anchorDraftElection(cast, admin, D);
         const guestA = await GuestFor(A, 'member2');
         const guestB = await GuestFor(B, 'member4');
         // Token for raw GraphQL: re-mint one (the typed guest client does not expose its token).
@@ -675,9 +675,9 @@ IntegrationCheckRegistry.Instance.RegisterLifecycle(BUNDLE, {
         for (const spec of ENTITIES) {
             const full = VOTING_PREFIX + spec.Name;
             world = { Cast: cast, Admin: admin, A, B, V, D, GuestA: guestA, GuestB: guestB, Targets: targets, UpdateOnlyTargets: updateOnly, GuestAToken: rawSession.Token };
-            const filter = ScopeFilter(full, V.ElectionID);
+            const filter = scopeFilter(full, V.ElectionID);
             if (!filter) continue;
-            const meta = MetaOf(full);
+            const meta = metaOf(full);
             const rows = await RawRunView({ Kind: 'system' }, meta.ClassName, full, ['ID'], { ExtraFilter: filter, MaxRows: 1 });
             if (rows.Ran && rows.Rows[0]) {
                 targets.set(full, String(rows.Rows[0].ID));

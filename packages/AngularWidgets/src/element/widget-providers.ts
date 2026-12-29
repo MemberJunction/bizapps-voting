@@ -17,6 +17,6 @@ export const BALLOT_CONFIG = new InjectionToken<BallotApiConfig>('BallotApiConfi
  * @param config - The API configuration from element attributes
  * @returns An array of DI providers
  */
-export function ballotWidgetProviders(config: BallotApiConfig): Provider[] {
+export function ballotWidgetProviders(config: BallotApiConfig): Provider[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [{ provide: BALLOT_CONFIG, useValue: config }];
 }

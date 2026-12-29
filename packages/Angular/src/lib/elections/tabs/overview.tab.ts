@@ -555,7 +555,7 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
         this.LoadError = null;
         try {
             const rv = RunView.FromMetadataProvider(this.ProviderToUse);
-            const includeAnchors = this.CanRead(ANCHOR_ENTITY);
+            const includeAnchors = this.canRead(ANCHOR_ENTITY);
             const [e, c, a] = await rv.RunViews([
                 {
                     EntityName: 'MJ_BizApps_Voting: Elections',
@@ -596,7 +596,7 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
             }
             this.Contests = c.Results as ContestRow[];
             this.Anchors = includeAnchors && a ? (a.Results as AnchorRow[]) : [];
-            await this.LoadNominations();
+            await this.loadNominations();
         } catch (error) {
             LogError('[VotingElections] Overview load failed', undefined, error);
             this.LoadError = error instanceof Error ? error.message : 'The election could not be loaded.';
@@ -610,17 +610,17 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
      * Whether the signed-in user may read an entity. Anchors and nominations are closed to ordinary members (see the
      * permission model), so the overview skips them for members instead of failing as a whole.
      */
-    private CanRead(entityName: string): boolean {
+    private canRead(entityName: string): boolean {
         const user = this.ProviderToUse.CurrentUser;
         const entity = this.ProviderToUse.Entities.find((x) => x.Name === entityName);
         return !!user && !!entity && entity.GetUserPermisions(user).CanRead;
     }
 
     /** Nominations of the election's office contests. A failure shows in the panel and does not block the overview. */
-    private async LoadNominations(): Promise<void> {
+    private async loadNominations(): Promise<void> {
         this.NominationError = null;
         const officeIds = this.Contests.filter((c) => c.Kind === 'Office').map((c) => c.ID);
-        if (officeIds.length === 0 || !this.CanRead(NOMINATION_ENTITY)) {
+        if (officeIds.length === 0 || !this.canRead(NOMINATION_ENTITY)) {
             this.Nominations = [];
             return;
         }
@@ -684,7 +684,7 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
         this.ActionMessage = null;
         try {
             const id = this.Election.ID;
-            const result = await this.RunLifecycle(action, id);
+            const result = await this.runLifecycle(action, id);
             if (!result.Success) {
                 this.ActionError = result.Message ?? 'The action failed.';
                 return;
@@ -699,7 +699,7 @@ export class OverviewTabComponent extends BaseElectionAdminTab implements OnChan
         }
     }
 
-    private RunLifecycle(action: LifecycleAction, id: string): Promise<{ Success: boolean; Message?: string }> {
+    private runLifecycle(action: LifecycleAction, id: string): Promise<{ Success: boolean; Message?: string }> {
         switch (action) {
             case 'open':
                 return this.api.OpenElection({ ElectionID: id });

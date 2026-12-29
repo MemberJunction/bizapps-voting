@@ -155,7 +155,7 @@ export function ParseSnapshotPayload(json: string): SnapshotPayload | null {
 }
 
 /** Ranks options by votes (competition ranking: equal votes share a position). */
-function RankOptions(options: ReadonlyArray<{ OptionID: string; Votes: number }>): VotingTallyOptionResult[] {
+function rankOptions(options: ReadonlyArray<{ OptionID: string; Votes: number }>): VotingTallyOptionResult[] {
     const sorted = options.slice().sort((a, b) => b.Votes - a.Votes);
     let position = 0;
     let previous: number | null = null;
@@ -181,7 +181,7 @@ export function SnapshotToContestOutcomes(payload: SnapshotPayload): VotingConte
             Outcome: 'Running' as const,
             VotesCast: c.VotesCast,
             Abstentions: c.Abstentions,
-            Options: RankOptions(c.Options),
+            Options: rankOptions(c.Options),
             Notes: notes,
         };
     });
