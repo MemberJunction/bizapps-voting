@@ -1,5 +1,16 @@
 # @mj-biz-apps/voting-actions
 
+## 7.1.0
+
+### Minor Changes
+
+- bccd8bc: Add V202612281952**v6.0.x**Metadata_Sync metadata sync migration for next.
+
+### Patch Changes
+
+- Updated dependencies [6e5a76b]
+  - @mj-biz-apps/voting-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
