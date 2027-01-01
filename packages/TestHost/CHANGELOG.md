@@ -1,5 +1,14 @@
 # @mj-biz-apps/voting-test-host
 
+## 7.2.0
+
+### Patch Changes
+
+- Updated dependencies [e1f9fb5]
+  - @mj-biz-apps/voting-server@7.2.0
+  - @mj-biz-apps/voting-core-entities-server@7.2.0
+  - @mj-biz-apps/voting-entities@7.2.0
+
 ## 7.1.0
 
 ### Patch Changes

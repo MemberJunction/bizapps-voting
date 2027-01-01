@@ -1,5 +1,11 @@
 # @mj-biz-apps/voting-actions
 
+## 7.2.0
+
+### Patch Changes
+
+- @mj-biz-apps/voting-entities@7.2.0
+
 ## 7.1.0
 
 ### Minor Changes

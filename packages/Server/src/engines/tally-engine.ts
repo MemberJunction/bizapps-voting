@@ -38,6 +38,7 @@ import { SystemContext } from '../shared/system-user.js';
 import { type EngineResult, type VotingContext, Fail, IsFailure, Ok, PassFailure, RunViewOf } from '../shared/types.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
 import { AcquireTransactionLocks, ResultsLockResource } from '../shared/transaction-lock.js';
+import { VotingNotificationService } from '../shared/voting-notifications.js';
 import { ErrorText, BuildResultsContext, LoadElectionEntity, SaveOrThrow, RunTransactional } from './person-support.js';
 import {
     type ContestPlan,
@@ -226,6 +227,10 @@ export class TallyEngine extends BaseSingleton<TallyEngine> {
             AssuranceTier: election.AssuranceTier,
             TieBreakSeed: seed,
         });
+        if (firstTally) {
+            // Election is now Tallied: alert Election Inspectors & Voting Administrators that certification signature is needed.
+            await VotingNotificationService.Instance.NotifyCertifiersActionNeeded(election, ctx);
+        }
 
         return Ok({
             Status: election.Status,
