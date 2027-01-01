@@ -150,6 +150,8 @@ export function SanitizePublicBallotUrl(url: string | null | undefined): string 
             return null;
         }
         parsed.hash = '';
+        parsed.username = '';
+        parsed.password = '';
         for (const key of Array.from(parsed.searchParams.keys())) {
             if (!PUBLIC_BALLOT_QUERY_ALLOWLIST.has(key.toLowerCase())) {
                 parsed.searchParams.delete(key);
@@ -405,9 +407,13 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         const sys = safeSystemContext(ctx);
         const groups = chunk(unique, PEOPLE_RESOLVE_BATCH);
         await runWithConcurrency(groups, RESOLVE_CONCURRENCY, async (group) => {
-            const resolved = await ResolveUserIDsForPeople(group, sys.Provider, sys.ContextUser);
-            for (const [personID, userID] of resolved) {
-                result.set(personID.toLowerCase(), userID);
+            try {
+                const resolved = await ResolveUserIDsForPeople(group, sys.Provider, sys.ContextUser);
+                for (const [personID, userID] of resolved) {
+                    result.set(personID.toLowerCase(), userID);
+                }
+            } catch (e) {
+                LogError(`VotingNotificationService.ResolveUserIDsForPeopleBatched chunk failed (${e instanceof Error ? e.name : 'unknown'}).`);
             }
         });
         return result;
@@ -756,6 +762,11 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
             let skipped = 0;
             for (const row of res.Results ?? []) {
                 try {
+                    const fields = (row as { EntityInfo?: { Fields?: Array<{ Name: string }> } }).EntityInfo?.Fields;
+                    if (Array.isArray(fields) && !fields.some((f) => f.Name === 'ActionCompletedAt')) {
+                        skipped++;
+                        continue;
+                    }
                     row.Set('ActionCompletedAt', now);
                     if (await row.Save()) {
                         stamped++;

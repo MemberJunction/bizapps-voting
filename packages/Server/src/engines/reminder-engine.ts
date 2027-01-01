@@ -14,6 +14,7 @@
  *   emailed (CredentialEngine owns credential minting).
  */
 
+import { LogError } from '@memberjunction/core';
 import { BaseSingleton } from '@memberjunction/global';
 import { CommunicationEngine } from '@memberjunction/communication-engine';
 import { Message } from '@memberjunction/communication-types';
@@ -138,10 +139,16 @@ export class ReminderEngine extends BaseSingleton<ReminderEngine> {
             return Ok({ Sent: 0, Skipped: 0, InAppSent: 0, ExternalEmailSent: 0 });
         }
 
-        const userIdByPersonId = await VotingNotificationService.Instance.ResolveUserIDsForPeopleBatched(
-            nonVoters.map((v) => v.PersonID),
-            ctx
-        );
+        let userIdByPersonId = new Map<string, string>();
+        try {
+            userIdByPersonId = await VotingNotificationService.Instance.ResolveUserIDsForPeopleBatched(
+                nonVoters.map((v) => v.PersonID),
+                ctx
+            );
+        } catch (e) {
+            LogError(`ReminderEngine: user resolution failed (${e instanceof Error ? e.name : 'unknown'}); falling back to external email delivery.`);
+            userIdByPersonId = new Map<string, string>();
+        }
         const { InternalVoters, ExternalVoters } = PartitionNonVotersByAccount(nonVoters, userIdByPersonId);
 
         if (ExternalVoters.length > 0 && InternalVoters.length === 0 && (!providerName || !from)) {

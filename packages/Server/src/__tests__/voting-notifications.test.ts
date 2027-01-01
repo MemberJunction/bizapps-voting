@@ -160,6 +160,9 @@ describe('Voting Unified Inbox — pure helpers & security invariants', () => {
             )
         ).toBe('https://vote.example.org/vote/icf-2026?lang=en');
         expect(SanitizePublicBallotUrl('/vote/icf-2026?locale=fr&access_token=LEAK#t=SECRET')).toBe('/vote/icf-2026?locale=fr');
+        expect(SanitizePublicBallotUrl('https://user:pass@vote.example.org/vote/icf-2026#t=SECRET')).toBe(
+            'https://vote.example.org/vote/icf-2026'
+        );
         expect(SanitizePublicBallotUrl('//evil.example.org/vote/icf')).toBeNull();
         expect(SanitizePublicBallotUrl('javascript:alert(1)')).toBeNull();
         expect(SanitizePublicBallotUrl('')).toBeNull();
@@ -421,6 +424,32 @@ describe('ReminderEngine.SendReminders — internal MJ voter vs external voter r
         expect(mocks.RunView.mock.calls[0][0].ExtraFilter).toContain(`UserID = '${INTERNAL_VOTER_USER_ID}'`);
         expect(stampedRow.Set).toHaveBeenCalledWith('ActionCompletedAt', expect.any(Date));
         expect(stampedRow.Save).toHaveBeenCalledTimes(1);
+        assertZeroBallotBoxQueries();
+    });
+
+    it('falls back to CommunicationEngine email for all non-voters if ResolveUserIDsForPeople throws (never aborts reminders or audit)', async () => {
+        mocks.LoadElectionEntity.mockResolvedValue({ ID: ELECTION_ID, Name: 'Resilient Election', Status: 'Open', ClosesAt: null });
+        mocks.ResolveUserIDsForPeople.mockRejectedValueOnce(new Error('People schema drift'));
+        mocks.RunViews
+            .mockResolvedValueOnce([
+                { Success: true, Results: [{ ID: 'V-1', PersonID: EXTERNAL_VOTER_PERSON_ID }] },
+                { Success: true, Results: [] },
+            ])
+            .mockResolvedValueOnce([
+                { Success: true, Results: [{ ID: EXTERNAL_VOTER_PERSON_ID, Email: 'voter@example.org', DisplayName: 'Voter' }] },
+            ]);
+
+        const res = await ReminderEngine.Instance.SendReminders(ELECTION_ID, makeCtx(), {
+            ProviderName: 'SendGrid',
+            From: 'vote@example.org',
+        });
+        expect(res).toEqual({
+            Success: true,
+            Value: { Sent: 1, Skipped: 0, InAppSent: 0, ExternalEmailSent: 1 },
+        });
+        expect(mocks.SendNotification).not.toHaveBeenCalled();
+        expect(mocks.SendSingleMessage).toHaveBeenCalledTimes(1);
+        expect(mocks.AuditRecord).toHaveBeenCalledTimes(1);
         assertZeroBallotBoxQueries();
     });
 
