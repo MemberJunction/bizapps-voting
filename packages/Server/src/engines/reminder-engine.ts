@@ -151,29 +151,43 @@ export class ReminderEngine extends BaseSingleton<ReminderEngine> {
         let inAppSent = 0;
         let externalEmailSent = 0;
         let skipped = 0;
+        const emailTargets: VoterRef[] = [...ExternalVoters];
 
         // 1. Internal MJ voters -> Unified Inbox via NotificationEngine (no duplicate CommunicationEngine mail).
+        //    If NotificationEngine fails for a recipient (e.g., pre-Edge-10 host or unsynced notification type),
+        //    fall back to CommunicationEngine when a mail provider is configured so reminders are never silently lost.
         if (InternalVoters.length > 0) {
             const notifResult = await VotingNotificationService.Instance.SendBallotOpenOrReminderToUsers(
                 election,
                 InternalVoters.map((v) => v.UserID),
                 ctx,
-                { isReminder: true, ballotUrl: options.BallotUrl }
+                {
+                    isReminder: true,
+                    ballotUrl: options.BallotUrl,
+                    notifiedVoters: InternalVoters.map((v) => ({ EligibleVoterID: v.Voter.ID, UserID: v.UserID })),
+                }
             );
             inAppSent = notifResult.Sent;
-            skipped += notifResult.Skipped;
+            if (notifResult.FailedUserIDs.length > 0 && providerName && from) {
+                const failedSet = new Set(notifResult.FailedUserIDs.map((id) => id.toLowerCase()));
+                const failedInternal = InternalVoters.filter((v) => failedSet.has(v.UserID.toLowerCase())).map((v) => v.Voter);
+                emailTargets.push(...failedInternal);
+                skipped += Math.max(0, notifResult.Skipped - failedInternal.length);
+            } else {
+                skipped += notifResult.Skipped;
+            }
         }
 
-        // 2. External non-MJ voters -> remain on CommunicationEngine email delivery.
-        if (ExternalVoters.length > 0) {
+        // 2. External non-MJ voters (plus any failed internal fallbacks) -> CommunicationEngine email delivery.
+        if (emailTargets.length > 0) {
             if (!providerName || !from) {
-                skipped += ExternalVoters.length;
+                skipped += emailTargets.length;
             } else {
-                const contacts = await this.loadContacts(ExternalVoters.map((v) => v.PersonID), ctx);
+                const contacts = await this.loadContacts(emailTargets.map((v) => v.PersonID), ctx);
                 const content = BuildReminderText(election.Name, election.ClosesAt ? new Date(election.ClosesAt) : null, options.BallotUrl);
                 const comms = CommunicationEngine.Instance;
                 await comms.Config(false, ctx.ContextUser, ctx.Provider);
-                for (const voter of ExternalVoters) {
+                for (const voter of emailTargets) {
                     const contact = contacts.get(voter.PersonID.toLowerCase());
                     if (!contact?.Email) {
                         skipped++;

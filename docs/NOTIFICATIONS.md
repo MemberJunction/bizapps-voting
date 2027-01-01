@@ -2,7 +2,7 @@
 
 BizApps Voting integrates with MemberJunction's Unified Inbox (`@memberjunction/notifications` / `NotificationEngine`) for internal MemberJunction users while strictly preserving **secret-by-construction ballot anonymity** and keeping external non-MJ voters on `CommunicationEngine` magic-link delivery.
 
-All in-app and multi-channel user notifications route exclusively through `NotificationEngine.Instance.SendNotification(...)` inside [`VotingNotificationService`](../packages/Server/src/shared/voting-notifications.ts). Production code **never** writes directly to `MJ: User Notifications` via `GetEntityObject('MJ: User Notifications')` or `NewEntity('MJ: User Notifications')`.
+All in-app and multi-channel user notification creation routes exclusively through `NotificationEngine.Instance.SendNotification(...)` inside [`VotingNotificationService`](../packages/Server/src/shared/voting-notifications.ts). Production code never creates `MJ: User Notifications` records directly; `ActionCompletedAt` auto-completion stamps existing open notification rows via `RunView` (`ResultType: 'entity_object'`) + `row.Set('ActionCompletedAt', now)` + `row.Save()` per the Edge 10 Wave 4B standard.
 
 ---
 
@@ -26,8 +26,8 @@ Eligible voters are resolved from `MJ_BizApps_Common: People` to `MJ: Users` via
 
 - **Internal MJ Voters (linked `MJ: Users` account):**
   - Receive `Voting: Ballot Open / Reminder` exclusively through `NotificationEngine.Instance.SendNotification` when the election opens or when `ReminderEngine.SendReminders` runs.
-  - Do **not** also receive `CommunicationEngine` reminder emails in `ReminderEngine`, preventing duplicate email delivery and respecting user notification preferences.
-  - `resourceConfiguration` carries **public election metadata only** (`electionId`, `electionName`, `closesAt`, sanitized public `ballotUrl`, `isReminder`) — never secret voter credentials, magic-link URL fragments (`#t=...`), sensitive query parameters, or ballot IDs.
+  - Do **not** also receive `CommunicationEngine` reminder emails in `ReminderEngine` when `NotificationEngine` succeeds, preventing duplicate email delivery and respecting user notification preferences. If `NotificationEngine` fails (e.g., pre-Edge-10 host or unsynced notification type metadata) and an email provider is configured, failed internal recipients fall back cleanly to `CommunicationEngine` so reminders are never silently lost.
+  - `resourceConfiguration` carries **public election metadata only** (`electionId`, `electionName`, `closesAt`, sanitized public `ballotUrl`, `isReminder`) — never secret voter credentials, magic-link URL fragments (`#t=...`), sensitive query parameters, or ballot IDs. `SanitizePublicBallotUrl` enforces a strict query-parameter allowlist (`lang`, `locale`, `theme`).
 - **External Non-MJ Voters (no linked `MJ: Users` account):**
   - Remain exclusively on `CommunicationEngine` magic-link delivery (`EmailedLinkCredentialMethod` for initial ballot links and `ReminderEngine` for non-voter email reminders).
   - Never trigger `NotificationEngine` calls or `MJ: User Notifications` lookups.
@@ -44,7 +44,8 @@ BizApps Voting enforces a strict structural boundary between the **poll book** (
    - The hook receives only `(electionID, personID)` from the newly recorded `Participation` row, resolves the voter's linked `UserID`, and stamps `ActionCompletedAt` scoped strictly to `(UserID, ResourceRecordID = ElectionID, NotificationTypeID = '6E7AE72F-C519-4F2E-BB67-A1C37C345E3B')`.
    - Because `CastBallot` carries no timestamp columns (`TrackRecordChanges = false`) and random `NEWID()` keys, stamping `ActionCompletedAt` alongside `Participation.CastAt` leaks zero additional correlation.
 3. **Zero Token / Key Secret Leakage:**
-   - `SanitizePublicBallotUrl` strips all `#fragment` values (where emailed magic-link tokens live) and sensitive query parameters (`token`, `t`, `secret`, `pin`, `code`, `credential`, `auth`, `key`, `sig`, `signature`) before storing `ballotUrl` in `resourceConfiguration`.
+   - `SanitizePublicBallotUrl` strips all `#fragment` values (where emailed magic-link tokens live) and enforces a strict query-parameter allowlist (`lang`, `locale`, `theme`), stripping any unknown or sensitive parameter (`token`, `access_token`, `id_token`, `otp`, `nonce`, `jwt`, `pin`, etc.) on both absolute and relative URLs before storing `ballotUrl` in `resourceConfiguration`.
+   - Post-dispatch race reconciliation: after `NotifyElectionOpened` or `ReminderEngine.SendReminders` finishes dispatching to internal MJ voters, `VotingNotificationService` re-reads `Participations` for the notified voter IDs (`BypassCache: true`) and immediately stamps `ActionCompletedAt` for any voter who cast while dispatch was in flight.
    - Trustee notifications carry only `{ electionId, electionName, actionKind, threshold }` — never Shamir share material, RSA private keys, or commitments.
 
 ---
@@ -55,7 +56,7 @@ Every notification type with `DefaultNeedsAction: true` has a server-side comple
 
 | Notification Type | Completion Trigger | Scope Filter | Source |
 |---|---|---|---|
-| `Voting: Ballot Open / Reminder` | First `Participation` row committed in `CastEngine.Cast` (and `CastForVoter`) | `UserID` + `LOWER(ResourceRecordID) = election.ID` + `NotificationTypeID` + `ActionCompletedAt IS NULL` | [`cast-engine.ts`](../packages/Server/src/engines/cast-engine.ts), [`voting-notifications.ts`](../packages/Server/src/shared/voting-notifications.ts) |
+| `Voting: Ballot Open / Reminder` | First `Participation` row committed in `CastEngine.Cast` (and `CastForVoter`), plus post-dispatch poll-book reconciliation for in-flight casts | `UserID` + `ResourceRecordID = election.ID` + `NotificationTypeID` + `ActionCompletedAt IS NULL` | [`cast-engine.ts`](../packages/Server/src/engines/cast-engine.ts), [`voting-notifications.ts`](../packages/Server/src/shared/voting-notifications.ts) |
 | `Voting: Trustee / Certification Action Needed` (Trustee) | Verified share accepted in `TrusteeEngine.SubmitKeyShare` | Submitting trustee's `UserID` + `ElectionID` + `NotificationTypeID`; once `KeyReady === true` (threshold reached), stamps **all** open trustee action rows for that `ElectionID` | [`trustee-engine.ts`](../packages/Server/src/engines/trustee-engine.ts), [`voting-notifications.ts`](../packages/Server/src/shared/voting-notifications.ts) |
 | `Voting: Trustee / Certification Action Needed` (Certifier) | Certifier signature saved in `CertificationEngine.Certify` | Signing user's `UserID` + `ElectionID` + `NotificationTypeID` on partial sign-off; stamps **all** open certification action rows for that `ElectionID` once `Status === 'Certified'` | [`certification-engine.ts`](../packages/Server/src/engines/certification-engine.ts), [`voting-notifications.ts`](../packages/Server/src/shared/voting-notifications.ts) |
 
@@ -64,7 +65,7 @@ Every notification type with `DefaultNeedsAction: true` has a server-side comple
 ## Deduplication & Privacy Boundaries
 
 - **Recipient deduplication:** `DedupeRecipientUserIDs` deduplicates all recipient lists case-insensitively and excludes the MJ System user so an administrator who also voted or holds both `Voting Administrator` and `Election Inspector` roles receives only a single notification per event.
-- **Results audience & k-anonymity enforcement:** `ShouldNotifyVotersOfCertifiedResults` suppresses voter-facing `Voting: Election Results Certified` alerts when `ResultsTiming === 'AdministratorsOnly'`, `ResultsAudience === 'Administrators'`, or `participationCount < ResultsMinCast`, notifying only election administrators and inspectors.
+- **Results audience & k-anonymity enforcement (fail-closed):** `ShouldNotifyVotersOfCertifiedResults` enforces strict allowlists of voter-visible `ResultsTiming` (`AfterClose`, `AfterVoting`, `Live`) and `ResultsAudience` (`Voters`, `Eligible`, `HostMembers`, `Public`) plus `participationCount >= ResultsMinCast`, notifying only active election administrators and inspectors whenever policy denies or is unrecognized.
 - **Fail-safe delivery:** Notification dispatch and `ActionCompletedAt` stamping always run post-commit under `try/catch` so notification errors never roll back or block election opens, ballot casts, trustee key submissions, tallies, or certifications.
 
 ---

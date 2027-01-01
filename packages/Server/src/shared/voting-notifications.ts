@@ -1,21 +1,28 @@
 /**
  * Unified Inbox notification service for BizApps Voting (Wave 4B / Edge 10).
  *
- * All in-app / multi-channel notifications route strictly through `NotificationEngine.Instance.SendNotification`
- * (never direct entity creation against `MJ: User Notifications`).
+ * All in-app / multi-channel notification creation routes strictly through
+ * `NotificationEngine.Instance.SendNotification` (never direct entity creation against
+ * `MJ: User Notifications`). `ActionCompletedAt` completion stamps open rows via
+ * `RunView` (`ResultType: 'entity_object'`) + `row.Set('ActionCompletedAt', now)` + `row.Save()`.
  *
  * SECURITY & BALLOT ANONYMITY INVARIANTS:
- * 1. Zero ballot-box linkage: This module NEVER reads, links, stores, or references `Cast Ballots`,
- *    `Ballot Selections`, `Ballot Attributions`, `Contest Running Tallies`, or `Voter Credentials`.
+ * 1. Zero ballot-box linkage: This module never queries, links, stores, or references ballot-box
+ *    or credential tables (`Cast Ballots`, `Ballot Selections`, `Ballot Attributions`,
+ *    `Contest Running Tallies`, `Voter Credentials`).
  * 2. Poll-book-only completion: `Voting: Ballot Open / Reminder` notifications auto-complete
  *    (`ActionCompletedAt`) ONLY when a `Participation` row is recorded, scoped strictly to
  *    `(UserID, ElectionID as ResourceRecordID, NotificationTypeID)`.
- * 3. Zero secret/token leakage: `resourceConfiguration` carries public election metadata ONLY —
- *    never voter credentials, magic-link fragments/tokens, ballot IDs, receipt codes, Shamir shares,
- *    or vote choices. Any public `BallotUrl` is stripped of fragments and sensitive query parameters.
- * 4. Internal vs. external voter split: Only voters with a linked `MJ: Users` account (resolved via
+ * 3. Race reconciliation: After batch dispatch of `Voting: Ballot Open / Reminder` (open or
+ *    reminder), the service re-reads `Participations` for the notified voter IDs and stamps
+ *    `ActionCompletedAt` for any voter who cast while dispatch was in flight.
+ * 4. Zero secret/token leakage: `resourceConfiguration` carries public election metadata ONLY —
+ *    never voter credentials, magic-link URL fragments/tokens, ballot IDs, receipt codes, Shamir
+ *    shares, or vote choices. `SanitizePublicBallotUrl` uses a strict query-param allowlist and
+ *    always strips URL fragments.
+ * 5. Internal vs. external voter split: Only voters with a linked `MJ: Users` account (resolved via
  *    Common's `ResolveUserIDsForPeople`) receive Unified Inbox notifications; external non-MJ voters
- *    remain exclusively on `CommunicationEngine` magic-link email delivery.
+ *    remain exclusively on `CommunicationEngine` magic-link delivery.
  */
 
 import { type BaseEntity, LogError } from '@memberjunction/core';
@@ -40,10 +47,13 @@ const ELECTION_INSPECTOR_ROLE_ID = 'F64DACF3-0A57-4B79-83D4-FBB9DCF9C7D4';
 const ELIGIBLE_VOTERS_ENTITY = 'MJ_BizApps_Voting: Eligible Voters';
 const PARTICIPATIONS_ENTITY = 'MJ_BizApps_Voting: Participations';
 const USER_ROLES_ENTITY = 'MJ: User Roles';
+const USERS_ENTITY = 'MJ: Users';
 const USER_NOTIFICATIONS_ENTITY = 'MJ: User Notifications';
 
 const PEOPLE_RESOLVE_BATCH = 100;
 const IN_BATCH = 200;
+const RESOLVE_CONCURRENCY = 4;
+const DISPATCH_CONCURRENCY = 10;
 
 /** 24-hour window before election close that escalates ballot reminder priority to `High`. */
 export const HIGH_PRIORITY_CLOSE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -78,7 +88,6 @@ export interface VotingSendNotificationParams extends SendNotificationParams {
     needsAction?: boolean;
     resourceEntityName?: string;
     sourceApplicationId?: string;
-    allowFallbackEmail?: boolean;
 }
 
 /** Election metadata subset needed to construct safe notifications (no ballot/voter secrets). */
@@ -94,6 +103,8 @@ export interface ElectionNotificationSummary {
 export interface NotificationDispatchSummary {
     Sent: number;
     Skipped: number;
+    /** User IDs whose `NotificationEngine.SendNotification` failed (eligible for fallback where applicable). */
+    FailedUserIDs: string[];
 }
 
 export interface ActionCompletionSummary {
@@ -101,7 +112,12 @@ export interface ActionCompletionSummary {
     Skipped: number;
 }
 
-const SENSITIVE_QUERY_PARAM_RE = /^(t|token|secret|pin|code|credential|auth|key|sig|signature)$/i;
+/** Strict allowlist of non-sensitive public query parameters permitted on `ballotUrl`. */
+const PUBLIC_BALLOT_QUERY_ALLOWLIST: ReadonlySet<string> = new Set(['lang', 'locale', 'theme']);
+
+/** Strict fail-closed allowlists for voter-visible certified results. */
+const VOTER_VISIBLE_RESULTS_TIMINGS: ReadonlySet<string> = new Set(['AfterClose', 'AfterVoting', 'Live']);
+const VOTER_VISIBLE_RESULTS_AUDIENCES: ReadonlySet<string> = new Set(['Voters', 'Eligible', 'HostMembers', 'Public']);
 
 /**
  * Returns `true` when `closesAt` is in the future and within 24 hours of `now`.
@@ -121,8 +137,9 @@ export function BallotReminderPriority(closesAt: Date | string | null | undefine
 }
 
 /**
- * Strips URL fragments (`#t=<token>`) and sensitive query parameters so a personal voting token
- * can NEVER leak into an in-app notification record. Rejects non-HTTP(S) schemes (e.g. `javascript:`).
+ * Allowlist-only URL sanitizer for public ballot links stored in notification `resourceConfiguration`.
+ * Always strips `#fragment` (where magic-link tokens live), strips every query parameter not in
+ * `PUBLIC_BALLOT_QUERY_ALLOWLIST` (`lang`, `locale`, `theme`), and rejects non-HTTP(S) schemes.
  */
 export function SanitizePublicBallotUrl(url: string | null | undefined): string | null {
     const trimmed = url?.trim();
@@ -134,15 +151,27 @@ export function SanitizePublicBallotUrl(url: string | null | undefined): string 
         }
         parsed.hash = '';
         for (const key of Array.from(parsed.searchParams.keys())) {
-            if (SENSITIVE_QUERY_PARAM_RE.test(key)) {
+            if (!PUBLIC_BALLOT_QUERY_ALLOWLIST.has(key.toLowerCase())) {
                 parsed.searchParams.delete(key);
             }
         }
         return parsed.toString();
     } catch {
-        const withoutHash = trimmed.split('#')[0];
-        const withoutQuery = withoutHash.split('?')[0];
-        return withoutQuery.startsWith('/') ? withoutQuery : null;
+        if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+            return null;
+        }
+        try {
+            const parsed = new URL(trimmed, 'https://ballot.invalid');
+            parsed.hash = '';
+            for (const key of Array.from(parsed.searchParams.keys())) {
+                if (!PUBLIC_BALLOT_QUERY_ALLOWLIST.has(key.toLowerCase())) {
+                    parsed.searchParams.delete(key);
+                }
+            }
+            return `${parsed.pathname}${parsed.search}`;
+        } catch {
+            return null;
+        }
     }
 }
 
@@ -165,11 +194,12 @@ export function DedupeRecipientUserIDs(userIDs: readonly (string | null | undefi
 
 /**
  * Whether participating voters (in addition to election administrators/inspectors) should receive
- * `Voting: Election Results Certified`. Respects `ResultsTiming`, `ResultsAudience`, and `ResultsMinCast`.
+ * `Voting: Election Results Certified`. Fails closed against strict allowlists of voter-visible
+ * `ResultsTiming` and `ResultsAudience` values, and enforces `ResultsMinCast`.
  */
 export function ShouldNotifyVotersOfCertifiedResults(election: ElectionNotificationSummary, participationCount: number): boolean {
-    if (election.ResultsTiming === 'AdministratorsOnly') return false;
-    if (election.ResultsAudience === 'Administrators') return false;
+    if (!election.ResultsTiming || !VOTER_VISIBLE_RESULTS_TIMINGS.has(election.ResultsTiming)) return false;
+    if (!election.ResultsAudience || !VOTER_VISIBLE_RESULTS_AUDIENCES.has(election.ResultsAudience)) return false;
     const minCast = typeof election.ResultsMinCast === 'number' ? election.ResultsMinCast : 0;
     if (minCast > 0 && participationCount < minCast) return false;
     return true;
@@ -339,6 +369,20 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
     return out;
 }
 
+/** Runs async work across `items` with bounded concurrency (avoids both sequential waterfalls and unbounded spikes). */
+async function runWithConcurrency<T>(items: readonly T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+    if (items.length === 0) return;
+    const width = Math.max(1, Math.min(limit, items.length));
+    let cursor = 0;
+    const runners = Array.from({ length: width }, async () => {
+        while (cursor < items.length) {
+            const next = cursor++;
+            await worker(items[next]);
+        }
+    });
+    await Promise.all(runners);
+}
+
 export class VotingNotificationService extends BaseSingleton<VotingNotificationService> {
     protected constructor() {
         super();
@@ -349,7 +393,7 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
     }
 
     /**
-     * Resolves `MJ_BizApps_Common: People` IDs to linked `MJ: Users` IDs in batches,
+     * Resolves `MJ_BizApps_Common: People` IDs to linked `MJ: Users` IDs in bounded concurrent batches,
      * honoring both modern `User.LinkedEntityID`/`LinkedEntityRecordID` (including People IS-A subtypes)
      * and deprecated `People.LinkedUserID`.
      */
@@ -359,32 +403,48 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         if (unique.length === 0) return result;
 
         const sys = safeSystemContext(ctx);
-        for (const group of chunk(unique, PEOPLE_RESOLVE_BATCH)) {
+        const groups = chunk(unique, PEOPLE_RESOLVE_BATCH);
+        await runWithConcurrency(groups, RESOLVE_CONCURRENCY, async (group) => {
             const resolved = await ResolveUserIDsForPeople(group, sys.Provider, sys.ContextUser);
             for (const [personID, userID] of resolved) {
                 result.set(personID.toLowerCase(), userID);
             }
-        }
+        });
         return result;
     }
 
-    /** Sends `Voting: Ballot Open / Reminder` via `NotificationEngine` to the given internal MJ user IDs. */
+    /**
+     * Sends `Voting: Ballot Open / Reminder` via `NotificationEngine` to the given internal MJ user IDs.
+     * When `notifiedVoters` is supplied, reconciles post-dispatch against `Participations` so any voter who
+     * cast while dispatch was in flight immediately gets their newly created notification stamped complete.
+     */
     public async SendBallotOpenOrReminderToUsers(
         election: ElectionNotificationSummary,
         userIDs: readonly string[],
         ctx: VotingContext,
-        options: { isReminder?: boolean; ballotUrl?: string; now?: Date } = {}
+        options: {
+            isReminder?: boolean;
+            ballotUrl?: string;
+            now?: Date;
+            notifiedVoters?: ReadonlyArray<{ EligibleVoterID: string; UserID: string }>;
+        } = {}
     ): Promise<NotificationDispatchSummary> {
         const recipients = DedupeRecipientUserIDs(userIDs, getSystemUserIDOrNull());
-        if (recipients.length === 0) return { Sent: 0, Skipped: 0 };
+        if (recipients.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
 
         const payload = BuildBallotNotificationPayload(election, options);
-        return this.dispatchToUsers(recipients, payload, ctx);
+        const dispatch = await this.dispatchToUsers(recipients, payload, ctx);
+
+        if (dispatch.Sent > 0 && options.notifiedVoters && options.notifiedVoters.length > 0) {
+            await this.reconcileInFlightParticipations(election.ID, options.notifiedVoters, dispatch.FailedUserIDs, ctx);
+        }
+        return dispatch;
     }
 
     /**
      * Called after an election transitions to `Open`: notifies all eligible internal MJ voters who have not yet
-     * participated via `NotificationEngine` (`Voting: Ballot Open / Reminder`). External non-MJ voters are untouched.
+     * participated via `NotificationEngine` (`Voting: Ballot Open / Reminder`), then reconciles any voters who
+     * cast during dispatch. External non-MJ voters are untouched.
      */
     public async NotifyElectionOpened(election: ElectionNotificationSummary, ctx: VotingContext): Promise<NotificationDispatchSummary> {
         try {
@@ -408,22 +468,35 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
                 sys.ContextUser
             );
             if (!rollRes?.Success || !partRes?.Success) {
-                return { Sent: 0, Skipped: 0 };
+                return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             }
             const votedSet = new Set(
                 (partRes.Results as Array<{ EligibleVoterID: string }>).map((p) => p.EligibleVoterID.toLowerCase())
             );
-            const nonVoterPersonIDs = (rollRes.Results as Array<{ ID: string; PersonID: string }>)
-                .filter((v) => !votedSet.has(v.ID.toLowerCase()))
-                .map((v) => v.PersonID);
-            if (nonVoterPersonIDs.length === 0) {
-                return { Sent: 0, Skipped: 0 };
+            const nonVoters = (rollRes.Results as Array<{ ID: string; PersonID: string }>).filter(
+                (v) => !votedSet.has(v.ID.toLowerCase())
+            );
+            if (nonVoters.length === 0) {
+                return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             }
-            const userIdMap = await this.ResolveUserIDsForPeopleBatched(nonVoterPersonIDs, sys);
-            return await this.SendBallotOpenOrReminderToUsers(election, Array.from(userIdMap.values()), sys, { isReminder: false });
+            const userIdMap = await this.ResolveUserIDsForPeopleBatched(
+                nonVoters.map((v) => v.PersonID),
+                sys
+            );
+            const notifiedVoters: Array<{ EligibleVoterID: string; UserID: string }> = [];
+            for (const v of nonVoters) {
+                const userId = userIdMap.get(v.PersonID.toLowerCase());
+                if (userId) notifiedVoters.push({ EligibleVoterID: v.ID, UserID: userId });
+            }
+            return await this.SendBallotOpenOrReminderToUsers(
+                election,
+                notifiedVoters.map((v) => v.UserID),
+                sys,
+                { isReminder: false, notifiedVoters }
+            );
         } catch (e) {
             LogError(`VotingNotificationService.NotifyElectionOpened failed (${e instanceof Error ? e.name : 'unknown'}).`);
-            return { Sent: 0, Skipped: 0 };
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
         }
     }
 
@@ -433,7 +506,7 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
      * strictly when a `Participation` row is recorded — scoped ONLY to `(UserID, ElectionID as ResourceRecordID)`.
      *
      * Accepts ONLY `electionID` and `personID` (poll-book identity); never receives, reads, links, or
-     * references `CastBallot`, `BallotID`, encrypted ciphertext, receipt codes, or vote choices.
+     * references ballot-box records, receipt codes, ciphertext, or vote choices.
      */
     public async CompleteBallotNotificationOnParticipation(
         electionID: string,
@@ -472,22 +545,22 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         details: { threshold?: number; trusteeCount?: number; resubmission?: boolean } = {}
     ): Promise<NotificationDispatchSummary> {
         try {
-            if (trusteePersonIDs.length === 0) return { Sent: 0, Skipped: 0 };
+            if (trusteePersonIDs.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             const sys = safeSystemContext(ctx);
             const userIdMap = await this.ResolveUserIDsForPeopleBatched(trusteePersonIDs, sys);
             const recipients = DedupeRecipientUserIDs(Array.from(userIdMap.values()), getSystemUserIDOrNull());
-            if (recipients.length === 0) return { Sent: 0, Skipped: 0 };
+            if (recipients.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             const payload = BuildTrusteeOrCertificationNotificationPayload(election, actionKind, details);
             return await this.dispatchToUsers(recipients, payload, sys);
         } catch (e) {
             LogError(`VotingNotificationService.NotifyTrusteesActionNeeded failed (${e instanceof Error ? e.name : 'unknown'}).`);
-            return { Sent: 0, Skipped: 0 };
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
         }
     }
 
     /**
      * Stamps `ActionCompletedAt` when a trustee submits a valid key share.
-     * When `keyReady` is true (threshold reached), also resolves all remaining open trustee action items
+     * When `keyReady` is true (threshold reached), resolves all remaining open trustee action items
      * for this election since no additional shares are required.
      */
     public async CompleteTrusteeActionNotification(
@@ -507,14 +580,7 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
                     sys
                 );
             }
-            const systemID = getSystemUserIDOrNull()?.toLowerCase() ?? null;
-            let userID = trustee.UserID?.trim() || null;
-            if (userID && systemID && userID.toLowerCase() === systemID) {
-                userID = null;
-            }
-            if (!userID && trustee.PersonID && IsValidUUID(trustee.PersonID)) {
-                userID = await ResolveUserIDForPerson(trustee.PersonID, sys.Provider, sys.ContextUser);
-            }
+            const userID = await this.resolveHumanActorUserID(trustee, sys);
             if (!userID) return { Stamped: 0, Skipped: 0 };
             return await this.StampNotificationsActionCompleted(
                 {
@@ -530,18 +596,18 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         }
     }
 
-    /** Notifies `Election Inspector` and `Voting Administrator` role members that certification signature is needed. */
+    /** Notifies active `Election Inspector` and `Voting Administrator` role members that certification signature is needed. */
     public async NotifyCertifiersActionNeeded(election: ElectionNotificationSummary, ctx: VotingContext): Promise<NotificationDispatchSummary> {
         try {
             const sys = safeSystemContext(ctx);
-            const roleUsers = await this.loadUserIDsByRoleIDs([ELECTION_INSPECTOR_ROLE_ID, VOTING_ADMINISTRATOR_ROLE_ID], sys);
+            const roleUsers = await this.loadActiveUserIDsByRoleIDs([ELECTION_INSPECTOR_ROLE_ID, VOTING_ADMINISTRATOR_ROLE_ID], sys);
             const recipients = DedupeRecipientUserIDs(roleUsers, getSystemUserIDOrNull());
-            if (recipients.length === 0) return { Sent: 0, Skipped: 0 };
+            if (recipients.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             const payload = BuildTrusteeOrCertificationNotificationPayload(election, 'CertificationSignature');
             return await this.dispatchToUsers(recipients, payload, sys);
         } catch (e) {
             LogError(`VotingNotificationService.NotifyCertifiersActionNeeded failed (${e instanceof Error ? e.name : 'unknown'}).`);
-            return { Sent: 0, Skipped: 0 };
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
         }
     }
 
@@ -552,7 +618,7 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
      */
     public async CompleteCertificationActionNotification(
         electionID: string,
-        signerUserID: string | null | undefined,
+        signer: { UserID?: string | null; PersonID?: string | null } | string | null | undefined,
         ctx: VotingContext,
         fullyCertified: boolean
     ): Promise<ActionCompletionSummary> {
@@ -567,13 +633,14 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
                     sys
                 );
             }
-            const trimmed = signerUserID?.trim();
-            if (!trimmed) return { Stamped: 0, Skipped: 0 };
+            const ref = typeof signer === 'string' ? { UserID: signer } : (signer ?? {});
+            const userID = await this.resolveHumanActorUserID(ref, sys);
+            if (!userID) return { Stamped: 0, Skipped: 0 };
             return await this.StampNotificationsActionCompleted(
                 {
                     ElectionID: electionID,
                     NotificationTypeID: VOTING_NOTIFICATION_TYPES.TRUSTEE_CERTIFICATION_ACTION.ID,
-                    UserID: trimmed,
+                    UserID: userID,
                 },
                 sys
             );
@@ -584,9 +651,9 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
     }
 
     /**
-     * Notifies election administrators/inspectors and (when election audience/timing policy permits)
+     * Notifies active election administrators/inspectors and (when election audience/timing policy permits)
      * participating MJ voters via `NotificationEngine` (`Voting: Election Results Certified`).
-     * Reads `Participations` + `Eligible Voters` only — NEVER reads `CastBallot` or `BallotAttribution`.
+     * Reads `Participations` + `Eligible Voters` only — never reads ballot-box or attribution tables.
      */
     public async NotifyElectionResultsCertified(
         election: ElectionNotificationSummary,
@@ -616,14 +683,15 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
                 sys.ContextUser
             );
 
-            const adminUserIDs = rolesRes?.Success
+            const rawAdminUserIDs = rolesRes?.Success
                 ? ((rolesRes.Results ?? []) as Array<{ UserID: string }>).map((r) => r.UserID).filter((id): id is string => !!id)
                 : [];
+            const activeAdminUserIDs = await this.filterActiveUserIDs(rawAdminUserIDs, sys);
             const participatingVoterIDs = partRes?.Success
                 ? [...new Set(((partRes.Results ?? []) as Array<{ EligibleVoterID: string }>).map((p) => p.EligibleVoterID))]
                 : [];
 
-            const recipientUserIDs: string[] = [...adminUserIDs];
+            const recipientUserIDs: string[] = [...activeAdminUserIDs];
             if (ShouldNotifyVotersOfCertifiedResults(election, participatingVoterIDs.length) && participatingVoterIDs.length > 0) {
                 const participatingPersonIDs = await this.loadPersonIDsForEligibleVoters(election.ID, participatingVoterIDs, sys);
                 if (participatingPersonIDs.length > 0) {
@@ -633,19 +701,20 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
             }
 
             const recipients = DedupeRecipientUserIDs(recipientUserIDs, getSystemUserIDOrNull());
-            if (recipients.length === 0) return { Sent: 0, Skipped: 0 };
+            if (recipients.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
 
             const payload = BuildResultsCertifiedNotificationPayload(election, certificationID, certifiedAt);
             return await this.dispatchToUsers(recipients, payload, sys);
         } catch (e) {
             LogError(`VotingNotificationService.NotifyElectionResultsCertified failed (${e instanceof Error ? e.name : 'unknown'}).`);
-            return { Sent: 0, Skipped: 0 };
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
         }
     }
 
     /**
      * Auto-completion sync (`ActionCompletedAt`): queries open `MJ: User Notifications` via `RunView`
-     * (`ResultType: 'entity_object'`) and stamps `row.Set('ActionCompletedAt', now)` + `row.Save()`.
+     * (`ResultType: 'entity_object'`, sargable `ResourceRecordID = ...` predicate) and stamps
+     * `row.Set('ActionCompletedAt', now)` + `row.Save()`.
      *
      * Never constructs or inserts `MJ: User Notifications` entity records directly.
      * Fails gracefully (logs error, never breaks the primary domain transaction or pre-Edge-10 schemas).
@@ -658,7 +727,7 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         try {
             const sys = safeSystemContext(ctx);
             const filters: string[] = [
-                `LOWER(ResourceRecordID) = ${SqlLiteral(params.ElectionID.trim().toLowerCase())}`,
+                `ResourceRecordID = ${SqlLiteral(params.ElectionID.trim())}`,
                 'ActionCompletedAt IS NULL',
                 `NotificationTypeID = ${SqlLiteral(params.NotificationTypeID)}`,
             ];
@@ -704,6 +773,79 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
         }
     }
 
+    /**
+     * Post-dispatch reconciliation against the poll book (`Participations` only): if any voter cast
+     * between the initial non-voter snapshot and `SendNotification`, stamp their newly created
+     * `Voting: Ballot Open / Reminder` notification immediately so it never orphans as open.
+     */
+    private async reconcileInFlightParticipations(
+        electionID: string,
+        notifiedVoters: ReadonlyArray<{ EligibleVoterID: string; UserID: string }>,
+        failedUserIDs: readonly string[],
+        ctx: VotingContext
+    ): Promise<void> {
+        try {
+            const failedSet = new Set(failedUserIDs.map((id) => id.toLowerCase()));
+            const delivered = notifiedVoters.filter((v) => !failedSet.has(v.UserID.toLowerCase()));
+            if (delivered.length === 0) return;
+
+            const sys = safeSystemContext(ctx);
+            const rv = RunViewOf(sys);
+            const voterIDs = [...new Set(delivered.map((v) => v.EligibleVoterID))];
+            const groups = chunk(voterIDs, IN_BATCH);
+            const batchResults = await rv.RunViews(
+                groups.map((group) => ({
+                    EntityName: PARTICIPATIONS_ENTITY,
+                    ExtraFilter: `ElectionID = ${SqlLiteral(electionID)} AND EligibleVoterID IN (${group.map(SqlLiteral).join(', ')})`,
+                    Fields: ['EligibleVoterID'],
+                    ResultType: 'simple' as const,
+                    BypassCache: true,
+                })),
+                sys.ContextUser
+            );
+            const nowVoted = new Set<string>();
+            for (const res of batchResults) {
+                if (!res?.Success) continue;
+                for (const row of (res.Results ?? []) as Array<{ EligibleVoterID: string }>) {
+                    if (row.EligibleVoterID) nowVoted.add(row.EligibleVoterID.toLowerCase());
+                }
+            }
+            if (nowVoted.size === 0) return;
+
+            const racedUserIDs = DedupeRecipientUserIDs(
+                delivered.filter((v) => nowVoted.has(v.EligibleVoterID.toLowerCase())).map((v) => v.UserID),
+                getSystemUserIDOrNull()
+            );
+            await runWithConcurrency(racedUserIDs, DISPATCH_CONCURRENCY, async (userID) => {
+                await this.StampNotificationsActionCompleted(
+                    {
+                        ElectionID: electionID,
+                        NotificationTypeID: VOTING_NOTIFICATION_TYPES.BALLOT_OPEN_REMINDER.ID,
+                        UserID: userID,
+                    },
+                    sys
+                );
+            });
+        } catch (e) {
+            LogError(`VotingNotificationService.reconcileInFlightParticipations failed (${e instanceof Error ? e.name : 'unknown'}).`);
+        }
+    }
+
+    private async resolveHumanActorUserID(
+        actor: { UserID?: string | null; PersonID?: string | null },
+        sys: VotingContext
+    ): Promise<string | null> {
+        const systemID = getSystemUserIDOrNull()?.toLowerCase() ?? null;
+        let userID = actor.UserID?.trim() || null;
+        if (userID && systemID && userID.toLowerCase() === systemID) {
+            userID = null;
+        }
+        if (!userID && actor.PersonID && IsValidUUID(actor.PersonID)) {
+            userID = await ResolveUserIDForPerson(actor.PersonID, sys.Provider, sys.ContextUser);
+        }
+        return userID;
+    }
+
     private async dispatchToUsers(
         userIDs: readonly string[],
         payload: Omit<VotingSendNotificationParams, 'userId'>,
@@ -715,12 +857,13 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
             await engine.Config(false, sys.ContextUser, sys.Provider);
         } catch (e) {
             LogError(`VotingNotificationService: NotificationEngine.Config failed (${e instanceof Error ? e.name : 'unknown'}).`);
-            return { Sent: 0, Skipped: userIDs.length };
+            return { Sent: 0, Skipped: userIDs.length, FailedUserIDs: [...userIDs] };
         }
 
         let sent = 0;
         let skipped = 0;
-        for (const userId of userIDs) {
+        const failedUserIDs: string[] = [];
+        await runWithConcurrency(userIDs, DISPATCH_CONCURRENCY, async (userId) => {
             try {
                 const params: VotingSendNotificationParams = {
                     ...payload,
@@ -731,15 +874,17 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
                     sent++;
                 } else {
                     skipped++;
+                    failedUserIDs.push(userId);
                 }
             } catch {
                 skipped++;
+                failedUserIDs.push(userId);
             }
-        }
-        return { Sent: sent, Skipped: skipped };
+        });
+        return { Sent: sent, Skipped: skipped, FailedUserIDs: failedUserIDs };
     }
 
-    private async loadUserIDsByRoleIDs(roleIDs: readonly string[], sys: VotingContext): Promise<string[]> {
+    private async loadActiveUserIDsByRoleIDs(roleIDs: readonly string[], sys: VotingContext): Promise<string[]> {
         if (roleIDs.length === 0) return [];
         const res = await RunViewOf(sys).RunView<{ UserID: string }>(
             {
@@ -751,10 +896,42 @@ export class VotingNotificationService extends BaseSingleton<VotingNotificationS
             sys.ContextUser
         );
         if (!res?.Success) return [];
-        return (res.Results ?? []).map((r) => r.UserID).filter((id): id is string => !!id);
+        const rawIDs = (res.Results ?? []).map((r) => r.UserID).filter((id): id is string => !!id);
+        return this.filterActiveUserIDs(rawIDs, sys);
     }
 
-    /** Poll-book read ONLY: `Eligible Voters.PersonID` for participating voter IDs. Never reads `Cast Ballots`. */
+    /** Filters role-derived user IDs to active accounts (`IsActive = 1`), preserving graceful fallback in minimal mocks. */
+    private async filterActiveUserIDs(userIDs: readonly string[], sys: VotingContext): Promise<string[]> {
+        const unique = DedupeRecipientUserIDs(userIDs, getSystemUserIDOrNull());
+        if (unique.length === 0) return [];
+        try {
+            const rv = RunViewOf(sys);
+            const groups = chunk(unique, IN_BATCH);
+            const results = await rv.RunViews(
+                groups.map((group) => ({
+                    EntityName: USERS_ENTITY,
+                    ExtraFilter: `ID IN (${group.map(SqlLiteral).join(', ')}) AND IsActive = 1`,
+                    Fields: ['ID'],
+                    ResultType: 'simple' as const,
+                })),
+                sys.ContextUser
+            );
+            const active: string[] = [];
+            let anySuccess = false;
+            for (const res of results) {
+                if (!res?.Success) continue;
+                anySuccess = true;
+                for (const row of (res.Results ?? []) as Array<{ ID: string }>) {
+                    if (row.ID) active.push(row.ID);
+                }
+            }
+            return anySuccess ? active : unique;
+        } catch {
+            return unique;
+        }
+    }
+
+    /** Poll-book read ONLY: `Eligible Voters.PersonID` for participating voter IDs. Never reads ballot-box tables. */
     private async loadPersonIDsForEligibleVoters(electionID: string, voterIDs: readonly string[], sys: VotingContext): Promise<string[]> {
         if (voterIDs.length === 0) return [];
         const rv = RunViewOf(sys);

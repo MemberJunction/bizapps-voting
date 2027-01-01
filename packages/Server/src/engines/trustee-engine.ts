@@ -179,7 +179,7 @@ export class TrusteeEngine extends BaseSingleton<TrusteeEngine> {
             }
             const trustees = await this.loadTrustees(election.ID, reader);
             const pending = trustees.filter((t) => t.Status !== 'Removed' && (resubmission || t.Status !== 'ShareSubmitted'));
-            if (pending.length === 0) return { Sent: 0, Skipped: 0 };
+            if (pending.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
             return await VotingNotificationService.Instance.NotifyTrusteesActionNeeded(
                 election,
                 pending.map((t) => t.TrusteePersonID),
@@ -192,7 +192,7 @@ export class TrusteeEngine extends BaseSingleton<TrusteeEngine> {
                 }
             );
         } catch {
-            return { Sent: 0, Skipped: 0 };
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
         }
     }
 
