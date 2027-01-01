@@ -45,6 +45,7 @@ import { SystemContext } from '../shared/system-user.js';
 import { BeginTransaction, type EngineResult, Fail, IsFailure, Ok, PassFailure, RunViewOf, type VotingContext } from '../shared/types.js';
 import { AcquireTransactionLocks } from '../shared/transaction-lock.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
+import { VotingNotificationService } from '../shared/voting-notifications.js';
 import { BallotStyleBuilder, DEFAULT_BALLOT_LANGUAGE, IsRankedMethod } from './ballot-style-builder.js';
 
 const PARTICIPATIONS = 'MJ_BizApps_Voting: Participations';
@@ -310,7 +311,14 @@ export class CastEngine extends BaseSingleton<CastEngine> {
             if (decision.Kind === 'AlreadyVoted') return Fail('AlreadyVoted', 'You have already voted in this election.');
 
             const selections = await EncryptSelections(JSON.stringify(p.Submission), graph);
-            return await this.writeBallot({ p, graph, style, voter, weightClass, selections, existingParticipationID: existing?.ID ?? null, ctx });
+            const written = await this.writeBallot({ p, graph, style, voter, weightClass, selections, existingParticipationID: existing?.ID ?? null, ctx });
+            if (!IsFailure(written) && !existing) {
+                // BALLOT ANONYMITY INVARIANT: Runs strictly AFTER the ballot transaction commits, outside
+                // BallotBoxWriteGuard, using ONLY the newly recorded Participation's (ElectionID, PersonID) —
+                // never CastBallot, BallotID, receipt code, ciphertext, or vote choices.
+                await VotingNotificationService.Instance.CompleteBallotNotificationOnParticipation(election.ID, voter.PersonID, sys);
+            }
+            return written;
         } catch (e) {
             if (e instanceof SelectionCryptoError) return Fail(e.Code, 'Ballots cannot be recorded for this election right now.');
             // Deliberately only the error name: a driver or database message could echo ballot content.

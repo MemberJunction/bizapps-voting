@@ -27,7 +27,9 @@ import { ElectionAudit } from '../shared/audit.js';
 import { RefreshCachedViews } from '../shared/cache-refresh.js';
 import { type ElectionGraph, LoadElectionGraph } from '../shared/election-graph.js';
 import { BeginTransaction, type EngineResult, Fail, IsFailure, Ok, PassFailure, type VotingContext } from '../shared/types.js';
+import { VotingNotificationService } from '../shared/voting-notifications.js';
 import { BallotStyleBuilder, DEFAULT_BALLOT_LANGUAGE } from './ballot-style-builder.js';
+import { TrusteeEngine } from './trustee-engine.js';
 import { VoterRollEngine } from './voter-roll-engine.js';
 
 const ELECTIONS = 'MJ_BizApps_Voting: Elections';
@@ -274,6 +276,8 @@ export class ElectionAdministrationEngine extends BaseSingleton<ElectionAdminist
         }
         await scope.Commit();
         await RefreshCachedViews([ELECTIONS, ELIGIBLE_VOTERS]);
+        // Best-effort Unified Inbox alert for internal MJ voters (external voters stay on CommunicationEngine).
+        await VotingNotificationService.Instance.NotifyElectionOpened(graphRes.Value.Election, ctx);
         return result;
     }
 
@@ -358,6 +362,8 @@ export class ElectionAdministrationEngine extends BaseSingleton<ElectionAdminist
         }
         await scope.Commit();
         await RefreshCachedViews([ELECTIONS, ELIGIBLE_VOTERS]);
+        // Best-effort Unified Inbox alert for internal MJ voters (external voters stay on CommunicationEngine).
+        await VotingNotificationService.Instance.NotifyElectionOpened(graphRes.Value.Election, ctx);
         return result;
     }
 
@@ -383,7 +389,12 @@ export class ElectionAdministrationEngine extends BaseSingleton<ElectionAdminist
         const election = await ctx.Provider.GetEntityObject<mjBizAppsVotingElectionEntity>(ELECTIONS, ctx.ContextUser);
         if (!(await election.Load(electionID))) return Fail('ElectionNotFound', 'The election was not found.');
         if (!CanTransition(election.Status, 'Closed')) return Fail('InvalidTransition', `An election in ${election.Status} status cannot be closed.`);
-        return this.transitionAndRefresh(election, 'Closed', 'Closed', ctx);
+        const result = await this.transitionAndRefresh(election, 'Closed', 'Closed', ctx);
+        if (!IsFailure(result) && election.AssuranceTier === 'HighAssurance') {
+            // High-Assurance elections require trustee decryption shares once voting closes.
+            await TrusteeEngine.Instance.NotifyKeySharesNeeded(election, ctx);
+        }
+        return result;
     }
 
     /** Any non-final status -> Cancelled, with the reason recorded in the audit trail. */

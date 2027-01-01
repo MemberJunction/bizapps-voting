@@ -27,7 +27,9 @@ import { SystemContext } from '../shared/system-user.js';
 import { type EngineResult, type VotingContext, Fail, IsFailure, Ok, PassFailure, RunViewOf } from '../shared/types.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
 import { AcquireTransactionLocks, ResultsLockResource } from '../shared/transaction-lock.js';
+import { VotingNotificationService } from '../shared/voting-notifications.js';
 import { BuildResultsContext, ErrorText, FindPersonForUser, LoadElectionEntity, LoadFinalContestResults, SaveOrThrow, RunTransactional } from './person-support.js';
+import { ResultsEngine } from './results-engine.js';
 import { type BallotIdentity, ComputeBallotSetHash } from './tally-pipeline.js';
 import { DescribeResultsTimingDisclosure, RequiredCertifiersOf } from './results-policy.js';
 
@@ -162,6 +164,15 @@ export class CertificationEngine extends BaseSingleton<CertificationEngine> {
             BallotSetHash: ballotSetHash.Value,
             RollHash: election.RollHash,
         });
+        await VotingNotificationService.Instance.CompleteCertificationActionNotification(
+            election.ID,
+            ctx.ContextUser?.ID,
+            ctx,
+            value.Status === 'Certified'
+        );
+        if (value.Status === 'Certified') {
+            await ResultsEngine.Instance.NotifyResultsCertified(election, value.CertificationID, new Date(), ctx);
+        }
         return Ok(value);
     }
 

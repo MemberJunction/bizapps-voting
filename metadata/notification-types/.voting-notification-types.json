@@ -1,0 +1,62 @@
+[
+  {
+    "fields": {
+      "Name": "Voting: Ballot Open / Reminder",
+      "Description": "Notifies internal MemberJunction voters when an election opens or a voting reminder is due. Auto-completes when the voter's Participation row is recorded, without ever referencing CastBallot.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-check-to-slot",
+      "Color": "#264FAF",
+      "AutoExpireDays": 30,
+      "Priority": 10,
+      "DefaultPriority": "Normal",
+      "DefaultNeedsAction": true,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "6E7AE72F-C519-4F2E-BB67-A1C37C345E3B"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Voting: Trustee / Certification Action Needed",
+      "Description": "Alerts assigned High-Assurance election trustees and election certifiers when key custody, decryption share submission, or certification signature action is required.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-key",
+      "Color": "#B45309",
+      "AutoExpireDays": 30,
+      "Priority": 5,
+      "DefaultPriority": "High",
+      "DefaultNeedsAction": true,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "6B31693F-4D31-40EA-A6BF-6F30D9070BA0"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Voting: Election Results Certified",
+      "Description": "Notifies election administrators and participating MemberJunction voters when an election certification is finalized and official results are published.",
+      "DefaultInApp": true,
+      "DefaultEmail": false,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-award",
+      "Color": "#2E7D32",
+      "AutoExpireDays": 30,
+      "Priority": 10,
+      "DefaultPriority": "Normal",
+      "DefaultNeedsAction": false,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "E970A26E-77EC-40DC-A03B-57E1A4FBACEF"
+    }
+  }
+]

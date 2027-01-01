@@ -19,7 +19,8 @@
     "entity-access-policies",
     "entities",
     "user-views",
-    "resource-permissions"
+    "resource-permissions",
+    "notification-types"
   ],
   "sqlLogging": {
     "enabled": true,
