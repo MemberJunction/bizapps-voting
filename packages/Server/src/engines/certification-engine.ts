@@ -27,7 +27,9 @@ import { SystemContext } from '../shared/system-user.js';
 import { type EngineResult, type VotingContext, Fail, IsFailure, Ok, PassFailure, RunViewOf } from '../shared/types.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
 import { AcquireTransactionLocks, ResultsLockResource } from '../shared/transaction-lock.js';
+import { VotingNotificationService } from '../shared/voting-notifications.js';
 import { BuildResultsContext, ErrorText, FindPersonForUser, LoadElectionEntity, LoadFinalContestResults, SaveOrThrow, RunTransactional } from './person-support.js';
+import { ResultsEngine } from './results-engine.js';
 import { type BallotIdentity, ComputeBallotSetHash } from './tally-pipeline.js';
 import { DescribeResultsTimingDisclosure, RequiredCertifiersOf } from './results-policy.js';
 
@@ -110,6 +112,7 @@ export class CertificationEngine extends BaseSingleton<CertificationEngine> {
         }
 
         let value: CertifyValue;
+        let certifiedAt: Date | null = null;
         try {
             value = await RunTransactional(ctx, async () => {
                 // Serialized with the tally (ResultsLockResource): a re-tally cannot replace the results between this
@@ -143,7 +146,8 @@ export class CertificationEngine extends BaseSingleton<CertificationEngine> {
                 const signed = signers.length + 1;
                 if (signed >= required) {
                     certification.Status = 'Certified';
-                    certification.CertifiedAt = new Date();
+                    certifiedAt = new Date();
+                    certification.CertifiedAt = certifiedAt;
                     await SaveOrThrow(certification, 'The certification');
                     const certified = await this.markElectionCertified(election.ID, ctx);
                     await driver.OnResultsCertified(await BuildResultsContext({ ...graph, Election: certified }, SystemContext(ctx)));
@@ -162,6 +166,15 @@ export class CertificationEngine extends BaseSingleton<CertificationEngine> {
             BallotSetHash: ballotSetHash.Value,
             RollHash: election.RollHash,
         });
+        await VotingNotificationService.Instance.CompleteCertificationActionNotification(
+            election.ID,
+            { UserID: ctx.ContextUser?.ID, PersonID: person.ID },
+            ctx,
+            value.Status === 'Certified'
+        );
+        if (value.Status === 'Certified') {
+            await ResultsEngine.Instance.NotifyResultsCertified(election, value.CertificationID, certifiedAt, ctx);
+        }
         return Ok(value);
     }
 

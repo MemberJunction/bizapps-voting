@@ -29,6 +29,7 @@ import { ElectionAudit } from '../shared/audit.js';
 import { SystemContext } from '../shared/system-user.js';
 import { type EngineResult, type VotingContext, Fail, IsFailure, Ok, PassFailure, RunViewOf } from '../shared/types.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
+import { type NotificationDispatchSummary, VotingNotificationService } from '../shared/voting-notifications.js';
 import { ErrorText, FindPersonForUser, LoadElectionEntity, SaveOrThrow, RunTransactional } from './person-support.js';
 
 const TRUSTEES_ENTITY = 'MJ_BizApps_Voting: Election Trustees';
@@ -149,10 +150,50 @@ export class TrusteeEngine extends BaseSingleton<TrusteeEngine> {
         }
 
         await ElectionAudit.Record(ctx, election.ID, 'TrusteeKeysCreated', { TrusteeCount: n, Threshold: k });
+        // Notify assigned trustees via Unified Inbox (metadata only — never shares, keys, or commitments).
+        await VotingNotificationService.Instance.NotifyTrusteesActionNeeded(election, trusteeIDs, 'KeyCommitment', ctx, {
+            threshold: k,
+            trusteeCount: n,
+        });
         return Ok({
             PublicKey: publicKey,
             Shares: trusteeIDs.map((personID, i) => ({ TrusteePersonID: personID, ShareIndex: i + 1, Share: shares[i] })),
         });
+    }
+
+    /**
+     * Notifies active High-Assurance trustees via `NotificationEngine` (`Voting: Trustee / Certification Action Needed`)
+     * that their decryption share is required (called when voting closes or when mismatched shares are discarded).
+     */
+    public async NotifyKeySharesNeeded(
+        election: { ID: string; Name: string; TrusteeThreshold?: number | null },
+        ctx: VotingContext,
+        resubmission = false
+    ): Promise<NotificationDispatchSummary> {
+        try {
+            let reader = ctx;
+            try {
+                reader = SystemContext(ctx);
+            } catch {
+                // fallback when SystemUser is absent in stripped unit tests
+            }
+            const trustees = await this.loadTrustees(election.ID, reader);
+            const pending = trustees.filter((t) => t.Status !== 'Removed' && (resubmission || t.Status !== 'ShareSubmitted'));
+            if (pending.length === 0) return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
+            return await VotingNotificationService.Instance.NotifyTrusteesActionNeeded(
+                election,
+                pending.map((t) => t.TrusteePersonID),
+                'KeyShare',
+                reader,
+                {
+                    threshold: election.TrusteeThreshold ?? undefined,
+                    trusteeCount: trustees.filter((t) => t.Status !== 'Removed').length,
+                    resubmission,
+                }
+            );
+        } catch {
+            return { Sent: 0, Skipped: 0, FailedUserIDs: [] };
+        }
     }
 
     /**
@@ -189,6 +230,7 @@ export class TrusteeEngine extends BaseSingleton<TrusteeEngine> {
         const status = this.vault.TryReconstruct(election.ID, threshold, publicKey);
         if (status === 'KeyMismatch') {
             await ElectionAudit.Record(ctx, election.ID, 'KeyReconstructionFailed', { Threshold: threshold });
+            await this.NotifyKeySharesNeeded(election, ctx, true);
             return Fail('KeyMismatch', 'The submitted shares do not reconstruct the election key. They were discarded; trustees must resubmit.');
         }
         await this.markShareSubmitted(trustee, ctx);
@@ -199,6 +241,12 @@ export class TrusteeEngine extends BaseSingleton<TrusteeEngine> {
             SharesRequired: threshold,
             KeyReady: status === 'Ready',
         });
+        await VotingNotificationService.Instance.CompleteTrusteeActionNotification(
+            election.ID,
+            { UserID: caller.ContextUser?.ID, PersonID: person.ID },
+            ctx,
+            status === 'Ready'
+        );
         return Ok({ Accepted: true, SharesReceived: received, SharesRequired: threshold, KeyReady: status === 'Ready' });
     }
 

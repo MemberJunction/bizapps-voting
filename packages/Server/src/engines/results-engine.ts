@@ -29,6 +29,11 @@ import { type ElectionGraph, LoadElectionGraph, OptionsOf, TallyCodeOf, VotingCl
 import { SystemContext } from '../shared/system-user.js';
 import { type EngineResult, type VotingContext, Fail, IsFailure, Ok, PassFailure, RunViewOf } from '../shared/types.js';
 import { SqlLiteral } from '../shared/voter-identity.js';
+import {
+    type ElectionNotificationSummary,
+    type NotificationDispatchSummary,
+    VotingNotificationService,
+} from '../shared/voting-notifications.js';
 import { ErrorText, LoadElectionEntity, SaveOrThrow } from './person-support.js';
 import { IsRankedMethod } from './ballot-style-builder.js';
 import { ContestNotesOf, ParseSubmission } from './tally-pipeline.js';
@@ -606,6 +611,20 @@ export class ResultsEngine extends BaseSingleton<ResultsEngine> {
             }
         }
         return Ok(out);
+    }
+
+    /**
+     * Publishes `Voting: Election Results Certified` notifications via `NotificationEngine` to election
+     * administrators/inspectors and (when the election's results audience/timing policy allows) participating MJ voters.
+     * Uses `Participations` + `Eligible Voters` only — never reads `CastBallot` or `BallotAttribution`.
+     */
+    public async NotifyResultsCertified(
+        election: ElectionNotificationSummary,
+        certificationID: string | null,
+        certifiedAt: Date | null,
+        ctx: VotingContext
+    ): Promise<NotificationDispatchSummary> {
+        return VotingNotificationService.Instance.NotifyElectionResultsCertified(election, certificationID, certifiedAt, ctx);
     }
 
     // --- Shared reads ----------------------------------------------------------------------------------------------------------
